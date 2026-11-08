@@ -20,6 +20,7 @@ func NewHandler(es graphql.ExecutableSchema, isDebug bool, opts ...Option) *hand
 
 	// Apply the shared Error Presenter
 	srv.SetErrorPresenter(NewErrorPresenter(isDebug))
+	srv.AroundOperations(ReadOnlyGuard())
 	srv.AroundRootFields(entityCallerCheck(o))
 	srv.AroundOperations(validate.OperationMiddleware())
 	srv.AroundFields(validate.Middleware())

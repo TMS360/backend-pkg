@@ -68,6 +68,12 @@ const (
 	// "true" / "false"; missing or unreadable reads as off. Read it through
 	// settings.LoadNotesLockOn (DEV-3675).
 	CompanySettingsGeneralKeyLockLoadNotes CompanySettingsGeneralKey = "lock_load_notes"
+	// CompanySettingsGeneralKeyFuelSurchargeGoesTo is who the load's fuel
+	// surcharge is paid to: "company" (the default — company money) or "driver"
+	// (added to the Driver gross of a load whose Driver rate follows the
+	// customer rate). Missing or unreadable reads as "company". Read it through
+	// settings.FuelSurchargeTargetForCompany (DEV-4946).
+	CompanySettingsGeneralKeyFuelSurchargeGoesTo CompanySettingsGeneralKey = "fuel_surcharge_goes_to"
 )
 
 var AllCompanySettingsGeneralKey = []CompanySettingsGeneralKey{
@@ -86,13 +92,15 @@ var AllCompanySettingsGeneralKey = []CompanySettingsGeneralKey{
 	CompanySettingsGeneralKeyTollsGroupBy,
 	CompanySettingsGeneralKeyTruckOwnerPDFMode,
 	CompanySettingsGeneralKeyLockLoadNotes,
+	CompanySettingsGeneralKeyFuelSurchargeGoesTo,
 }
 
 func (e CompanySettingsGeneralKey) IsValid() bool {
 	switch e {
 	case CompanySettingsGeneralKeyLogo, CompanySettingsGeneralKeyTimezone, CompanySettingsGeneralKeyHazmatEnabled, CompanySettingsGeneralKeyReeferEnabled, CompanySettingsGeneralKeyBrokerHasVerifyShipments, CompanySettingsGeneralKeyTripAssignmentBufferHours, CompanySettingsGeneralKeySamsaraAssetTrackingEnabled, CompanySettingsGeneralKeyUseHereInRisk, CompanySettingsGeneralKeyEmptyMilesWorkflow,
 		CompanySettingsGeneralKeyFirstDayOfWeek, CompanySettingsGeneralKeyFirstDayOfWeekEffectiveFrom, CompanySettingsGeneralKeyBrokerDefaultBillingType,
-		CompanySettingsGeneralKeyTollsGroupBy, CompanySettingsGeneralKeyTruckOwnerPDFMode, CompanySettingsGeneralKeyLockLoadNotes:
+		CompanySettingsGeneralKeyTollsGroupBy, CompanySettingsGeneralKeyTruckOwnerPDFMode, CompanySettingsGeneralKeyLockLoadNotes,
+		CompanySettingsGeneralKeyFuelSurchargeGoesTo:
 		return true
 	}
 	return false

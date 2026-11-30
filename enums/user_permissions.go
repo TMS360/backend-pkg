@@ -392,6 +392,19 @@ const (
 	// code has no dots, matches only itself, and is not covered by `settings`.
 	PermOrgChartEdit UserPermissionEnum = "org_chart_edit"
 
+	// PermProbationManage lets a role set, replace and lift a probation on a
+	// driver (backend-tasks setProbation / liftProbation, DEV-4440, BL §8.65u).
+	// PermAcknowledgmentAdd lets a role record what a driver agreed to, with
+	// proof (addDriverAcknowledgment). Driver Relations and Management hold both
+	// by default (admin, manager, hr); a tenant can tick them on for any other
+	// role, e.g. Track & Trace.
+	//
+	// FLAT on purpose, not tasks.probation.manage: every office role holds the
+	// whole `tasks` module (ModulePermissionCodes), which would imply a dotted
+	// tasks.* code for all of them. A flat code matches only itself.
+	PermProbationManage   UserPermissionEnum = "probation_manage"
+	PermAcknowledgmentAdd UserPermissionEnum = "acknowledgment_add"
+
 	// PermDutyRosterManage lets its holder change the duty roster (weekly
 	// pattern and single-day changes) of ANY task team (DEV-4653, BL §8.106).
 	// A team's own MANAGER members edit their team without it. Admin holds it
@@ -1005,6 +1018,8 @@ var CustomPermissionCatalog = []CustomPermissionEntry{
 	{Code: string(PermCallsViewHidden), Label: "See hidden calls"},
 	{Code: string(PermOrgChartEdit), Label: "Edit company hierarchy"},
 	{Code: string(PermDutyRosterManage), Label: "Manage duty roster (any team)"},
+	{Code: string(PermProbationManage), Label: "Manage driver probation"},
+	{Code: string(PermAcknowledgmentAdd), Label: "Add driver acknowledgment"},
 	{Code: string(PermSmsView), Label: "View driver text messages"},
 	{Code: string(PermSmsSend), Label: "Text a driver"},
 	{Code: string(PermBrokerLoadsView), Label: "Broker portal: view own loads"},
@@ -1491,12 +1506,12 @@ func DefaultRolePermissions() map[UserRoleEnum][]string {
 		// auditor — the same roles backend-messaging still lets in by name.
 		// owner_escrow_release (DEV-2821): admin only. Releasing escrow moves held
 		// money out and is not reversible, so the accounting role does NOT hold it.
-		UserRoleAdmin:      withExtra(string(PermTripFinancialsEdit), string(PermTripGrossEdit), string(PermTripReassignCommitted), string(PermFileDeleteAny), string(PermReportsRun), string(PermCallsView), string(PermCallsPlay), string(PermCallsViewHidden), string(PermSmsView), string(PermSmsSend), string(PermShipmentBillingApprove), string(PermAuditPlanExclusionEdit), string(PermComplianceDispatchOverride), string(PermAssetOutOfServiceOverride), string(PermTripDelete), string(PermInvoiceUnrecordPayment), string(PermAuditLogView), string(PermGeneralLedgerView), string(PermJournalEntryManage), string(PermVendorBillApproveLevel1), string(PermVendorBillApproveLevel2), string(PermVendorBillApproveLevel3), string(PermVendorBillPaymentVoid), string(PermExpenseApprove), string(PermInvoiceRecordPayment), string(PermMailView), string(PermMailSend), string(PermMailEdit), string(PermStatementReviewResolve), string(PermComplianceCustomerOverride), string(PermOwnerEscrowRelease), string(PermTruckVINCorrect), string(PermComplianceRestrictedView), string(PermPrivateDataView), string(PermLoadLayoutsManage), string(PermComplianceReceiveAlerts), string(PermChatRoomsCreateSecret), string(PermChatRoomsAudit), string(PermOrgChartEdit), string(PermDutyRosterManage), string(PermIntegrationsAIConnectorUse)),
-		UserRoleManager:    withExtra(string(PermTripReassignCommitted), string(PermFileDeleteAny), string(PermCallsView), string(PermCallsPlay), string(PermSmsView), string(PermSmsSend), string(PermShipmentBillingApprove), string(PermAuditPlanExclusionEdit), string(PermComplianceDispatchOverride), string(PermAssetOutOfServiceOverride), string(PermTripDelete), string(PermAuditLogView), string(PermVendorBillApproveLevel1), string(PermVendorBillApproveLevel2), string(PermInvoiceRecordPayment), string(PermOrgChartEdit)),
+		UserRoleAdmin:      withExtra(string(PermTripFinancialsEdit), string(PermTripGrossEdit), string(PermTripReassignCommitted), string(PermFileDeleteAny), string(PermReportsRun), string(PermCallsView), string(PermCallsPlay), string(PermCallsViewHidden), string(PermSmsView), string(PermSmsSend), string(PermShipmentBillingApprove), string(PermAuditPlanExclusionEdit), string(PermComplianceDispatchOverride), string(PermAssetOutOfServiceOverride), string(PermTripDelete), string(PermInvoiceUnrecordPayment), string(PermAuditLogView), string(PermGeneralLedgerView), string(PermJournalEntryManage), string(PermVendorBillApproveLevel1), string(PermVendorBillApproveLevel2), string(PermVendorBillApproveLevel3), string(PermVendorBillPaymentVoid), string(PermExpenseApprove), string(PermInvoiceRecordPayment), string(PermMailView), string(PermMailSend), string(PermMailEdit), string(PermStatementReviewResolve), string(PermComplianceCustomerOverride), string(PermOwnerEscrowRelease), string(PermTruckVINCorrect), string(PermComplianceRestrictedView), string(PermPrivateDataView), string(PermLoadLayoutsManage), string(PermComplianceReceiveAlerts), string(PermChatRoomsCreateSecret), string(PermChatRoomsAudit), string(PermOrgChartEdit), string(PermDutyRosterManage), string(PermIntegrationsAIConnectorUse), string(PermProbationManage), string(PermAcknowledgmentAdd)),
+		UserRoleManager:    withExtra(string(PermTripReassignCommitted), string(PermFileDeleteAny), string(PermCallsView), string(PermCallsPlay), string(PermSmsView), string(PermSmsSend), string(PermShipmentBillingApprove), string(PermAuditPlanExclusionEdit), string(PermComplianceDispatchOverride), string(PermAssetOutOfServiceOverride), string(PermTripDelete), string(PermAuditLogView), string(PermVendorBillApproveLevel1), string(PermVendorBillApproveLevel2), string(PermInvoiceRecordPayment), string(PermOrgChartEdit), string(PermProbationManage), string(PermAcknowledgmentAdd)),
 		UserRoleAccounting: withExtra(string(PermTripFinancialsEdit), string(PermReportsRun), string(PermShipmentBillingApprove), string(PermGeneralLedgerView), string(PermJournalEntryManage), string(PermVendorBillApproveLevel1), string(PermExpenseApprove), string(PermInvoiceRecordPayment), string(PermStatementReviewResolve), string(PermComplianceCustomerOverride), string(PermPrivateDataView), string(PermComplianceReceiveAlerts)),
 		UserRoleFleet:      withExtra(),
 		UserRoleSafety:     withExtra(string(PermComplianceDispatchOverride), string(PermComplianceRestrictedView)),
-		UserRoleHr:         withExtra(string(PermPrivateDataView), string(PermChatRoomsCreateSecret), string(PermChatRoomsAudit), string(PermOrgChartEdit)),
+		UserRoleHr:         withExtra(string(PermPrivateDataView), string(PermChatRoomsCreateSecret), string(PermChatRoomsAudit), string(PermOrgChartEdit), string(PermProbationManage), string(PermAcknowledgmentAdd)),
 		// DEV-1409: the auditor gets the same module baseline as its peers. Most of
 		// its governed powers (locked-statement corrections, revised-invoice voids,
 		// reading the tenant audit log) are gated by role, not by a permission code.

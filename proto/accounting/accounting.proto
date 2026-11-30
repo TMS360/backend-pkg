@@ -52,6 +52,14 @@ service AccountingService {
   // Owner statements are not listed. A trip on no statement is ABSENT.
   rpc ListTripStatements(ListTripStatementsRequest) returns (ListTripStatementsResponse);
 
+  // The customer's charges on a load besides the linehaul (DEV-4930): fuel
+  // surcharge, lumper, detention and the other accessorial lines, summed the
+  // same way as Shipment.otherPay. backend-load adds it to the customer rate
+  // to get the Customer total a Driver gross may not exceed.
+  //
+  // A load with no such lines answers 0.
+  rpc GetShipmentCustomerCharges(GetShipmentCustomerChargesRequest) returns (GetShipmentCustomerChargesResponse);
+
   // The draft bill a shop sends for a completed task (DEV-2614, first caller
   // the maintenance work order in backend-tasks, DEV-2615).
   //
@@ -242,6 +250,16 @@ message TripStatement {
 
 message ListTripStatementsResponse {
   repeated TripStatement rows = 1;
+}
+
+message GetShipmentCustomerChargesRequest {
+  string company_id = 1;
+  string shipment_id = 2;
+}
+
+message GetShipmentCustomerChargesResponse {
+  // Sum of the load's non-linehaul customer charges, in dollars.
+  double charges_total = 1;
 }
 
 // VendorBillSourceKind names the task a vendor bill came from.

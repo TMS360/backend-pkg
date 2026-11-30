@@ -1000,6 +1000,103 @@ func (x *ListTripStatementsResponse) GetRows() []*TripStatement {
 	return nil
 }
 
+type GetShipmentCustomerChargesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId     string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	ShipmentId    string                 `protobuf:"bytes,2,opt,name=shipment_id,json=shipmentId,proto3" json:"shipment_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetShipmentCustomerChargesRequest) Reset() {
+	*x = GetShipmentCustomerChargesRequest{}
+	mi := &file_accounting_accounting_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetShipmentCustomerChargesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetShipmentCustomerChargesRequest) ProtoMessage() {}
+
+func (x *GetShipmentCustomerChargesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_accounting_accounting_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetShipmentCustomerChargesRequest.ProtoReflect.Descriptor instead.
+func (*GetShipmentCustomerChargesRequest) Descriptor() ([]byte, []int) {
+	return file_accounting_accounting_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *GetShipmentCustomerChargesRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *GetShipmentCustomerChargesRequest) GetShipmentId() string {
+	if x != nil {
+		return x.ShipmentId
+	}
+	return ""
+}
+
+type GetShipmentCustomerChargesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Sum of the load's non-linehaul customer charges, in dollars.
+	ChargesTotal  float64 `protobuf:"fixed64,1,opt,name=charges_total,json=chargesTotal,proto3" json:"charges_total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetShipmentCustomerChargesResponse) Reset() {
+	*x = GetShipmentCustomerChargesResponse{}
+	mi := &file_accounting_accounting_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetShipmentCustomerChargesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetShipmentCustomerChargesResponse) ProtoMessage() {}
+
+func (x *GetShipmentCustomerChargesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_accounting_accounting_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetShipmentCustomerChargesResponse.ProtoReflect.Descriptor instead.
+func (*GetShipmentCustomerChargesResponse) Descriptor() ([]byte, []int) {
+	return file_accounting_accounting_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *GetShipmentCustomerChargesResponse) GetChargesTotal() float64 {
+	if x != nil {
+		return x.ChargesTotal
+	}
+	return 0
+}
+
 // VendorBillLineInput is one billable line. The type travels as a CODE, the same
 // rule as CreateAssetChargeRequest.type_code: accounting resolves it per tenant
 // and picks the GL account from it.
@@ -1016,7 +1113,7 @@ type VendorBillLineInput struct {
 
 func (x *VendorBillLineInput) Reset() {
 	*x = VendorBillLineInput{}
-	mi := &file_accounting_accounting_proto_msgTypes[11]
+	mi := &file_accounting_accounting_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1028,7 +1125,7 @@ func (x *VendorBillLineInput) String() string {
 func (*VendorBillLineInput) ProtoMessage() {}
 
 func (x *VendorBillLineInput) ProtoReflect() protoreflect.Message {
-	mi := &file_accounting_accounting_proto_msgTypes[11]
+	mi := &file_accounting_accounting_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1041,7 +1138,7 @@ func (x *VendorBillLineInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VendorBillLineInput.ProtoReflect.Descriptor instead.
 func (*VendorBillLineInput) Descriptor() ([]byte, []int) {
-	return file_accounting_accounting_proto_rawDescGZIP(), []int{11}
+	return file_accounting_accounting_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *VendorBillLineInput) GetTypeCode() string {
@@ -1090,7 +1187,7 @@ type CreateVendorBillFromTaskRequest struct {
 
 func (x *CreateVendorBillFromTaskRequest) Reset() {
 	*x = CreateVendorBillFromTaskRequest{}
-	mi := &file_accounting_accounting_proto_msgTypes[12]
+	mi := &file_accounting_accounting_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1102,7 +1199,7 @@ func (x *CreateVendorBillFromTaskRequest) String() string {
 func (*CreateVendorBillFromTaskRequest) ProtoMessage() {}
 
 func (x *CreateVendorBillFromTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_accounting_accounting_proto_msgTypes[12]
+	mi := &file_accounting_accounting_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1115,7 +1212,7 @@ func (x *CreateVendorBillFromTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateVendorBillFromTaskRequest.ProtoReflect.Descriptor instead.
 func (*CreateVendorBillFromTaskRequest) Descriptor() ([]byte, []int) {
-	return file_accounting_accounting_proto_rawDescGZIP(), []int{12}
+	return file_accounting_accounting_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CreateVendorBillFromTaskRequest) GetCompanyId() string {
@@ -1213,7 +1310,7 @@ type CreateVendorBillFromTaskResponse struct {
 
 func (x *CreateVendorBillFromTaskResponse) Reset() {
 	*x = CreateVendorBillFromTaskResponse{}
-	mi := &file_accounting_accounting_proto_msgTypes[13]
+	mi := &file_accounting_accounting_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1225,7 +1322,7 @@ func (x *CreateVendorBillFromTaskResponse) String() string {
 func (*CreateVendorBillFromTaskResponse) ProtoMessage() {}
 
 func (x *CreateVendorBillFromTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_accounting_accounting_proto_msgTypes[13]
+	mi := &file_accounting_accounting_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1238,7 +1335,7 @@ func (x *CreateVendorBillFromTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateVendorBillFromTaskResponse.ProtoReflect.Descriptor instead.
 func (*CreateVendorBillFromTaskResponse) Descriptor() ([]byte, []int) {
-	return file_accounting_accounting_proto_rawDescGZIP(), []int{13}
+	return file_accounting_accounting_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CreateVendorBillFromTaskResponse) GetBillId() string {
@@ -1299,7 +1396,7 @@ type RequestAdjustmentFromTaskRequest struct {
 
 func (x *RequestAdjustmentFromTaskRequest) Reset() {
 	*x = RequestAdjustmentFromTaskRequest{}
-	mi := &file_accounting_accounting_proto_msgTypes[14]
+	mi := &file_accounting_accounting_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1311,7 +1408,7 @@ func (x *RequestAdjustmentFromTaskRequest) String() string {
 func (*RequestAdjustmentFromTaskRequest) ProtoMessage() {}
 
 func (x *RequestAdjustmentFromTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_accounting_accounting_proto_msgTypes[14]
+	mi := &file_accounting_accounting_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1324,7 +1421,7 @@ func (x *RequestAdjustmentFromTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestAdjustmentFromTaskRequest.ProtoReflect.Descriptor instead.
 func (*RequestAdjustmentFromTaskRequest) Descriptor() ([]byte, []int) {
-	return file_accounting_accounting_proto_rawDescGZIP(), []int{14}
+	return file_accounting_accounting_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *RequestAdjustmentFromTaskRequest) GetCompanyId() string {
@@ -1398,7 +1495,7 @@ type RequestAdjustmentFromTaskResponse struct {
 
 func (x *RequestAdjustmentFromTaskResponse) Reset() {
 	*x = RequestAdjustmentFromTaskResponse{}
-	mi := &file_accounting_accounting_proto_msgTypes[15]
+	mi := &file_accounting_accounting_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1410,7 +1507,7 @@ func (x *RequestAdjustmentFromTaskResponse) String() string {
 func (*RequestAdjustmentFromTaskResponse) ProtoMessage() {}
 
 func (x *RequestAdjustmentFromTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_accounting_accounting_proto_msgTypes[15]
+	mi := &file_accounting_accounting_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1423,7 +1520,7 @@ func (x *RequestAdjustmentFromTaskResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use RequestAdjustmentFromTaskResponse.ProtoReflect.Descriptor instead.
 func (*RequestAdjustmentFromTaskResponse) Descriptor() ([]byte, []int) {
-	return file_accounting_accounting_proto_rawDescGZIP(), []int{15}
+	return file_accounting_accounting_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *RequestAdjustmentFromTaskResponse) GetAdjustmentId() string {
@@ -1526,7 +1623,14 @@ const file_accounting_accounting_proto_rawDesc = "" +
 	"\x10statement_number\x18\x03 \x01(\x03R\x0fstatementNumber\x12\x16\n" +
 	"\x06status\x18\x04 \x01(\tR\x06status\"K\n" +
 	"\x1aListTripStatementsResponse\x12-\n" +
-	"\x04rows\x18\x01 \x03(\v2\x19.accounting.TripStatementR\x04rows\"l\n" +
+	"\x04rows\x18\x01 \x03(\v2\x19.accounting.TripStatementR\x04rows\"c\n" +
+	"!GetShipmentCustomerChargesRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x1f\n" +
+	"\vshipment_id\x18\x02 \x01(\tR\n" +
+	"shipmentId\"I\n" +
+	"\"GetShipmentCustomerChargesResponse\x12#\n" +
+	"\rcharges_total\x18\x01 \x01(\x01R\fchargesTotal\"l\n" +
 	"\x13VendorBillLineInput\x12\x1b\n" +
 	"\ttype_code\x18\x01 \x01(\tR\btypeCode\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x16\n" +
@@ -1589,11 +1693,12 @@ const file_accounting_accounting_proto_rawDesc = "" +
 	"\x14VendorBillSourceKind\x12'\n" +
 	"#VENDOR_BILL_SOURCE_KIND_UNSPECIFIED\x10\x00\x12&\n" +
 	"\"VENDOR_BILL_SOURCE_KIND_WORK_ORDER\x10\x01\x12'\n" +
-	"#VENDOR_BILL_SOURCE_KIND_SAFETY_CASE\x10\x022\xa4\x05\n" +
+	"#VENDOR_BILL_SOURCE_KIND_SAFETY_CASE\x10\x022\xa1\x06\n" +
 	"\x11AccountingService\x12`\n" +
 	"\x11CreateAssetCharge\x12$.accounting.CreateAssetChargeRequest\x1a%.accounting.CreateAssetChargeResponse\x12c\n" +
 	"\x12ListTruckWeeklyPnL\x12%.accounting.ListTruckWeeklyPnLRequest\x1a&.accounting.ListTruckWeeklyPnLResponse\x12c\n" +
-	"\x12ListTripStatements\x12%.accounting.ListTripStatementsRequest\x1a&.accounting.ListTripStatementsResponse\x12u\n" +
+	"\x12ListTripStatements\x12%.accounting.ListTripStatementsRequest\x1a&.accounting.ListTripStatementsResponse\x12{\n" +
+	"\x1aGetShipmentCustomerCharges\x12-.accounting.GetShipmentCustomerChargesRequest\x1a..accounting.GetShipmentCustomerChargesResponse\x12u\n" +
 	"\x18CreateVendorBillFromTask\x12+.accounting.CreateVendorBillFromTaskRequest\x1a,.accounting.CreateVendorBillFromTaskResponse\x12x\n" +
 	"\x19RequestAdjustmentFromTask\x12,.accounting.RequestAdjustmentFromTaskRequest\x1a-.accounting.RequestAdjustmentFromTaskResponse\x12r\n" +
 	"\x17GetDriverFuelCardStates\x12*.accounting.GetDriverFuelCardStatesRequest\x1a+.accounting.GetDriverFuelCardStatesResponseB0Z.github.com/TMS360/backend-pkg/proto/accountingb\x06proto3"
@@ -1611,59 +1716,63 @@ func file_accounting_accounting_proto_rawDescGZIP() []byte {
 }
 
 var file_accounting_accounting_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_accounting_accounting_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_accounting_accounting_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_accounting_accounting_proto_goTypes = []any{
-	(AssetKind)(0),                            // 0: accounting.AssetKind
-	(ChargeFault)(0),                          // 1: accounting.ChargeFault
-	(ChargeSourceKind)(0),                     // 2: accounting.ChargeSourceKind
-	(VendorBillSourceKind)(0),                 // 3: accounting.VendorBillSourceKind
-	(*GetDriverFuelCardStatesRequest)(nil),    // 4: accounting.GetDriverFuelCardStatesRequest
-	(*DriverFuelCardState)(nil),               // 5: accounting.DriverFuelCardState
-	(*GetDriverFuelCardStatesResponse)(nil),   // 6: accounting.GetDriverFuelCardStatesResponse
-	(*CreateAssetChargeRequest)(nil),          // 7: accounting.CreateAssetChargeRequest
-	(*CreateAssetChargeResponse)(nil),         // 8: accounting.CreateAssetChargeResponse
-	(*ListTruckWeeklyPnLRequest)(nil),         // 9: accounting.ListTruckWeeklyPnLRequest
-	(*TruckWeekPnL)(nil),                      // 10: accounting.TruckWeekPnL
-	(*ListTruckWeeklyPnLResponse)(nil),        // 11: accounting.ListTruckWeeklyPnLResponse
-	(*ListTripStatementsRequest)(nil),         // 12: accounting.ListTripStatementsRequest
-	(*TripStatement)(nil),                     // 13: accounting.TripStatement
-	(*ListTripStatementsResponse)(nil),        // 14: accounting.ListTripStatementsResponse
-	(*VendorBillLineInput)(nil),               // 15: accounting.VendorBillLineInput
-	(*CreateVendorBillFromTaskRequest)(nil),   // 16: accounting.CreateVendorBillFromTaskRequest
-	(*CreateVendorBillFromTaskResponse)(nil),  // 17: accounting.CreateVendorBillFromTaskResponse
-	(*RequestAdjustmentFromTaskRequest)(nil),  // 18: accounting.RequestAdjustmentFromTaskRequest
-	(*RequestAdjustmentFromTaskResponse)(nil), // 19: accounting.RequestAdjustmentFromTaskResponse
-	(*timestamppb.Timestamp)(nil),             // 20: google.protobuf.Timestamp
+	(AssetKind)(0),                             // 0: accounting.AssetKind
+	(ChargeFault)(0),                           // 1: accounting.ChargeFault
+	(ChargeSourceKind)(0),                      // 2: accounting.ChargeSourceKind
+	(VendorBillSourceKind)(0),                  // 3: accounting.VendorBillSourceKind
+	(*GetDriverFuelCardStatesRequest)(nil),     // 4: accounting.GetDriverFuelCardStatesRequest
+	(*DriverFuelCardState)(nil),                // 5: accounting.DriverFuelCardState
+	(*GetDriverFuelCardStatesResponse)(nil),    // 6: accounting.GetDriverFuelCardStatesResponse
+	(*CreateAssetChargeRequest)(nil),           // 7: accounting.CreateAssetChargeRequest
+	(*CreateAssetChargeResponse)(nil),          // 8: accounting.CreateAssetChargeResponse
+	(*ListTruckWeeklyPnLRequest)(nil),          // 9: accounting.ListTruckWeeklyPnLRequest
+	(*TruckWeekPnL)(nil),                       // 10: accounting.TruckWeekPnL
+	(*ListTruckWeeklyPnLResponse)(nil),         // 11: accounting.ListTruckWeeklyPnLResponse
+	(*ListTripStatementsRequest)(nil),          // 12: accounting.ListTripStatementsRequest
+	(*TripStatement)(nil),                      // 13: accounting.TripStatement
+	(*ListTripStatementsResponse)(nil),         // 14: accounting.ListTripStatementsResponse
+	(*GetShipmentCustomerChargesRequest)(nil),  // 15: accounting.GetShipmentCustomerChargesRequest
+	(*GetShipmentCustomerChargesResponse)(nil), // 16: accounting.GetShipmentCustomerChargesResponse
+	(*VendorBillLineInput)(nil),                // 17: accounting.VendorBillLineInput
+	(*CreateVendorBillFromTaskRequest)(nil),    // 18: accounting.CreateVendorBillFromTaskRequest
+	(*CreateVendorBillFromTaskResponse)(nil),   // 19: accounting.CreateVendorBillFromTaskResponse
+	(*RequestAdjustmentFromTaskRequest)(nil),   // 20: accounting.RequestAdjustmentFromTaskRequest
+	(*RequestAdjustmentFromTaskResponse)(nil),  // 21: accounting.RequestAdjustmentFromTaskResponse
+	(*timestamppb.Timestamp)(nil),              // 22: google.protobuf.Timestamp
 }
 var file_accounting_accounting_proto_depIdxs = []int32{
 	5,  // 0: accounting.GetDriverFuelCardStatesResponse.states:type_name -> accounting.DriverFuelCardState
 	0,  // 1: accounting.CreateAssetChargeRequest.asset_type:type_name -> accounting.AssetKind
-	20, // 2: accounting.CreateAssetChargeRequest.charge_date:type_name -> google.protobuf.Timestamp
+	22, // 2: accounting.CreateAssetChargeRequest.charge_date:type_name -> google.protobuf.Timestamp
 	1,  // 3: accounting.CreateAssetChargeRequest.fault:type_name -> accounting.ChargeFault
 	2,  // 4: accounting.CreateAssetChargeRequest.source_kind:type_name -> accounting.ChargeSourceKind
-	20, // 5: accounting.ListTruckWeeklyPnLRequest.from:type_name -> google.protobuf.Timestamp
-	20, // 6: accounting.ListTruckWeeklyPnLRequest.to:type_name -> google.protobuf.Timestamp
-	20, // 7: accounting.TruckWeekPnL.week_start:type_name -> google.protobuf.Timestamp
+	22, // 5: accounting.ListTruckWeeklyPnLRequest.from:type_name -> google.protobuf.Timestamp
+	22, // 6: accounting.ListTruckWeeklyPnLRequest.to:type_name -> google.protobuf.Timestamp
+	22, // 7: accounting.TruckWeekPnL.week_start:type_name -> google.protobuf.Timestamp
 	10, // 8: accounting.ListTruckWeeklyPnLResponse.rows:type_name -> accounting.TruckWeekPnL
 	13, // 9: accounting.ListTripStatementsResponse.rows:type_name -> accounting.TripStatement
 	3,  // 10: accounting.CreateVendorBillFromTaskRequest.source_kind:type_name -> accounting.VendorBillSourceKind
-	20, // 11: accounting.CreateVendorBillFromTaskRequest.bill_date:type_name -> google.protobuf.Timestamp
+	22, // 11: accounting.CreateVendorBillFromTaskRequest.bill_date:type_name -> google.protobuf.Timestamp
 	0,  // 12: accounting.CreateVendorBillFromTaskRequest.asset_type:type_name -> accounting.AssetKind
-	15, // 13: accounting.CreateVendorBillFromTaskRequest.lines:type_name -> accounting.VendorBillLineInput
+	17, // 13: accounting.CreateVendorBillFromTaskRequest.lines:type_name -> accounting.VendorBillLineInput
 	7,  // 14: accounting.AccountingService.CreateAssetCharge:input_type -> accounting.CreateAssetChargeRequest
 	9,  // 15: accounting.AccountingService.ListTruckWeeklyPnL:input_type -> accounting.ListTruckWeeklyPnLRequest
 	12, // 16: accounting.AccountingService.ListTripStatements:input_type -> accounting.ListTripStatementsRequest
-	16, // 17: accounting.AccountingService.CreateVendorBillFromTask:input_type -> accounting.CreateVendorBillFromTaskRequest
-	18, // 18: accounting.AccountingService.RequestAdjustmentFromTask:input_type -> accounting.RequestAdjustmentFromTaskRequest
-	4,  // 19: accounting.AccountingService.GetDriverFuelCardStates:input_type -> accounting.GetDriverFuelCardStatesRequest
-	8,  // 20: accounting.AccountingService.CreateAssetCharge:output_type -> accounting.CreateAssetChargeResponse
-	11, // 21: accounting.AccountingService.ListTruckWeeklyPnL:output_type -> accounting.ListTruckWeeklyPnLResponse
-	14, // 22: accounting.AccountingService.ListTripStatements:output_type -> accounting.ListTripStatementsResponse
-	17, // 23: accounting.AccountingService.CreateVendorBillFromTask:output_type -> accounting.CreateVendorBillFromTaskResponse
-	19, // 24: accounting.AccountingService.RequestAdjustmentFromTask:output_type -> accounting.RequestAdjustmentFromTaskResponse
-	6,  // 25: accounting.AccountingService.GetDriverFuelCardStates:output_type -> accounting.GetDriverFuelCardStatesResponse
-	20, // [20:26] is the sub-list for method output_type
-	14, // [14:20] is the sub-list for method input_type
+	15, // 17: accounting.AccountingService.GetShipmentCustomerCharges:input_type -> accounting.GetShipmentCustomerChargesRequest
+	18, // 18: accounting.AccountingService.CreateVendorBillFromTask:input_type -> accounting.CreateVendorBillFromTaskRequest
+	20, // 19: accounting.AccountingService.RequestAdjustmentFromTask:input_type -> accounting.RequestAdjustmentFromTaskRequest
+	4,  // 20: accounting.AccountingService.GetDriverFuelCardStates:input_type -> accounting.GetDriverFuelCardStatesRequest
+	8,  // 21: accounting.AccountingService.CreateAssetCharge:output_type -> accounting.CreateAssetChargeResponse
+	11, // 22: accounting.AccountingService.ListTruckWeeklyPnL:output_type -> accounting.ListTruckWeeklyPnLResponse
+	14, // 23: accounting.AccountingService.ListTripStatements:output_type -> accounting.ListTripStatementsResponse
+	16, // 24: accounting.AccountingService.GetShipmentCustomerCharges:output_type -> accounting.GetShipmentCustomerChargesResponse
+	19, // 25: accounting.AccountingService.CreateVendorBillFromTask:output_type -> accounting.CreateVendorBillFromTaskResponse
+	21, // 26: accounting.AccountingService.RequestAdjustmentFromTask:output_type -> accounting.RequestAdjustmentFromTaskResponse
+	6,  // 27: accounting.AccountingService.GetDriverFuelCardStates:output_type -> accounting.GetDriverFuelCardStatesResponse
+	21, // [21:28] is the sub-list for method output_type
+	14, // [14:21] is the sub-list for method input_type
 	14, // [14:14] is the sub-list for extension type_name
 	14, // [14:14] is the sub-list for extension extendee
 	0,  // [0:14] is the sub-list for field type_name
@@ -1680,7 +1789,7 @@ func file_accounting_accounting_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_accounting_accounting_proto_rawDesc), len(file_accounting_accounting_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   16,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

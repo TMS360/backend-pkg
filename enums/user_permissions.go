@@ -1587,6 +1587,15 @@ func DefaultRolePermissions() map[UserRoleEnum][]string {
 		out[role] = withoutAccounting(out[role])
 	}
 
+	// DEV-4978: a driver's pay rate decides the driver's pay, so only admin and
+	// accounting set or remove it. The `drivers` module passes
+	// drivers.tariff_assignment.edit by prefix, so on every other office role it
+	// is swapped for the drivers entities minus the rate, plus the rate view.
+	// Runs before the track_and_trace derivation below, so that role inherits it.
+	for _, role := range []UserRoleEnum{UserRoleDispatcher, UserRoleManager, UserRoleFleet, UserRoleSafety, UserRoleHr, UserRoleAuditor, UserRoleOther} {
+		out[role] = withoutDriverTariffEdit(out[role])
+	}
+
 	// DEV-1824 / BL-4 §4.17: Track & Trace is defined as "whatever dispatcher
 	// gets". Deriving it from the dispatcher entry instead of repeating the
 	// literal means the two sets can never drift — a perm added to dispatcher
@@ -1754,6 +1763,29 @@ func withoutAccounting(codes []string) []string {
 // SettingsEntitiesWithoutCompany plus settings.company.view.
 func withoutCompanySettingsEdit(codes []string) []string {
 	return replaceModule(codes, SettingsModuleCode, SettingsEntitiesWithoutCompany(), []string{companySettingsEntity + ".view"})
+}
+
+// DriversModuleCode is the top-level drivers module in PermissionCatalog.
+const DriversModuleCode = "drivers"
+
+const driverTariffEntity = "drivers.tariff_assignment"
+
+// DriversEntitiesWithoutTariff lists the drivers module's entities except
+// drivers.tariff_assignment, in catalog order (DEV-4978).
+func DriversEntitiesWithoutTariff() []string {
+	var out []string
+	for _, ent := range permIndex.moduleEntities[DriversModuleCode] {
+		if ent != driverTariffEntity {
+			out = append(out, ent)
+		}
+	}
+	return out
+}
+
+// withoutDriverTariffEdit replaces the `drivers` module in codes with
+// DriversEntitiesWithoutTariff plus drivers.tariff_assignment.view.
+func withoutDriverTariffEdit(codes []string) []string {
+	return replaceModule(codes, DriversModuleCode, DriversEntitiesWithoutTariff(), []string{driverTariffEntity + ".view"})
 }
 
 // replaceModule swaps the module code in codes for entities followed by extra;

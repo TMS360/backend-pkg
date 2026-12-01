@@ -65,13 +65,16 @@ func TestUserRoleAuditor_GetsTheModuleBaseline(t *testing.T) {
 	// but person charges; the auditor gets no person-charge code.
 	var baseline []string
 	for _, m := range enums.ModulePermissionCodes() {
-		if m != enums.FleetModuleCode && m != enums.TeamsModuleCode {
+		if m != enums.FleetModuleCode && m != enums.TeamsModuleCode && m != enums.DriversModuleCode {
 			baseline = append(baseline, m)
 		}
 	}
 	baseline = append(baseline, enums.TeamsEntitiesWithoutPersonCharges()...)
 	baseline = append(baseline, enums.FleetEntitiesWithoutMaintenance()...)
 	baseline = append(baseline, string(enums.PermFleetMaintenanceView))
+	// DEV-4978: `drivers` is narrowed to every drivers entity but the pay rate, plus its view.
+	baseline = append(baseline, enums.DriversEntitiesWithoutTariff()...)
+	baseline = append(baseline, "drivers.tariff_assignment.view")
 	assert.ElementsMatch(t,
 		append(baseline,
 			string(enums.PermInvoiceUnrecordPayment),

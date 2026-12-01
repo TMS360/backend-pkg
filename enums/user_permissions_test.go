@@ -274,10 +274,13 @@ func dispatcherBaseline() []string {
 	var out []string
 	for _, m := range baselineWithoutFleetMaintenance() {
 		// DEV-4839: the dispatcher holds no Accounting right.
-		if m != enums.SettingsModuleCode && m != enums.AccountingModuleCode {
+		// DEV-4978: nor the driver's pay rate edit.
+		if m != enums.SettingsModuleCode && m != enums.AccountingModuleCode && m != enums.DriversModuleCode {
 			out = append(out, m)
 		}
 	}
+	out = append(out, enums.DriversEntitiesWithoutTariff()...)
+	out = append(out, "drivers.tariff_assignment.view")
 	out = append(out, enums.SettingsEntitiesWithoutCompany()...)
 	return append(out, "settings.company.view")
 }

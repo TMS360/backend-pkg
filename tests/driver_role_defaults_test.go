@@ -94,6 +94,10 @@ func TestDEV2866_OfficeRolesUnchanged(t *testing.T) {
 			if module == "accounting" && isDEV4839FloorRole(role) {
 				continue
 			}
+			// DEV-4978: only admin and accounting keep the whole drivers module.
+			if module == "drivers" && role != enums.UserRoleAdmin && role != enums.UserRoleAccounting {
+				continue
+			}
 			assert.Containsf(t, perms, module, "%s keeps the %s module", role, module)
 		}
 		assert.Truef(t, middleware.HasPermission(perms, "shipments.shipments.split"), "%s passes split via the module", role)

@@ -28,6 +28,7 @@ const (
 	FilesService_CheckCustomerCompliance_FullMethodName = "/files.FilesService/CheckCustomerCompliance"
 	FilesService_DeleteFile_FullMethodName              = "/files.FilesService/DeleteFile"
 	FilesService_GetLatestComplianceDocs_FullMethodName = "/files.FilesService/GetLatestComplianceDocs"
+	FilesService_GetComplianceFlags_FullMethodName      = "/files.FilesService/GetComplianceFlags"
 )
 
 // FilesServiceClient is the client API for FilesService service.
@@ -78,6 +79,11 @@ type FilesServiceClient interface {
 	// server answers codes.InvalidArgument when it is empty or not a UUID and
 	// never runs the read unscoped.
 	GetLatestComplianceDocs(ctx context.Context, in *GetLatestComplianceDocsRequest, opts ...grpc.CallOption) (*GetLatestComplianceDocsResponse, error)
+	// DEV-5014: the compliance flag (BLOCKED / WARNING / NONE / NOT_APPLICABLE)
+	// of many drivers, trucks or trailers of the caller's tenant in one call —
+	// the same grading the complianceFlags GraphQL query and the dispatch gate
+	// use. Truck ranking asks it once for the whole fleet.
+	GetComplianceFlags(ctx context.Context, in *GetComplianceFlagsRequest, opts ...grpc.CallOption) (*GetComplianceFlagsResponse, error)
 }
 
 type filesServiceClient struct {
@@ -190,6 +196,16 @@ func (c *filesServiceClient) GetLatestComplianceDocs(ctx context.Context, in *Ge
 	return out, nil
 }
 
+func (c *filesServiceClient) GetComplianceFlags(ctx context.Context, in *GetComplianceFlagsRequest, opts ...grpc.CallOption) (*GetComplianceFlagsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetComplianceFlagsResponse)
+	err := c.cc.Invoke(ctx, FilesService_GetComplianceFlags_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // FilesServiceServer is the server API for FilesService service.
 // All implementations must embed UnimplementedFilesServiceServer
 // for forward compatibility.
@@ -238,6 +254,11 @@ type FilesServiceServer interface {
 	// server answers codes.InvalidArgument when it is empty or not a UUID and
 	// never runs the read unscoped.
 	GetLatestComplianceDocs(context.Context, *GetLatestComplianceDocsRequest) (*GetLatestComplianceDocsResponse, error)
+	// DEV-5014: the compliance flag (BLOCKED / WARNING / NONE / NOT_APPLICABLE)
+	// of many drivers, trucks or trailers of the caller's tenant in one call —
+	// the same grading the complianceFlags GraphQL query and the dispatch gate
+	// use. Truck ranking asks it once for the whole fleet.
+	GetComplianceFlags(context.Context, *GetComplianceFlagsRequest) (*GetComplianceFlagsResponse, error)
 	mustEmbedUnimplementedFilesServiceServer()
 }
 
@@ -274,6 +295,9 @@ func (UnimplementedFilesServiceServer) DeleteFile(context.Context, *DeleteFileRe
 }
 func (UnimplementedFilesServiceServer) GetLatestComplianceDocs(context.Context, *GetLatestComplianceDocsRequest) (*GetLatestComplianceDocsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetLatestComplianceDocs not implemented")
+}
+func (UnimplementedFilesServiceServer) GetComplianceFlags(context.Context, *GetComplianceFlagsRequest) (*GetComplianceFlagsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetComplianceFlags not implemented")
 }
 func (UnimplementedFilesServiceServer) mustEmbedUnimplementedFilesServiceServer() {}
 func (UnimplementedFilesServiceServer) testEmbeddedByValue()                      {}
@@ -440,6 +464,24 @@ func _FilesService_GetLatestComplianceDocs_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
+func _FilesService_GetComplianceFlags_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetComplianceFlagsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FilesServiceServer).GetComplianceFlags(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FilesService_GetComplianceFlags_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FilesServiceServer).GetComplianceFlags(ctx, req.(*GetComplianceFlagsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // FilesService_ServiceDesc is the grpc.ServiceDesc for FilesService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -474,6 +516,10 @@ var FilesService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetLatestComplianceDocs",
 			Handler:    _FilesService_GetLatestComplianceDocs_Handler,
+		},
+		{
+			MethodName: "GetComplianceFlags",
+			Handler:    _FilesService_GetComplianceFlags_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

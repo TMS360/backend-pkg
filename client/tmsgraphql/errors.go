@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/99designs/gqlgen/graphql"
+	"github.com/99designs/gqlgen/graphql/errcode"
 	"github.com/TMS360/backend-pkg/client/postgresql"
 	"github.com/TMS360/backend-pkg/middleware"
 	"github.com/TMS360/backend-pkg/observability"
@@ -76,6 +77,21 @@ func isClientCanceled(ctx context.Context, err error) bool {
 		return true
 	}
 	return ctx != nil && errors.Is(ctx.Err(), context.Canceled)
+}
+
+// isParseFailed reports whether err is gqlgen's own "query text could not be
+// parsed" error (extensions.code GRAPHQL_PARSE_FAILED). That is a caller
+// mistake — a typo, a single word, half a query — never a server fault
+// (DEV-5020). Validation failures (GRAPHQL_VALIDATION_FAILED: unknown field or
+// type) are deliberately NOT matched: they catch real FE-vs-schema drift
+// (DEV-1544) and must keep alerting.
+func isParseFailed(err error) bool {
+	var gqlErr *gqlerror.Error
+	if !errors.As(err, &gqlErr) {
+		return false
+	}
+	code, _ := gqlErr.Extensions["code"].(string)
+	return code == errcode.ParseFailed
 }
 
 // captureFunc / captureWarningFunc report to Sentry at Error / Warning level.
@@ -202,6 +218,17 @@ func NewErrorPresenter(isDebug bool) graphql.ErrorPresenterFunc {
 					"status": http.StatusGatewayTimeout,
 				}
 			}
+		} else if isParseFailed(err) {
+			// Unreadable query text is a caller mistake (DEV-5020). Keep the
+			// parser's own message ("Unexpected Name ...") so the caller sees the
+			// real reason, answer 400, and capture as a warning: searchable in
+			// Sentry, but off the daily error list.
+			slog.Warn("GraphQL query parse failed", "err", err, "request_id", requestID)
+			gqlErr.Extensions = map[string]any{
+				"code":   errcode.ParseFailed,
+				"status": http.StatusBadRequest,
+			}
+			captureWarningFunc(ctx, err)
 		} else {
 			// 3. Unexpected errors — always treat as 500-class.
 			slog.Error("GraphQL Internal Error", "err", err, "path", gqlErr.Path, "request_id", requestID)

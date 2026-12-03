@@ -55,6 +55,11 @@ service FilesService {
   // server answers codes.InvalidArgument when it is empty or not a UUID and
   // never runs the read unscoped.
   rpc GetLatestComplianceDocs (GetLatestComplianceDocsRequest) returns (GetLatestComplianceDocsResponse);
+  // DEV-5014: the compliance flag (BLOCKED / WARNING / NONE / NOT_APPLICABLE)
+  // of many drivers, trucks or trailers of the caller's tenant in one call —
+  // the same grading the complianceFlags GraphQL query and the dispatch gate
+  // use. Truck ranking asks it once for the whole fleet.
+  rpc GetComplianceFlags (GetComplianceFlagsRequest) returns (GetComplianceFlagsResponse);
 }
 
 message GetFileRequest {
@@ -67,6 +72,8 @@ message GetFilesRequest {
 
 message File {
   string id = 1;
+  // Download link. Empty, except for a BOARD_ATTACHMENT file read by a service
+  // caller (internal token): then a signed link valid for at most 5 minutes (DEV-4362).
   string url = 2;
   string s3_key = 3;
   string bucket = 4;
@@ -79,6 +86,10 @@ message File {
   string document_type_id = 9;
   // Document category (e.g. "SHIPMENT", "DRIVER"). Empty if not classified.
   string category = 10;
+  // The user who uploaded the file. Set only for a BOARD_ATTACHMENT file (DEV-4362).
+  string uploaded_by = 11;
+  // The file's system purpose. Set only for a BOARD_ATTACHMENT file (DEV-4362).
+  string purpose = 12;
 }
 
 message GetFileResponse {
@@ -223,4 +234,45 @@ message GetLatestComplianceDocsResponse {
   // At most one item per (entity_id, document_type_code); a pair with no file
   // is absent.
   repeated LatestComplianceDoc docs = 1;
+}
+
+// ---------------------------------------------------------------------------
+// DEV-5014 compliance flags, many records of one kind at once
+// ---------------------------------------------------------------------------
+
+message GetComplianceFlagsRequest {
+  // DRIVER | TRUCK | TRAILER
+  string entity_type = 1;
+  repeated string entity_ids = 2;
+}
+
+// ComplianceFlagReason is one problem document type: a name, a status and a
+// date only — never a file id or link.
+message ComplianceFlagReason {
+  string document_type_name = 1;
+  // MISSING | EXPIRING | EXPIRED
+  string status = 2;
+  // Expiry date YYYY-MM-DD; empty for MISSING.
+  string date = 3;
+  // True when this type is one of the dispatch blockers.
+  bool blocks_dispatch = 4;
+}
+
+message EntityComplianceFlag {
+  string entity_id = 1;
+  // BLOCKED | WARNING | NONE | NOT_APPLICABLE. BLOCKED is exactly what
+  // CheckDispatchCompliance would block on.
+  string level = 2;
+  // The most urgent problem; unset when there is none.
+  ComplianceFlagReason worst = 3;
+  // How many other problem types there are ("+2 more").
+  int32 more_count = 4;
+  // Set when this one record could not be graded; the others still are.
+  string error = 5;
+}
+
+message GetComplianceFlagsResponse {
+  // One row per id the service can vouch for in the caller's tenant; an id
+  // with no row has no flag (not a record of that kind in this company).
+  repeated EntityComplianceFlag flags = 1;
 }

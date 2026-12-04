@@ -147,6 +147,10 @@ message CreateAuditCheckRequest {
   // skips one equal to the subject.
   string driver_id = 16;         // UUID or empty
   repeated string load_ids = 17; // UUIDs of the loads the crew ran that day
+
+  // The company's "case on reject" switch when the check opened (DEV-5060):
+  // a Reject opens a case only when true. Absent = false = no case.
+  bool open_case_on_reject = 18;
 }
 
 message CreateAuditCheckResponse {

@@ -185,6 +185,9 @@ type AuditCheckParams struct {
 	// driver and the loads it ran that day. Optional; Nil / empty are skipped.
 	DriverID uuid.UUID
 	LoadIDs  []uuid.UUID
+
+	// OpenCaseOnReject — a Reject opens a case only when true (DEV-5060).
+	OpenCaseOnReject bool
 }
 
 // AuditCheckResult is the outcome of CreateAuditCheck.
@@ -387,16 +390,17 @@ func (c *client) CreateAuditCheck(ctx context.Context, p AuditCheckParams) (Audi
 	}
 
 	req := &pb.CreateAuditCheckRequest{
-		Day:         strings.TrimSpace(p.Day),
-		WeekStart:   strings.TrimSpace(p.WeekStart),
-		StatusName:  strings.TrimSpace(p.StatusName),
-		Explanation: p.Explanation,
-		CaseNumber:  p.CaseNumber,
-		Department:  strings.TrimSpace(p.Department),
-		EntityType:  p.EntityType,
-		EntityId:    p.EntityID.String(),
-		Title:       strings.TrimSpace(p.Title),
-		Description: p.Description,
+		Day:              strings.TrimSpace(p.Day),
+		WeekStart:        strings.TrimSpace(p.WeekStart),
+		StatusName:       strings.TrimSpace(p.StatusName),
+		Explanation:      p.Explanation,
+		CaseNumber:       p.CaseNumber,
+		Department:       strings.TrimSpace(p.Department),
+		EntityType:       p.EntityType,
+		EntityId:         p.EntityID.String(),
+		Title:            strings.TrimSpace(p.Title),
+		Description:      p.Description,
+		OpenCaseOnReject: p.OpenCaseOnReject,
 	}
 	// Nil means "absent" on the wire, not the zero UUID: a truck-day check has
 	// no crew and no setter, and sending zeros would make the server treat them

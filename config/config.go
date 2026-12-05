@@ -73,6 +73,12 @@ type PostgresSQLConfig struct {
 	TimeZone     string `mapstructure:"TIMEZONE"`
 	MaxOpenConns int    `mapstructure:"MAX_OPEN_CONNS"`
 	MaxIdleConns int    `mapstructure:"MAX_IDLE_CONNS"`
+	// PoolHost / PoolPort (DB_POOL_HOST / DB_POOL_PORT) point the app's
+	// request traffic at a pooler such as PgBouncer. Database setup and goose
+	// migrations keep Host / Port: transaction pooling cannot run CREATE
+	// DATABASE or hold a session lock. Unset = everything on Host / Port.
+	PoolHost string `mapstructure:"POOL_HOST"`
+	PoolPort string `mapstructure:"POOL_PORT"`
 }
 
 type KafkaConfig struct {

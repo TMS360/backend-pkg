@@ -50,9 +50,47 @@ const connDSNOptions = "connect_timeout=5"
 type Client struct {
 }
 
+// Endpoint is the host and port a connection is opened to. It never carries
+// the password, so String is safe to log.
+type Endpoint struct {
+	Host   string
+	Port   string
+	Pooled bool
+}
+
+func (e Endpoint) String() string {
+	via := "direct"
+	if e.Pooled {
+		via = "pooler"
+	}
+	return fmt.Sprintf("host=%s port=%s via=%s", e.Host, e.Port, via)
+}
+
+// DirectEndpoint is DB_HOST / DB_PORT. Database setup (EnsureDatabase) always
+// uses it, and so do the goose migrations each service runs before deploy.
+func DirectEndpoint(cfg config.PostgresSQLConfig) Endpoint {
+	return Endpoint{Host: cfg.Host, Port: cfg.Port}
+}
+
+// AppEndpoint is where the app's request traffic goes: DB_POOL_HOST when set
+// (with DB_POOL_PORT, or DB_PORT when that is empty), otherwise the direct
+// endpoint. Only transaction-safe traffic may use the pooler.
+func AppEndpoint(cfg config.PostgresSQLConfig) Endpoint {
+	host := strings.TrimSpace(cfg.PoolHost)
+	if host == "" {
+		return DirectEndpoint(cfg)
+	}
+	port := strings.TrimSpace(cfg.PoolPort)
+	if port == "" {
+		port = cfg.Port
+	}
+	return Endpoint{Host: host, Port: port, Pooled: true}
+}
+
 func EnsureDatabase(cfg config.PostgresSQLConfig) error {
+	direct := DirectEndpoint(cfg)
 	initialDSN := fmt.Sprintf("host=%s user=%s password=%s dbname=postgres port=%s sslmode=%s TimeZone=%s",
-		cfg.Host, cfg.User, cfg.Password, cfg.Port, cfg.SSLMode, cfg.TimeZone)
+		direct.Host, cfg.User, cfg.Password, direct.Port, cfg.SSLMode, cfg.TimeZone)
 
 	db, err := openGorm(initialDSN)
 	if err != nil {
@@ -84,8 +122,10 @@ func NewClient(cfg config.PostgresSQLConfig) (*gorm.DB, error) {
 		log.Fatalf("%v", err)
 	}
 
+	app := AppEndpoint(cfg)
 	dsn := fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s sslmode=%s TimeZone=%s %s",
-		cfg.Host, cfg.User, cfg.Password, cfg.DBName, cfg.Port, cfg.SSLMode, cfg.TimeZone, connDSNOptions)
+		app.Host, cfg.User, cfg.Password, cfg.DBName, app.Port, cfg.SSLMode, cfg.TimeZone, connDSNOptions)
+	log.Printf("postgres app traffic: %s", app)
 
 	db, err := openGorm(dsn)
 	if err != nil {

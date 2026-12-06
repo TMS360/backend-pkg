@@ -71,15 +71,32 @@ func (r *Relay) Start(ctx context.Context) {
 		select {
 		case <-ticker.C:
 			batchCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-			if err := r.ProcessBatch(batchCtx, batchSize); err != nil {
-				slog.Error("outbox batch failed", "error", err)
-				observability.CaptureWithCtx(batchCtx, err)
-			}
+			err := r.ProcessBatch(batchCtx, batchSize)
 			cancel() // Always clean up context
+			if err != nil {
+				if isShutdown(ctx, err) {
+					// The app context was cancelled (SIGTERM / redeploy) while a
+					// batch was in flight. The batch transaction rolled back, so
+					// its events stay PENDING and are picked up after restart:
+					// nothing is lost, so this is not reported as an error.
+					slog.Info("outbox relay stopping: batch interrupted by shutdown", "error", err)
+					return
+				}
+				slog.Error("outbox batch failed", "error", err)
+				observability.CaptureWithCtx(ctx, err)
+			}
 		case <-ctx.Done():
 			return // Exit cleanly
 		}
 	}
+}
+
+// isShutdown reports whether err is only the result of the relay's parent
+// context being cancelled (graceful shutdown). A batch timeout yields
+// context.DeadlineExceeded and is NOT treated as shutdown, so slow DB/Kafka
+// calls keep alerting.
+func isShutdown(parent context.Context, err error) bool {
+	return parent.Err() != nil && errors.Is(err, context.Canceled)
 }
 
 // ProcessBatch processes a batch of outbox events
@@ -142,6 +159,12 @@ func (r *Relay) ProcessBatch(ctx context.Context, limit int) error {
 		}
 
 		for topic, err := range result.Failed {
+			if errors.Is(err, context.Canceled) {
+				// The batch context was cancelled (shutdown). The events stay
+				// PENDING and are retried on the next run; not an error.
+				slog.InfoContext(ctx, "outbox topic not published: context canceled", "topic", topic)
+				continue
+			}
 			// Not returned: returning here would roll back the deletes of the
 			// topics that did publish, so a single unpublishable topic would
 			// republish everything else forever. Loud in logs and Sentry, and

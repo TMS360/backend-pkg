@@ -777,6 +777,23 @@ const (
 	// Seeded to admin and manager.
 	PermRateCheckWatchedView UserPermissionEnum = "rate_check_watched_view"
 
+	// PermLatenessExcuse lets the holder mark a late stop of a finished trip
+	// "not the driver's fault" and undo that mark in backend-load (DEV-5166).
+	// A counted mark takes the stop out of the driver's lateness history.
+	//
+	// FLAT: a dotted `shipments.…` code would be held by every office role
+	// through the shipments module.
+	//
+	// Seeded to admin, manager and dispatcher.
+	PermLatenessExcuse UserPermissionEnum = "lateness_excuse"
+
+	// PermLatenessExcuseApprove lets the holder approve or reject a "not his
+	// fault" mark that waits for a second person (DEV-5166). The maker of a
+	// mark can never decide it, whatever rights they hold.
+	//
+	// Seeded to admin and manager.
+	PermLatenessExcuseApprove UserPermissionEnum = "lateness_excuse_approve"
+
 	// PermShipmentsShipmentsSplit gates splitting an in-transit load onto a
 	// recovery trip — tms-loads splitOrder (DEV-2866). A driver does this from
 	// the app, but splitOrder used to share shipments.shipments.edit with
@@ -1057,6 +1074,8 @@ var CustomPermissionCatalog = []CustomPermissionEntry{
 	{Code: string(PermStatementReviewResolve), Label: "Approve or decline a driver pay review"},
 	{Code: string(PermOwnerEscrowRelease), Label: "Release a truck owner's escrow"},
 	{Code: string(PermRateCheckWatchedView), Label: "See Watched rate-check marks on loads"},
+	{Code: string(PermLatenessExcuse), Label: "Mark a late stop as not the driver's fault"},
+	{Code: string(PermLatenessExcuseApprove), Label: "Approve or reject \"not the driver's fault\" marks"},
 	{Code: string(PermComplianceRestrictedView), Label: "Open restricted documents (SSN card, drug test)"},
 	{Code: string(PermPrivateDataView), Label: "See private data (SSN, bank, birth date, emergency contact)"},
 	{Code: string(PermLoadLayoutsManage), Label: "Manage company Load page layouts"},
@@ -1517,8 +1536,8 @@ func DefaultRolePermissions() map[UserRoleEnum][]string {
 		// auditor — the same roles backend-messaging still lets in by name.
 		// owner_escrow_release (DEV-2821): admin only. Releasing escrow moves held
 		// money out and is not reversible, so the accounting role does NOT hold it.
-		UserRoleAdmin:      withExtra(string(PermTripFinancialsEdit), string(PermTripGrossEdit), string(PermTripReassignCommitted), string(PermFileDeleteAny), string(PermReportsRun), string(PermCallsView), string(PermCallsPlay), string(PermCallsViewHidden), string(PermSmsView), string(PermSmsSend), string(PermShipmentBillingApprove), string(PermAuditPlanExclusionEdit), string(PermComplianceDispatchOverride), string(PermAssetOutOfServiceOverride), string(PermTripDelete), string(PermInvoiceUnrecordPayment), string(PermAuditLogView), string(PermGeneralLedgerView), string(PermJournalEntryManage), string(PermVendorBillApproveLevel1), string(PermVendorBillApproveLevel2), string(PermVendorBillApproveLevel3), string(PermVendorBillPaymentVoid), string(PermExpenseApprove), string(PermInvoiceRecordPayment), string(PermMailView), string(PermMailSend), string(PermMailEdit), string(PermStatementReviewResolve), string(PermComplianceCustomerOverride), string(PermOwnerEscrowRelease), string(PermTruckVINCorrect), string(PermComplianceRestrictedView), string(PermPrivateDataView), string(PermLoadLayoutsManage), string(PermComplianceReceiveAlerts), string(PermChatRoomsCreateSecret), string(PermChatRoomsAudit), string(PermOrgChartEdit), string(PermDutyRosterManage), string(PermIntegrationsAIConnectorUse), string(PermProbationManage), string(PermAcknowledgmentAdd), string(PermRateCheckWatchedView)),
-		UserRoleManager:    withExtra(string(PermTripReassignCommitted), string(PermFileDeleteAny), string(PermCallsView), string(PermCallsPlay), string(PermSmsView), string(PermSmsSend), string(PermShipmentBillingApprove), string(PermAuditPlanExclusionEdit), string(PermComplianceDispatchOverride), string(PermAssetOutOfServiceOverride), string(PermTripDelete), string(PermAuditLogView), string(PermVendorBillApproveLevel1), string(PermVendorBillApproveLevel2), string(PermInvoiceRecordPayment), string(PermOrgChartEdit), string(PermProbationManage), string(PermAcknowledgmentAdd), string(PermRateCheckWatchedView)),
+		UserRoleAdmin:      withExtra(string(PermTripFinancialsEdit), string(PermTripGrossEdit), string(PermTripReassignCommitted), string(PermFileDeleteAny), string(PermReportsRun), string(PermCallsView), string(PermCallsPlay), string(PermCallsViewHidden), string(PermSmsView), string(PermSmsSend), string(PermShipmentBillingApprove), string(PermAuditPlanExclusionEdit), string(PermComplianceDispatchOverride), string(PermAssetOutOfServiceOverride), string(PermTripDelete), string(PermInvoiceUnrecordPayment), string(PermAuditLogView), string(PermGeneralLedgerView), string(PermJournalEntryManage), string(PermVendorBillApproveLevel1), string(PermVendorBillApproveLevel2), string(PermVendorBillApproveLevel3), string(PermVendorBillPaymentVoid), string(PermExpenseApprove), string(PermInvoiceRecordPayment), string(PermMailView), string(PermMailSend), string(PermMailEdit), string(PermStatementReviewResolve), string(PermComplianceCustomerOverride), string(PermOwnerEscrowRelease), string(PermTruckVINCorrect), string(PermComplianceRestrictedView), string(PermPrivateDataView), string(PermLoadLayoutsManage), string(PermComplianceReceiveAlerts), string(PermChatRoomsCreateSecret), string(PermChatRoomsAudit), string(PermOrgChartEdit), string(PermDutyRosterManage), string(PermIntegrationsAIConnectorUse), string(PermProbationManage), string(PermAcknowledgmentAdd), string(PermRateCheckWatchedView), string(PermLatenessExcuse), string(PermLatenessExcuseApprove)),
+		UserRoleManager:    withExtra(string(PermTripReassignCommitted), string(PermFileDeleteAny), string(PermCallsView), string(PermCallsPlay), string(PermSmsView), string(PermSmsSend), string(PermShipmentBillingApprove), string(PermAuditPlanExclusionEdit), string(PermComplianceDispatchOverride), string(PermAssetOutOfServiceOverride), string(PermTripDelete), string(PermAuditLogView), string(PermVendorBillApproveLevel1), string(PermVendorBillApproveLevel2), string(PermInvoiceRecordPayment), string(PermOrgChartEdit), string(PermProbationManage), string(PermAcknowledgmentAdd), string(PermRateCheckWatchedView), string(PermLatenessExcuse), string(PermLatenessExcuseApprove)),
 		UserRoleAccounting: withExtra(string(PermTripFinancialsEdit), string(PermReportsRun), string(PermShipmentBillingApprove), string(PermGeneralLedgerView), string(PermJournalEntryManage), string(PermVendorBillApproveLevel1), string(PermExpenseApprove), string(PermInvoiceRecordPayment), string(PermStatementReviewResolve), string(PermComplianceCustomerOverride), string(PermPrivateDataView), string(PermComplianceReceiveAlerts)),
 		UserRoleFleet:      withExtra(),
 		UserRoleSafety:     withExtra(string(PermComplianceDispatchOverride), string(PermComplianceRestrictedView)),
@@ -1532,7 +1551,7 @@ func DefaultRolePermissions() map[UserRoleEnum][]string {
 		// from the start and never actually seeded, so an auditor-only user was
 		// refused on unrecordPayment.)
 		UserRoleAuditor:    withExtra(string(PermInvoiceUnrecordPayment), string(PermAuditLogView), string(PermGeneralLedgerView), string(PermVendorBillPaymentVoid), string(PermChatRoomsAudit)),
-		UserRoleDispatcher: withExtra(string(PermCallsView), string(PermCallsPlay), string(PermSmsView), string(PermSmsSend)),
+		UserRoleDispatcher: withExtra(string(PermCallsView), string(PermCallsPlay), string(PermSmsView), string(PermSmsSend), string(PermLatenessExcuse)),
 		// DEV-2866: the driver gets only what the driver app calls, not the
 		// office module baseline. See DriverRolePermissions.
 		UserRoleDriver: DriverRolePermissions(),

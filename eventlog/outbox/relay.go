@@ -21,7 +21,21 @@ type Relay struct {
 	tm          tmsdb.TransactionManager
 	repository  Repository
 	kafkaWriter Publisher
+	// minPoll / maxPoll bound the wait between polls. Tests shorten them.
+	minPoll time.Duration
+	maxPoll time.Duration
 }
+
+// Poll bounds (DEV-5138). The relay used to poll outbox_events on a fixed
+// 500ms ticker, idle or not: the single most expensive query in every service
+// database by total time. Now the wait doubles after each empty poll, up to
+// MaxPollInterval, and drops back to MinPollInterval as soon as a poll finds a
+// row. A new event on an idle service is therefore published within
+// MaxPollInterval; under load the relay keeps polling every MinPollInterval.
+const (
+	MinPollInterval = 500 * time.Millisecond
+	MaxPollInterval = 5 * time.Second
+)
 
 func NewRelay(tm tmsdb.TransactionManager, kafkaWriter Publisher) *Relay {
 	repository := NewOutboxEventRepository(tm)
@@ -29,27 +43,54 @@ func NewRelay(tm tmsdb.TransactionManager, kafkaWriter Publisher) *Relay {
 		tm:          tm,
 		repository:  repository,
 		kafkaWriter: kafkaWriter,
+		minPoll:     MinPollInterval,
+		maxPoll:     MaxPollInterval,
 	}
+}
+
+// WithPollIntervals overrides the poll bounds (tests). Non-positive values or
+// max < min leave the defaults in place.
+func (r *Relay) WithPollIntervals(minPoll, maxPoll time.Duration) *Relay {
+	if minPoll > 0 && maxPoll >= minPoll {
+		r.minPoll, r.maxPoll = minPoll, maxPoll
+	}
+	return r
+}
+
+// NextPollInterval is the wait before the next poll: back to minPoll when the
+// last poll found rows, otherwise double the current wait, capped at maxPoll.
+// A failed poll counts as empty, so a DB outage is not hammered every 500ms.
+func NextPollInterval(current, minPoll, maxPoll time.Duration, found int) time.Duration {
+	if found > 0 || current < minPoll {
+		return minPoll
+	}
+	if next := current * 2; next < maxPoll {
+		return next
+	}
+	return maxPoll
 }
 
 // Start polls the DB and publishes to Kafka
 func (r *Relay) Start(ctx context.Context) {
 	defer observability.RecoverGoroutine(ctx)
 
-	ticker := time.NewTicker(500 * time.Millisecond)
-	defer ticker.Stop()
-
 	batchSize := 50
+	wait := r.minPoll
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
 
 	for {
 		select {
-		case <-ticker.C:
+		case <-timer.C:
 			batchCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-			if err := r.ProcessBatch(batchCtx, batchSize); err != nil {
+			found, err := r.processBatch(batchCtx, batchSize)
+			if err != nil {
 				slog.Error("outbox batch failed", "error", err)
 				observability.CaptureWithCtx(batchCtx, err)
 			}
 			cancel() // Always clean up context
+			wait = NextPollInterval(wait, r.minPoll, r.maxPoll, found)
+			timer.Reset(wait)
 		case <-ctx.Done():
 			return // Exit cleanly
 		}
@@ -58,12 +99,21 @@ func (r *Relay) Start(ctx context.Context) {
 
 // ProcessBatch processes a batch of outbox events
 func (r *Relay) ProcessBatch(ctx context.Context, limit int) error {
-	return r.tm.WithTransaction(ctx, func(ctx context.Context) error {
+	_, err := r.processBatch(ctx, limit)
+	return err
+}
+
+// processBatch is ProcessBatch that also reports how many pending rows the
+// poll fetched, which drives the poll backoff in Start.
+func (r *Relay) processBatch(ctx context.Context, limit int) (int, error) {
+	found := 0
+	err := r.tm.WithTransaction(ctx, func(ctx context.Context) error {
 		// 1. Fetch Pending Events with SKIP LOCKED
 		eventsList, err := r.repository.FetchPendingBatch(ctx, limit)
 		if err != nil {
 			return err
 		}
+		found = len(eventsList)
 
 		if len(eventsList) == 0 {
 			return nil
@@ -122,6 +172,7 @@ func (r *Relay) ProcessBatch(ctx context.Context, limit int) error {
 		}
 		return nil
 	})
+	return found, err
 }
 
 // PublishByTopic writes each topic's messages as its own batch and returns the

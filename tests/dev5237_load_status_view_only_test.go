@@ -32,6 +32,14 @@ func TestDEV5237_DispatcherAndTrackAndTraceOnlyViewTheLoadStatusList(t *testing.
 	}
 }
 
+func TestDEV5237_DispatcherAndTrackAndTraceStillSetADayStatusOnATruckRow(t *testing.T) {
+	defaults := enums.DefaultRolePermissions()
+	for _, role := range []enums.UserRoleEnum{enums.UserRoleDispatcher, enums.UserRoleTrackAndTrace} {
+		assert.NoErrorf(t, dev5237Gate(role, defaults[role], "shipments.audit.edit"), "%s cannot set a day status on the board", role)
+		assert.NoErrorf(t, dev5237Gate(role, defaults[role], "shipments.audit.view"), "%s cannot open the board", role)
+	}
+}
+
 func TestDEV5237_OtherOfficeRolesStillChangeTheLoadStatusList(t *testing.T) {
 	defaults := enums.DefaultRolePermissions()
 	for _, role := range []enums.UserRoleEnum{

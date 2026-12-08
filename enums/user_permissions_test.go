@@ -280,8 +280,8 @@ func accountingBaseline() []string {
 }
 
 // dispatcherBaseline is baselineWithoutFleetMaintenance with `settings` swapped
-// for every settings entity but settings.company, plus settings.company.view
-// (DEV-4570).
+// for every settings entity except company and load_status (DEV-4570, DEV-5237),
+// plus settings.company.view and settings.load_status.view.
 func dispatcherBaseline() []string {
 	var out []string
 	for _, m := range baselineWithoutFleetMaintenance() {
@@ -293,8 +293,12 @@ func dispatcherBaseline() []string {
 	}
 	out = append(out, enums.DriversEntitiesWithoutTariff()...)
 	out = append(out, "drivers.tariff_assignment.view")
-	out = append(out, enums.SettingsEntitiesWithoutCompany()...)
-	return append(out, "settings.company.view")
+	for _, ent := range enums.SettingsEntitiesWithoutCompany() {
+		if ent != "settings.load_status" {
+			out = append(out, ent)
+		}
+	}
+	return append(out, "settings.company.view", "settings.load_status.view")
 }
 
 // DEV-2979: the gross-only permission is in the catalog with its label, held by

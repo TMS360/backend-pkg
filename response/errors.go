@@ -48,8 +48,14 @@ func NewForbidden(tech, user string) PublicError {
 	return NewCodedError(CodeForbidden, tech, user, http.StatusForbidden, nil)
 }
 
+// CodeUnauthorized is the machine-readable code for "not signed in" (DEV-5208),
+// so the screen can tell "please sign in again" from any other error.
+const CodeUnauthorized = "unauthorized"
+
+// NewUnauthorized answers 401 with extensions.code CodeUnauthorized. Before
+// DEV-5208 it carried no string code, so every "Unauthorized" shipped `"code": 0`.
 func NewUnauthorized(tech, user string) PublicError {
-	return NewError(tech, user, http.StatusUnauthorized)
+	return NewCodedError(CodeUnauthorized, tech, user, http.StatusUnauthorized, nil)
 }
 
 func NewInternalError(tech string) PublicError {

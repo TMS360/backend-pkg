@@ -31,9 +31,10 @@ import (
 )
 
 // ErrInvalidCredentials is returned by TestConnection when Google rejects the
-// configured API key. tms-auth's integration classifier matches this sentinel
-// with errors.Is to render "Invalid API key"; an *AuthError there would degrade
-// to the generic "Connection failed" (same contract as here.ErrInvalidCredentials).
+// configured API key, directly or wrapped in a *TestError. tms-auth's
+// integration classifier matches this sentinel with errors.Is; an *AuthError
+// there would degrade to the generic "Connection failed" (same contract as
+// here.ErrInvalidCredentials).
 var ErrInvalidCredentials = errors.New("googlemaps: invalid credentials")
 
 // Billed Google endpoints, as reported in the "op" attribute of google_call.
@@ -56,6 +57,9 @@ const (
 	statusZeroResults   = "ZERO_RESULTS"
 	statusRequestDenied = "REQUEST_DENIED"
 	statusOverLimit     = "OVER_QUERY_LIMIT"
+	statusOverDaily     = "OVER_DAILY_LIMIT"
+	statusInvalidReq    = "INVALID_REQUEST"
+	statusUnknownError  = "UNKNOWN_ERROR"
 )
 
 // AuthError is returned when Google rejects the credential — either with a real
@@ -326,9 +330,10 @@ func (c *Client) ComputeRouteDistance(ctx context.Context, waypoints []Coordinat
 }
 
 // TestConnection probes the credential for the Settings "Test connection"
-// button. It deliberately does not surface *AuthError: callers match on
-// ErrInvalidCredentials (tms-auth's integration classify), mirroring
-// here.TestConnection.
+// button. It deliberately does not surface *AuthError. A real 401/403 is
+// ErrInvalidCredentials, as before; a refusal in the body, a failed request and
+// a 5xx are a *TestError (DEV-4780) naming Google's reason, which still unwraps
+// to ErrInvalidCredentials for a key refusal.
 func (c *Client) TestConnection(ctx context.Context) error {
 	params := url.Values{}
 	params.Set("address", "1600 Amphitheatre Parkway, Mountain View, CA")
@@ -336,23 +341,14 @@ func (c *Client) TestConnection(ctx context.Context) error {
 
 	body, err := c.doGet(ctx, opTestConn, c.geocodeHost+"/maps/api/geocode/json?"+params.Encode())
 	if err != nil {
-		if IsAuthError(err) {
-			return ErrInvalidCredentials
-		}
-		return err
+		return testRequestError(ctx, err)
 	}
 
 	var out geocodeResponse
 	if err := json.Unmarshal(body, &out); err != nil {
 		return fmt.Errorf("googlemaps: failed to decode test response: %w", err)
 	}
-	if err := statusError(out.Status, out.ErrorMessage, string(body)); err != nil {
-		if IsAuthError(err) {
-			return ErrInvalidCredentials
-		}
-		return err
-	}
-	return nil
+	return testAnswerError(bodyAnswer{Status: out.Status, ErrorMessage: c.redactKey(out.ErrorMessage)})
 }
 
 // doGet performs a GET whose URL carries the API key, and returns the raw body.
@@ -408,7 +404,7 @@ func (c *Client) finish(ctx context.Context, op string, started time.Time, req *
 	if err != nil {
 		// Never reached Google, so nothing was billed — logged anyway so a
 		// network-level outage is visible in the same sample.
-		logCall(ctx, op, 0, started, err)
+		logCall(ctx, op, 0, started, err, bodyAnswer{})
 		return nil, fmt.Errorf("failed to execute request (%s): %w", op, redactURLErr(err))
 	}
 	defer func() { _ = resp.Body.Close() }()
@@ -417,23 +413,23 @@ func (c *Client) finish(ctx context.Context, op string, started time.Time, req *
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
 		authErr := &AuthError{StatusCode: resp.StatusCode, Body: string(body)}
-		logCall(ctx, op, resp.StatusCode, started, authErr)
+		logCall(ctx, op, resp.StatusCode, started, authErr, bodyAnswer{})
 		return nil, authErr
 	}
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		statusErr := fmt.Errorf("received non-2xx status code: %d, body: %s", resp.StatusCode, string(body))
-		logCall(ctx, op, resp.StatusCode, started, statusErr)
+		logCall(ctx, op, resp.StatusCode, started, statusErr, bodyAnswer{})
 		return nil, statusErr
 	}
 
 	if readErr != nil {
 		wrapped := fmt.Errorf("failed to read response body: %w", readErr)
-		logCall(ctx, op, resp.StatusCode, started, wrapped)
+		logCall(ctx, op, resp.StatusCode, started, wrapped, bodyAnswer{})
 		return nil, wrapped
 	}
 
-	logCall(ctx, op, resp.StatusCode, started, nil)
+	logCall(ctx, op, resp.StatusCode, started, nil, c.readAnswer(body))
 	return body, nil
 }
 

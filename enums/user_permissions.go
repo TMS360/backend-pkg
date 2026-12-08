@@ -1516,7 +1516,7 @@ func DefaultRolePermissions() map[UserRoleEnum][]string {
 	// the shape AZSAFI's Dispatcher already has. Every other settings screen
 	// stays. Runs before the track_and_trace derivation below, so that role
 	// inherits the narrowed set (§4.17).
-	out[UserRoleDispatcher] = withoutCompanySettingsEdit(out[UserRoleDispatcher])
+	out[UserRoleDispatcher] = withoutLoadStatusEdit(withoutCompanySettingsEdit(out[UserRoleDispatcher]))
 
 	// DEV-4839: the `accounting` module passes every money action by prefix
 	// (void a revised invoice, unpost a pay batch, delete a pay statement), so
@@ -1704,6 +1704,12 @@ func withoutAccounting(codes []string) []string {
 // SettingsEntitiesWithoutCompany plus settings.company.view.
 func withoutCompanySettingsEdit(codes []string) []string {
 	return replaceModule(codes, SettingsModuleCode, SettingsEntitiesWithoutCompany(), []string{companySettingsEntity + ".view"})
+}
+
+const loadStatusEntity = "settings.load_status"
+
+func withoutLoadStatusEdit(codes []string) []string {
+	return replaceModule(codes, loadStatusEntity, nil, []string{loadStatusEntity + ".view"})
 }
 
 // DriversModuleCode is the top-level drivers module in PermissionCatalog.

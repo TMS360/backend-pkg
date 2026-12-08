@@ -3,6 +3,7 @@ package tmsgraphql
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
 	"strconv"
@@ -12,14 +13,20 @@ import (
 	"github.com/TMS360/backend-pkg/response"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
+	"github.com/vektah/gqlparser/v2/parser"
 )
 
 // Default limits on one GraphQL operation (DEV-4274). Chosen from the
 // operations the web and mobile apps sent on 2026-12-07: the largest selects
-// 1,015 fields (counting __typename) and none uses more than 6 aliases.
+// 1,015 fields (counting __typename), is about 1,700 tokens with its fragments
+// expanded, and none uses more than 6 aliases.
 const (
 	defaultMaxAliases = 30
 	defaultMaxFields  = 5000
+	// parserTokenLimit matches the gateway's parser_max_tokens.
+	parserTokenLimit = 15000
+	// maxVisits bounds the walk when the field limit is switched off.
+	maxVisits = 1_000_000
 )
 
 // Env overrides, read once in NewHandler. 0 switches that limit off.
@@ -29,9 +36,10 @@ const (
 )
 
 // operationLimits refuses an operation with more aliased fields or more
-// fields than allowed, before any resolver runs. Fields are counted the way
-// gqlgen counts complexity by default: each field once, fragments expanded
-// each time they are used.
+// selections than allowed. It runs on the raw query before gqlgen validates
+// it, so a refused operation costs one linear parse and a walk that stops at
+// the limit. Selections are fields, fragment spreads and inline fragments,
+// with fragments expanded each time they are used.
 type operationLimits struct {
 	maxAliases int
 	maxFields  int
@@ -39,43 +47,66 @@ type operationLimits struct {
 
 var _ interface {
 	graphql.HandlerExtension
-	graphql.OperationContextMutator
+	graphql.OperationParameterMutator
 } = operationLimits{}
 
 func newOperationLimits() operationLimits {
-	return operationLimits{
+	l := operationLimits{
 		maxAliases: envLimit(EnvMaxAliases, defaultMaxAliases),
 		maxFields:  envLimit(EnvMaxFields, defaultMaxFields),
 	}
+	slog.Info("GraphQL operation limits", "max_aliases", l.maxAliases, "max_fields", l.maxFields, "parser_token_limit", parserTokenLimit)
+	return l
 }
 
 func envLimit(key string, def int) int {
-	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
-		if n, err := strconv.Atoi(v); err == nil && n >= 0 {
-			return n
-		}
+	v := strings.TrimSpace(os.Getenv(key))
+	if v == "" {
+		return def
 	}
-	return def
+	n, err := strconv.Atoi(v)
+	switch {
+	case err != nil || n < 0:
+		slog.Warn("invalid GraphQL limit, using the default", "env", key, "value", v, "default", def)
+		return def
+	case n == 0:
+		slog.Warn("GraphQL limit switched off", "env", key)
+	}
+	return n
 }
 
 func (operationLimits) ExtensionName() string { return "OperationLimits" }
 
 func (operationLimits) Validate(graphql.ExecutableSchema) error { return nil }
 
-func (l operationLimits) MutateOperationContext(_ context.Context, oc *graphql.OperationContext) *gqlerror.Error {
-	var fields, aliases int
-	// walk stops as soon as a limit is passed, so the check never costs more
-	// than the limit itself, however many times fragments are spread.
+func (l operationLimits) MutateOperationParameters(_ context.Context, p *graphql.RawParams) *gqlerror.Error {
+	doc, err := parser.ParseQueryWithTokenLimit(&ast.Source{Input: p.Query}, parserTokenLimit)
+	if err != nil {
+		return nil // gqlgen reports the parse error itself
+	}
+	op := doc.Operations.ForName(p.OperationName)
+	if op == nil {
+		return nil
+	}
+
+	var visits, aliases int
+	onStack := map[string]bool{} // fragment cycles are not rejected yet at this point
 	var walk func(ast.SelectionSet) bool
 	walk = func(set ast.SelectionSet) bool {
 		for _, sel := range set {
+			visits++
+			if l.over(visits, aliases) {
+				return false
+			}
 			switch s := sel.(type) {
 			case *ast.Field:
-				fields++
 				if s.Alias != s.Name {
 					aliases++
+					if l.over(visits, aliases) {
+						return false
+					}
 				}
-				if l.over(fields, aliases) || !walk(s.SelectionSet) {
+				if !walk(s.SelectionSet) {
 					return false
 				}
 			case *ast.InlineFragment:
@@ -83,32 +114,47 @@ func (l operationLimits) MutateOperationContext(_ context.Context, oc *graphql.O
 					return false
 				}
 			case *ast.FragmentSpread:
-				if s.Definition != nil && !walk(s.Definition.SelectionSet) {
+				f := doc.Fragments.ForName(s.Name)
+				if f == nil || onStack[s.Name] {
+					continue
+				}
+				onStack[s.Name] = true
+				ok := walk(f.SelectionSet)
+				onStack[s.Name] = false
+				if !ok {
 					return false
 				}
 			}
 		}
 		return true
 	}
-	if walk(oc.Operation.SelectionSet) {
+	if walk(op.SelectionSet) || (l.maxFields <= 0 && visits > maxVisits) {
 		return nil
 	}
 
 	var pub response.PublicError
 	if l.maxAliases > 0 && aliases > l.maxAliases {
 		pub = response.NewCodedError("TOO_MANY_ALIASES",
-			fmt.Sprintf("operation %q has more than %d aliases", oc.OperationName, l.maxAliases),
+			fmt.Sprintf("operation %q has more than %d aliases", p.OperationName, l.maxAliases),
 			fmt.Sprintf("This request uses more than %d aliases. Split it into smaller requests.", l.maxAliases),
 			http.StatusBadRequest, nil)
 	} else {
 		pub = response.NewCodedError("OPERATION_TOO_LARGE",
-			fmt.Sprintf("operation %q selects more than %d fields", oc.OperationName, l.maxFields),
+			fmt.Sprintf("operation %q has more than %d selections", p.OperationName, l.maxFields),
 			fmt.Sprintf("This request asks for more than %d fields. Split it into smaller requests.", l.maxFields),
 			http.StatusBadRequest, nil)
 	}
 	return gqlerror.Wrap(pub)
 }
 
-func (l operationLimits) over(fields, aliases int) bool {
-	return (l.maxAliases > 0 && aliases > l.maxAliases) || (l.maxFields > 0 && fields > l.maxFields)
+// over reports whether the walk must stop: a limit is passed, or, with the
+// field limit off, the hard visit ceiling is reached (the request then goes on).
+func (l operationLimits) over(visits, aliases int) bool {
+	if l.maxAliases > 0 && aliases > l.maxAliases {
+		return true
+	}
+	if l.maxFields > 0 {
+		return visits > l.maxFields
+	}
+	return visits > maxVisits
 }

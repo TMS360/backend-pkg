@@ -39,7 +39,9 @@ func NewHandler(es graphql.ExecutableSchema, isDebug bool) *handler.Server {
 	srv.Use(extension.AutomaticPersistedQuery{
 		Cache: lru.New[string](100),
 	})
-	// Caps aliases and fields per operation; see limits.go.
+	// Caps query size, aliases and fields per operation; see limits.go.
+	// Registered after AutomaticPersistedQuery so a persisted query is counted too.
+	srv.SetParserTokenLimit(parserTokenLimit)
 	srv.Use(newOperationLimits())
 
 	// If you have APM (DataDog/Sentry/Prometheus), add it here too!

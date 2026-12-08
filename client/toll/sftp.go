@@ -28,11 +28,10 @@ type sftpDialer struct {
 	// ("ssh-ed25519 AAAA..."). When set, the handshake fails unless the server
 	// presents exactly this key.
 	//
-	// When empty, any host key is accepted. That is a deliberate opt-out
-	// rather than an oversight: toll aggregators do not publish fingerprints
-	// and rotate keys without notice, so requiring a pin would make the
-	// integration unusable. Unlike the factoring client, the pin is at least
-	// available to operators who can obtain the key.
+	// When empty, any host key is still accepted, and every connection logs a
+	// warning with the SHA256 fingerprint of the key the server showed, so it
+	// can be checked with the aggregator and pinned. This is a transition
+	// step; a pin is expected for every carrier.
 	HostKey string
 }
 
@@ -89,7 +88,7 @@ func (c *sftpReader) Close() error {
 }
 
 // hostKeyCallback is the toll pin policy: the given authorized_keys line, or
-// any key when empty (see sftpDialer.HostKey).
+// any key with a logged warning when empty (see sftpDialer.HostKey).
 func hostKeyCallback(hostKey string) (ssh.HostKeyCallback, error) {
 	return sftpfile.Dialer{AuthorizedKey: hostKey, AllowAnyHostKey: hostKey == ""}.HostKeyCallback()
 }

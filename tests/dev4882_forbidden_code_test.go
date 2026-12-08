@@ -109,9 +109,11 @@ func TestDEV4882_OwnCode_IsKept(t *testing.T) {
 	assert.Equal(t, http.StatusForbidden, st)
 }
 
-// Edge: the not-signed-in answer is out of scope and keeps its old code.
+// Edge: the not-signed-in answer stays distinct from FORBIDDEN. It was code 0
+// here until DEV-5208 gave it its own code, "unauthorized".
 func TestDEV4882_Unauthorized_Untouched(t *testing.T) {
 	code, st, _ := present4882(t, response.NewUnauthorized("no token", "Unauthorized"))
-	assert.Equal(t, 0, code)
+	assert.Equal(t, response.CodeUnauthorized, code)
+	assert.NotEqual(t, response.CodeForbidden, code)
 	assert.Equal(t, http.StatusUnauthorized, st)
 }

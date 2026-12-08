@@ -20,11 +20,16 @@ import (
 // URL: the Geocoding and Places endpoints take the credential as a `key` query
 // parameter, so the URL is a secret and must not reach the logs. op is passed in
 // by the caller instead.
-func logCall(ctx context.Context, op string, status int, started time.Time, err error) {
+//
+// answer is Google's own status from a 2xx body (empty for every other call).
+// Its message is logged only after redactKey, so it can never carry the key.
+func logCall(ctx context.Context, op string, status int, started time.Time, err error, answer bodyAnswer) {
 	slog.LogAttrs(ctx, slog.LevelInfo, "google_call",
 		slog.String("op", op),
-		slog.String("outcome", outcomeOf(ctx, status, err)),
+		slog.String("outcome", outcomeOf(ctx, status, answer.Status, err)),
 		slog.Int("status", status),
+		slog.String("google_status", answer.Status),
+		slog.String("google_message", answer.ErrorMessage),
 		slog.Int64("dur_ms", time.Since(started).Milliseconds()),
 	)
 }
@@ -33,11 +38,15 @@ func logCall(ctx context.Context, op string, status int, started time.Time, err 
 // retryable failures from permanent ones, so a fallback that is quietly failing
 // every time is distinguishable from one that is quietly succeeding.
 //
-// The auth check comes before the status check on purpose: Google reports a
-// rejected key on the Geocoding and Places endpoints as HTTP 200 with
-// REQUEST_DENIED in the body, so status alone would file it under "ok".
-func outcomeOf(ctx context.Context, status int, err error) string {
+// The body status comes first on purpose (DEV-4780): Google reports a refused
+// key on the Geocoding and Places endpoints as HTTP 200 with REQUEST_DENIED in
+// the body, so the HTTP status alone would file it under "ok".
+func outcomeOf(ctx context.Context, status int, googleStatus string, err error) string {
 	switch {
+	case isDenial(googleStatus):
+		return "denied"
+	case !isAnswer(googleStatus):
+		return "google_error"
 	case err == nil:
 		return "ok"
 	case ctx != nil && ctx.Err() != nil:

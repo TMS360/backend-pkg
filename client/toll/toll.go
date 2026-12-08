@@ -165,8 +165,8 @@ type Credential struct {
 	Directory string `json:"directory,omitempty"`
 
 	// HostKey is read by SFTP only: the expected server key in
-	// authorized_keys form. Empty means "accept any key" — see the warning on
-	// sftpDialer.HostKey.
+	// authorized_keys form. Empty means "accept any key, with a logged
+	// warning" — see sftpDialer.HostKey.
 	HostKey string `json:"host_key,omitempty"`
 
 	// TLSMode is read by FTPS only.

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"os"
 	"path"
@@ -42,8 +43,8 @@ type Dialer struct {
 	// Host-key policy, first match wins:
 	//   - HostKey: the server must present exactly this key;
 	//   - AuthorizedKey: the same, given in authorized_keys form ("ssh-ed25519 AAAA...");
-	//   - AllowAnyHostKey: accept any key (an explicit opt-out, e.g. toll
-	//     aggregators that rotate keys without notice).
+	//   - AllowAnyHostKey: accept any key (an explicit opt-out), logging a
+	//     warning with the key's SHA256 fingerprint on every connection.
 	// With none set, Dial refuses: a missing pin is never silent.
 	HostKey         ssh.PublicKey
 	AuthorizedKey   string
@@ -124,8 +125,13 @@ func (d Dialer) HostKeyCallback() (ssh.HostKeyCallback, error) {
 		return ssh.FixedHostKey(pub), nil
 	}
 	if d.AllowAnyHostKey {
-		//nolint:gosec // explicit opt-out by the caller (Dialer.AllowAnyHostKey)
-		return ssh.InsecureIgnoreHostKey(), nil
+		// Explicit opt-out by the caller, made visible: each connection logs
+		// the key the server showed, so it can be checked and pinned.
+		return func(hostname string, _ net.Addr, key ssh.PublicKey) error {
+			slog.Warn("sftp: host key not pinned, accepting the server key",
+				"host", hostname, "key_type", key.Type(), "fingerprint", ssh.FingerprintSHA256(key))
+			return nil
+		}, nil
 	}
 	return nil, errors.New("sftp: no host key policy (pin a key or set AllowAnyHostKey)")
 }

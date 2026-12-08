@@ -32,8 +32,6 @@ func TestDefaultRolePermissions_CompanySettingsEdit(t *testing.T) {
 	}
 }
 
-// Only company-settings edit moves: expanded to leaves, the dispatcher's set is
-// the old `settings`-module set minus settings.company.edit.
 func TestDefaultRolePermissions_DispatcherKeepsOtherSettings(t *testing.T) {
 	edit := string(enums.PermSettingsCompanyEdit)
 	for _, role := range []enums.UserRoleEnum{enums.UserRoleDispatcher, enums.UserRoleTrackAndTrace} {
@@ -41,10 +39,10 @@ func TestDefaultRolePermissions_DispatcherKeepsOtherSettings(t *testing.T) {
 		assert.NotContainsf(t, perms, enums.SettingsModuleCode, "%s must not hold the whole settings module", role)
 
 		before := append([]string{enums.SettingsModuleCode}, withoutSettingsCodes(perms)...)
-		want := without(enums.ExpandPermissions(before), edit)
-		assert.ElementsMatchf(t, want, enums.ExpandPermissions(perms), "%s: only settings.company.edit may change", role)
+		want := without(enums.ExpandPermissions(before), edit, "settings.load_status.create", "settings.load_status.edit", "settings.load_status.delete")
+		assert.ElementsMatchf(t, want, enums.ExpandPermissions(perms), "%s: only company settings edit and load status create, edit and delete may change", role)
 
-		for _, code := range []string{"settings.doc_types.view", "settings.load_status.edit", "settings.compliance.view", "settings.files.view"} {
+		for _, code := range []string{"settings.doc_types.view", "settings.load_status.view", "settings.compliance.view", "settings.files.view"} {
 			assert.Truef(t, middleware.HasPermission(perms, code), "%s keeps %s", role, code)
 		}
 	}

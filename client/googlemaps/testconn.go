@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/url"
+	"regexp"
 	"strings"
 )
 
@@ -25,13 +25,29 @@ const (
 	ReasonUnexpected      TestReason = "unexpected"       // INVALID_REQUEST or a status we do not know: our probe, not the key
 )
 
-// maxGoogleMessage caps Google's error_message before it is logged or shown.
+// maxGoogleMessage caps any text from Google before it is logged or shown.
 const maxGoogleMessage = 300
 
+// minKeyEcho is the shortest run of the key that redactKey blanks. Any 8 or more
+// characters in a row that also appear in the key, in any letter case, count as
+// an echo of it (a full key, a prefix, a suffix or a middle part). Shorter runs
+// are left alone so ordinary words survive; the shared "AIzaSy" prefix is 6.
+const minKeyEcho = 8
+
+// statusUnknown replaces any body status outside Google's documented set, so a
+// status can never carry text of Google's (or the key) into a log or a message.
+const statusUnknown = "UNKNOWN"
+
+// serverIP matches the "Request received from IP address …" clause Google adds to
+// an IP-restriction refusal. Our outbound address is not static and is no use to
+// an admin, so it is kept in the log line but cut from the text shown.
+var serverIP = regexp.MustCompile(`(?i)\bIP address [0-9a-f:.]+`)
+
 // TestError is TestConnection's answer when Google did not accept the probe.
-// Message is Google's own error_message with the key blanked; it is safe to log
-// and to show. A key refusal unwraps to ErrInvalidCredentials, so a caller that
-// only knows that sentinel keeps working.
+// Status is always one of Google's documented statuses (or UNKNOWN); Message is
+// Google's own error_message with the key, control characters and our server's
+// IP removed, safe to log and to show. A key refusal unwraps to
+// ErrInvalidCredentials, so a caller that only knows that sentinel keeps working.
 type TestError struct {
 	Reason  TestReason
 	Status  string // Google's body status (REQUEST_DENIED, …); empty when there was no body
@@ -40,9 +56,6 @@ type TestError struct {
 }
 
 func (e *TestError) Error() string {
-	if e.Err != nil && e.Reason == ReasonUnavailable {
-		return fmt.Sprintf("googlemaps: test connection %s: %v", e.Reason, e.Err)
-	}
 	return fmt.Sprintf("googlemaps: test connection %s (%s): %s", e.Reason, e.Status, e.Message)
 }
 
@@ -56,28 +69,98 @@ type bodyAnswer struct {
 }
 
 // readAnswer reads Google's status from a 2xx body for the google_call log line.
-// A body it cannot decode logs as no status, as before.
+// A body that is not JSON is logged as an UNKNOWN status, not as ok.
 func (c *Client) readAnswer(body []byte) bodyAnswer {
 	var a bodyAnswer
 	if err := json.Unmarshal(body, &a); err != nil {
-		return bodyAnswer{}
+		return bodyAnswer{Status: statusUnknown}
 	}
-	a.ErrorMessage = c.redactKey(a.ErrorMessage)
-	return a
+	return c.answerOf(a.Status, a.ErrorMessage)
 }
 
-// redactKey blanks the key (plain and query-escaped) in text from Google and cuts
-// it to maxGoogleMessage runes. Google does not echo the key today; this keeps it
-// that way if it ever does.
-func (c *Client) redactKey(s string) string {
-	if c.apiKey != "" {
-		s = strings.ReplaceAll(s, c.apiKey, "[key]")
-		s = strings.ReplaceAll(s, url.QueryEscape(c.apiKey), "[key]")
+// answerOf keeps a documented status and the redacted, capped message.
+func (c *Client) answerOf(status, errorMessage string) bodyAnswer {
+	return bodyAnswer{Status: knownStatus(status), ErrorMessage: c.redactKey(errorMessage)}
+}
+
+// knownStatus passes Google's documented body statuses through and turns
+// anything else into UNKNOWN.
+func knownStatus(status string) string {
+	switch status {
+	case "", statusOK, statusZeroResults, statusRequestDenied, statusOverLimit,
+		statusOverDaily, statusInvalidReq, statusUnknownError:
+		return status
+	default:
+		return statusUnknown
 	}
+}
+
+// redactKey cleans any text from Google before it is logged or returned: echoes
+// of the key are blanked (minKeyEcho), C0 control characters and DEL become
+// spaces, and the result is cut to maxGoogleMessage runes.
+func (c *Client) redactKey(s string) string {
+	s = blankKeyEchoes(s, c.apiKey)
+	s = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return ' '
+		}
+		return r
+	}, s)
 	if r := []rune(s); len(r) > maxGoogleMessage {
 		s = string(r[:maxGoogleMessage]) + "…"
 	}
 	return s
+}
+
+// blankKeyEchoes marks every place where a minKeyEcho-long piece of the key
+// appears in s (ASCII case ignored), then replaces each marked run with "[key]".
+// Overlapping pieces join up, so any longer echo is blanked whole.
+func blankKeyEchoes(s, key string) string {
+	if len(key) < minKeyEcho || len(s) < minKeyEcho {
+		return s
+	}
+	ls, lk := asciiLower(s), asciiLower(key)
+	marked := make([]bool, len(s))
+	for j := 0; j+minKeyEcho <= len(lk); j++ {
+		piece := lk[j : j+minKeyEcho]
+		for from := 0; ; {
+			i := strings.Index(ls[from:], piece)
+			if i < 0 {
+				break
+			}
+			for k := from + i; k < from+i+minKeyEcho; k++ {
+				marked[k] = true
+			}
+			from += i + 1
+		}
+	}
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		switch {
+		case !marked[i]:
+			b.WriteByte(s[i])
+		case i == 0 || !marked[i-1]:
+			b.WriteString("[key]")
+		}
+	}
+	return b.String()
+}
+
+// asciiLower lowers ASCII letters only, so byte offsets stay the same as in s.
+func asciiLower(s string) string {
+	b := []byte(s)
+	for i, ch := range b {
+		if ch >= 'A' && ch <= 'Z' {
+			b[i] = ch + 'a' - 'A'
+		}
+	}
+	return string(b)
+}
+
+// shownMessage is Google's (already redacted) message as an admin may see it:
+// our server's IP address is cut out.
+func shownMessage(msg string) string {
+	return serverIP.ReplaceAllString(msg, "our server")
 }
 
 // isAnswer reports a body status that means Google answered the question.
@@ -100,7 +183,7 @@ func testRequestError(ctx context.Context, err error) error {
 	case ctx.Err() != nil:
 		return err
 	default:
-		return &TestError{Reason: ReasonUnavailable, Err: err}
+		return &TestError{Reason: ReasonUnavailable, Message: "Google could not be reached", Err: err}
 	}
 }
 
@@ -111,7 +194,7 @@ func testAnswerError(a bodyAnswer) error {
 		return nil
 	}
 	reason := answerReason(a)
-	e := &TestError{Reason: reason, Status: a.Status, Message: a.ErrorMessage}
+	e := &TestError{Reason: reason, Status: a.Status, Message: shownMessage(a.ErrorMessage)}
 	if reason != ReasonUnavailable && reason != ReasonUnexpected {
 		e.Err = ErrInvalidCredentials
 	}
@@ -140,7 +223,7 @@ func deniedReason(msg string) TestReason {
 	case strings.Contains(msg, "referer restrictions"),
 		strings.Contains(msg, "not authorized to use this api key"):
 		return ReasonKeyRestricted
-	case strings.Contains(msg, "enable billing"):
+	case mentionsBilling(msg):
 		return ReasonBillingDisabled
 	case strings.Contains(msg, "not authorized to use this api"),
 		strings.Contains(msg, "not authorized to use this service"),
@@ -158,12 +241,12 @@ func deniedReason(msg string) TestReason {
 	}
 }
 
-// limitReason reads OVER_QUERY_LIMIT / OVER_DAILY_LIMIT. Google uses both for a
-// project without billing, and its quota text mentions billing too, so only the
-// explicit "enable billing" wording counts as billing.
+// limitReason reads OVER_QUERY_LIMIT / OVER_DAILY_LIMIT. Google's usual answer
+// for a project without billing is OVER_QUERY_LIMIT with "...verify your project
+// has an active billing account", so a billing mention wins over the quota.
 func limitReason(msg string) TestReason {
 	switch {
-	case strings.Contains(msg, "enable billing"):
+	case mentionsBilling(msg):
 		return ReasonBillingDisabled
 	case strings.Contains(msg, "api key is invalid"),
 		strings.Contains(msg, "api key is missing"):
@@ -171,4 +254,10 @@ func limitReason(msg string) TestReason {
 	default:
 		return ReasonQuotaExceeded
 	}
+}
+
+// mentionsBilling reports Google's two billing wordings: "You must enable
+// Billing…" and "…verify your project has an active billing account".
+func mentionsBilling(msg string) bool {
+	return strings.Contains(msg, "enable billing") || strings.Contains(msg, "billing account")
 }

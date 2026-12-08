@@ -209,7 +209,7 @@ func (c *Client) Geocode(ctx context.Context, query string) ([]GeocodeResult, er
 	if err := json.Unmarshal(body, &out); err != nil {
 		return nil, fmt.Errorf("googlemaps: failed to decode geocode response: %w", err)
 	}
-	if err := statusError(out.Status, out.ErrorMessage, string(body)); err != nil {
+	if err := statusError(knownStatus(out.Status), c.redactKey(out.ErrorMessage), c.redactKey(string(body))); err != nil {
 		return nil, err
 	}
 	return out.Results, nil
@@ -236,7 +236,7 @@ func (c *Client) PlacesAutocomplete(ctx context.Context, input string) ([]Predic
 	if err := json.Unmarshal(body, &out); err != nil {
 		return nil, fmt.Errorf("googlemaps: failed to decode autocomplete response: %w", err)
 	}
-	if err := statusError(out.Status, out.ErrorMessage, string(body)); err != nil {
+	if err := statusError(knownStatus(out.Status), c.redactKey(out.ErrorMessage), c.redactKey(string(body))); err != nil {
 		return nil, err
 	}
 	return out.Predictions, nil
@@ -348,7 +348,7 @@ func (c *Client) TestConnection(ctx context.Context) error {
 	if err := json.Unmarshal(body, &out); err != nil {
 		return fmt.Errorf("googlemaps: failed to decode test response: %w", err)
 	}
-	return testAnswerError(bodyAnswer{Status: out.Status, ErrorMessage: c.redactKey(out.ErrorMessage)})
+	return testAnswerError(c.answerOf(out.Status, out.ErrorMessage))
 }
 
 // doGet performs a GET whose URL carries the API key, and returns the raw body.
@@ -412,13 +412,13 @@ func (c *Client) finish(ctx context.Context, op string, started time.Time, req *
 	body, readErr := io.ReadAll(resp.Body)
 
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		authErr := &AuthError{StatusCode: resp.StatusCode, Body: string(body)}
+		authErr := &AuthError{StatusCode: resp.StatusCode, Body: c.redactKey(string(body))}
 		logCall(ctx, op, resp.StatusCode, started, authErr, bodyAnswer{})
 		return nil, authErr
 	}
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		statusErr := fmt.Errorf("received non-2xx status code: %d, body: %s", resp.StatusCode, string(body))
+		statusErr := fmt.Errorf("received non-2xx status code: %d, body: %s", resp.StatusCode, c.redactKey(string(body)))
 		logCall(ctx, op, resp.StatusCode, started, statusErr, bodyAnswer{})
 		return nil, statusErr
 	}

@@ -1478,6 +1478,11 @@ func DefaultRolePermissions() map[UserRoleEnum][]string {
 	// tms-teams matches the literal "dispatcher".)
 	out[UserRoleTrackAndTrace] = append([]string(nil), out[UserRoleDispatcher]...)
 
+	// DEV-5166 (PM 2026-12-09): only dispatchers, managers and admins mark a
+	// late stop "not the driver's fault"; Track & Trace is the one exception to
+	// "whatever dispatcher gets".
+	out[UserRoleTrackAndTrace] = replaceModule(out[UserRoleTrackAndTrace], string(PermLatenessExcuse), nil, nil)
+
 	// Broker portal (DEV-1858). These roles deliberately get NO module baseline:
 	// every code in ModulePermissionCodes() is an office module, and a broker is
 	// not an office user. withExtra() is therefore NOT used here — seeding the

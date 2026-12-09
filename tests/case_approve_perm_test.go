@@ -31,9 +31,10 @@ func TestDEV4377_CaseApprove_IsFlatCustomCode(t *testing.T) {
 	}
 }
 
-// Admin and manager (Management) hold it by default; no other built-in role.
+// Admin, manager and accounting (Management, PM 2026-12-09) hold it by default;
+// no other built-in role.
 func TestDEV4377_CaseApprove_DefaultHolders(t *testing.T) {
-	holders := map[enums.UserRoleEnum]bool{enums.UserRoleAdmin: true, enums.UserRoleManager: true}
+	holders := map[enums.UserRoleEnum]bool{enums.UserRoleAdmin: true, enums.UserRoleManager: true, enums.UserRoleAccounting: true}
 	for role, codes := range enums.DefaultRolePermissions() {
 		assert.Equalf(t, holders[role], middleware.HasPermission(codes, string(enums.PermCaseApprove)),
 			"default holder of case_approve: %s", role)

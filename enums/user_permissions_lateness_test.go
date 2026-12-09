@@ -30,4 +30,7 @@ func TestLatenessExcuse_RegisteredAndDefaults(t *testing.T) {
 	assert.Contains(t, defaults[enums.UserRoleManager], approve)
 	assert.Contains(t, defaults[enums.UserRoleDispatcher], mark)
 	assert.NotContains(t, defaults[enums.UserRoleDispatcher], approve)
+	// PM 2026-12-09: Track & Trace may not mark, though it copies dispatcher.
+	assert.NotContains(t, defaults[enums.UserRoleTrackAndTrace], mark)
+	assert.NotContains(t, defaults[enums.UserRoleTrackAndTrace], approve)
 }

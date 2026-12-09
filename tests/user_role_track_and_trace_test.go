@@ -68,7 +68,7 @@ func TestUserRoleTrackAndTrace_DefaultPermsEqualTheDispatcherSet(t *testing.T) {
 	require.True(t, ok, "no default grants means the role exists but grants nothing")
 	require.NotEmpty(t, tnt)
 
-	assert.ElementsMatch(t, defaults[enums.UserRoleDispatcher], tnt,
+	assert.ElementsMatch(t, trackAndTraceFromDispatcher(defaults), tnt,
 		"track_and_trace is defined as 'the dispatcher set' — it must not drift")
 	assert.Contains(t, tnt, string(enums.PermFleetMaintenanceView), "inherits dispatcher's maintenance read (DEV-2502)")
 	assert.NotContains(t, tnt, enums.FleetModuleCode, "not the whole fleet module — maintenance manage stays with the shop roles")
@@ -101,4 +101,17 @@ func TestUserRoleTrackAndTrace_DoesNotDisturbExistingRoles(t *testing.T) {
 	assert.Contains(t, defaults[enums.UserRoleAdmin], string(enums.PermTripFinancialsEdit))
 	assert.Contains(t, defaults[enums.UserRoleDispatcher], string(enums.PermCallsView))
 	assert.NotContains(t, defaults[enums.UserRoleDriver], string(enums.PermCallsView))
+}
+
+// trackAndTraceFromDispatcher is the dispatcher's default set minus
+// lateness_excuse: the one code Track & Trace does not inherit (DEV-5166, PM
+// 2026-12-09).
+func trackAndTraceFromDispatcher(defaults map[enums.UserRoleEnum][]string) []string {
+	var out []string
+	for _, c := range defaults[enums.UserRoleDispatcher] {
+		if c != string(enums.PermLatenessExcuse) {
+			out = append(out, c)
+		}
+	}
+	return out
 }

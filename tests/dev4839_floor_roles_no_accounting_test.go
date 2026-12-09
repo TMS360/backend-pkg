@@ -73,7 +73,7 @@ func TestDEV4839_OnlyAccountingIsDropped(t *testing.T) {
 		}
 	}
 	// Track and Trace still mirrors the dispatcher exactly.
-	assert.ElementsMatch(t, defaults[enums.UserRoleDispatcher], defaults[enums.UserRoleTrackAndTrace])
+	assert.ElementsMatch(t, trackAndTraceFromDispatcher(defaults), defaults[enums.UserRoleTrackAndTrace])
 }
 
 func hasAnyUnder(codes []string, module string) bool {

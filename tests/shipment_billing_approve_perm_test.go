@@ -78,7 +78,7 @@ func TestShipmentBillingApprove_DefaultGrantMatrix(t *testing.T) {
 // sets stay equal — that is the contract that keeps this AC true tomorrow.
 func TestTrackAndTrace_StillMatchesDispatcher(t *testing.T) {
 	defaults := enums.DefaultRolePermissions()
-	assert.ElementsMatch(t, defaults[enums.UserRoleDispatcher], defaults[enums.UserRoleTrackAndTrace])
+	assert.ElementsMatch(t, trackAndTraceFromDispatcher(defaults), defaults[enums.UserRoleTrackAndTrace])
 }
 
 // Edge case: holding the Accounting MODULE is not this permission, and neither

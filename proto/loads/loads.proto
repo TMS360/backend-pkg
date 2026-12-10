@@ -24,6 +24,12 @@ service LoadsService {
   // and must never block the absence write on this.
   rpc GetTripsOverlappingWindow (GetTripsOverlappingWindowRequest) returns (GetTripsOverlappingWindowResponse);
 
+  // DEV-5335: which truck and trailer a driver was on for one calendar day
+  // (fuel purchase → truck). Every trip of the driver (main or second driver)
+  // whose window covers the day, cancelled trips left out, finished ones kept.
+  // Read-only.
+  rpc ResolveDriverTripsForDay (ResolveDriverTripsForDayRequest) returns (ResolveDriverTripsForDayResponse);
+
   rpc GetRecentBrokerIDs(GetRecentBrokerIDsRequest) returns (GetRecentBrokerIDsResponse);
 
   // DEV-1859: may a broker still pull back the load they covered with this
@@ -405,6 +411,43 @@ message TripOverlapSummary {
 
 message GetTripsOverlappingWindowResponse {
   repeated TripOverlapSummary trips = 1;
+}
+
+// ── Driver's trips for one day (DEV-5335) ──────────────────────────────
+
+// The day is a calendar label, compared with the trip window the way the
+// absence call compares it (stop appointments are the stop's clock digits).
+// Send either day, or at plus time_zone: then the day is at's date in that
+// zone, so 23:50 in Chicago stays on the Chicago day.
+message ResolveDriverTripsForDayRequest {
+  string                    company_id   = 1; // required; the server has no actor
+  string                    driver_id    = 2; // main OR second driver of the trip
+  string                    day          = 3; // YYYY-MM-DD; wins over at
+  string                    time_zone    = 4; // IANA, e.g. America/Chicago; required with at
+  google.protobuf.Timestamp at           = 5; // the purchase instant
+  int32                     nearest_days = 6; // search for the nearest trip; 0 = 3, at most 14
+}
+
+message DriverDayTrip {
+  string trip_id        = 1;
+  string shipment_id    = 2;
+  string truck_id       = 3;  // "" when the trip has no truck
+  string truck_number   = 4;
+  bool   truck_inactive = 5;  // the truck was deleted or retired since
+  string trailer_id     = 6;  // "" when the trip has no trailer
+  string trailer_number = 7;
+  string window_start   = 8;  // YYYY-MM-DD, pickup day
+  string window_end     = 9;  // YYYY-MM-DD, delivery day
+  string status         = 10; // backend-load trip status
+  bool   is_main_driver = 11; // false: the driver is the second driver
+  int32  days_away      = 12; // nearest only: days from the asked day to the
+                              // window, negative when the trip was before it
+}
+
+message ResolveDriverTripsForDayResponse {
+  string                 day     = 1; // the day that was resolved, YYYY-MM-DD
+  repeated DriverDayTrip trips   = 2; // empty is not an error; 2+ = a handover day
+  DriverDayTrip          nearest = 3; // set only when trips is empty
 }
 
 message ShipmentFilterRequest {

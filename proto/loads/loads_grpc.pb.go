@@ -26,6 +26,7 @@ const (
 	LoadsService_GetDriverTripDetails_FullMethodName           = "/loads.LoadsService/GetDriverTripDetails"
 	LoadsService_DriverHasActiveTrip_FullMethodName            = "/loads.LoadsService/DriverHasActiveTrip"
 	LoadsService_GetTripsOverlappingWindow_FullMethodName      = "/loads.LoadsService/GetTripsOverlappingWindow"
+	LoadsService_ResolveDriverTripsForDay_FullMethodName       = "/loads.LoadsService/ResolveDriverTripsForDay"
 	LoadsService_GetRecentBrokerIDs_FullMethodName             = "/loads.LoadsService/GetRecentBrokerIDs"
 	LoadsService_GetBrokerCopyCancelState_FullMethodName       = "/loads.LoadsService/GetBrokerCopyCancelState"
 	LoadsService_GetShipment_FullMethodName                    = "/loads.LoadsService/GetShipment"
@@ -87,6 +88,11 @@ type LoadsServiceClient interface {
 	// [start_date, end_date] inclusive. Read-only; callers surface warnings
 	// and must never block the absence write on this.
 	GetTripsOverlappingWindow(ctx context.Context, in *GetTripsOverlappingWindowRequest, opts ...grpc.CallOption) (*GetTripsOverlappingWindowResponse, error)
+	// DEV-5335: which truck and trailer a driver was on for one calendar day
+	// (fuel purchase → truck). Every trip of the driver (main or second driver)
+	// whose window covers the day, cancelled trips left out, finished ones kept.
+	// Read-only.
+	ResolveDriverTripsForDay(ctx context.Context, in *ResolveDriverTripsForDayRequest, opts ...grpc.CallOption) (*ResolveDriverTripsForDayResponse, error)
 	GetRecentBrokerIDs(ctx context.Context, in *GetRecentBrokerIDsRequest, opts ...grpc.CallOption) (*GetRecentBrokerIDsResponse, error)
 	// DEV-1859: may a broker still pull back the load they covered with this
 	// carrier? tms-mediator asks before it uncovers, because an invoiced load
@@ -400,6 +406,16 @@ func (c *loadsServiceClient) GetTripsOverlappingWindow(ctx context.Context, in *
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetTripsOverlappingWindowResponse)
 	err := c.cc.Invoke(ctx, LoadsService_GetTripsOverlappingWindow_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *loadsServiceClient) ResolveDriverTripsForDay(ctx context.Context, in *ResolveDriverTripsForDayRequest, opts ...grpc.CallOption) (*ResolveDriverTripsForDayResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ResolveDriverTripsForDayResponse)
+	err := c.cc.Invoke(ctx, LoadsService_ResolveDriverTripsForDay_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -861,6 +877,11 @@ type LoadsServiceServer interface {
 	// [start_date, end_date] inclusive. Read-only; callers surface warnings
 	// and must never block the absence write on this.
 	GetTripsOverlappingWindow(context.Context, *GetTripsOverlappingWindowRequest) (*GetTripsOverlappingWindowResponse, error)
+	// DEV-5335: which truck and trailer a driver was on for one calendar day
+	// (fuel purchase → truck). Every trip of the driver (main or second driver)
+	// whose window covers the day, cancelled trips left out, finished ones kept.
+	// Read-only.
+	ResolveDriverTripsForDay(context.Context, *ResolveDriverTripsForDayRequest) (*ResolveDriverTripsForDayResponse, error)
 	GetRecentBrokerIDs(context.Context, *GetRecentBrokerIDsRequest) (*GetRecentBrokerIDsResponse, error)
 	// DEV-1859: may a broker still pull back the load they covered with this
 	// carrier? tms-mediator asks before it uncovers, because an invoiced load
@@ -1159,6 +1180,9 @@ func (UnimplementedLoadsServiceServer) DriverHasActiveTrip(context.Context, *Dri
 func (UnimplementedLoadsServiceServer) GetTripsOverlappingWindow(context.Context, *GetTripsOverlappingWindowRequest) (*GetTripsOverlappingWindowResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetTripsOverlappingWindow not implemented")
 }
+func (UnimplementedLoadsServiceServer) ResolveDriverTripsForDay(context.Context, *ResolveDriverTripsForDayRequest) (*ResolveDriverTripsForDayResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ResolveDriverTripsForDay not implemented")
+}
 func (UnimplementedLoadsServiceServer) GetRecentBrokerIDs(context.Context, *GetRecentBrokerIDsRequest) (*GetRecentBrokerIDsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetRecentBrokerIDs not implemented")
 }
@@ -1359,6 +1383,24 @@ func _LoadsService_GetTripsOverlappingWindow_Handler(srv interface{}, ctx contex
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(LoadsServiceServer).GetTripsOverlappingWindow(ctx, req.(*GetTripsOverlappingWindowRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _LoadsService_ResolveDriverTripsForDay_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResolveDriverTripsForDayRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LoadsServiceServer).ResolveDriverTripsForDay(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LoadsService_ResolveDriverTripsForDay_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LoadsServiceServer).ResolveDriverTripsForDay(ctx, req.(*ResolveDriverTripsForDayRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -2148,6 +2190,10 @@ var LoadsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetTripsOverlappingWindow",
 			Handler:    _LoadsService_GetTripsOverlappingWindow_Handler,
+		},
+		{
+			MethodName: "ResolveDriverTripsForDay",
+			Handler:    _LoadsService_ResolveDriverTripsForDay_Handler,
 		},
 		{
 			MethodName: "GetRecentBrokerIDs",

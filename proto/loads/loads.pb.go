@@ -904,6 +904,286 @@ func (x *GetTripsOverlappingWindowResponse) GetTrips() []*TripOverlapSummary {
 	return nil
 }
 
+// The day is a calendar label, compared with the trip window the way the
+// absence call compares it (stop appointments are the stop's clock digits).
+// Send either day, or at plus time_zone: then the day is at's date in that
+// zone, so 23:50 in Chicago stays on the Chicago day.
+type ResolveDriverTripsForDayRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId     string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`        // required; the server has no actor
+	DriverId      string                 `protobuf:"bytes,2,opt,name=driver_id,json=driverId,proto3" json:"driver_id,omitempty"`           // main OR second driver of the trip
+	Day           string                 `protobuf:"bytes,3,opt,name=day,proto3" json:"day,omitempty"`                                     // YYYY-MM-DD; wins over at
+	TimeZone      string                 `protobuf:"bytes,4,opt,name=time_zone,json=timeZone,proto3" json:"time_zone,omitempty"`           // IANA, e.g. America/Chicago; required with at
+	At            *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=at,proto3" json:"at,omitempty"`                                       // the purchase instant
+	NearestDays   int32                  `protobuf:"varint,6,opt,name=nearest_days,json=nearestDays,proto3" json:"nearest_days,omitempty"` // search for the nearest trip; 0 = 3, at most 14
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveDriverTripsForDayRequest) Reset() {
+	*x = ResolveDriverTripsForDayRequest{}
+	mi := &file_loads_loads_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveDriverTripsForDayRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveDriverTripsForDayRequest) ProtoMessage() {}
+
+func (x *ResolveDriverTripsForDayRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_loads_loads_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveDriverTripsForDayRequest.ProtoReflect.Descriptor instead.
+func (*ResolveDriverTripsForDayRequest) Descriptor() ([]byte, []int) {
+	return file_loads_loads_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ResolveDriverTripsForDayRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *ResolveDriverTripsForDayRequest) GetDriverId() string {
+	if x != nil {
+		return x.DriverId
+	}
+	return ""
+}
+
+func (x *ResolveDriverTripsForDayRequest) GetDay() string {
+	if x != nil {
+		return x.Day
+	}
+	return ""
+}
+
+func (x *ResolveDriverTripsForDayRequest) GetTimeZone() string {
+	if x != nil {
+		return x.TimeZone
+	}
+	return ""
+}
+
+func (x *ResolveDriverTripsForDayRequest) GetAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.At
+	}
+	return nil
+}
+
+func (x *ResolveDriverTripsForDayRequest) GetNearestDays() int32 {
+	if x != nil {
+		return x.NearestDays
+	}
+	return 0
+}
+
+type DriverDayTrip struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TripId        string                 `protobuf:"bytes,1,opt,name=trip_id,json=tripId,proto3" json:"trip_id,omitempty"`
+	ShipmentId    string                 `protobuf:"bytes,2,opt,name=shipment_id,json=shipmentId,proto3" json:"shipment_id,omitempty"`
+	TruckId       string                 `protobuf:"bytes,3,opt,name=truck_id,json=truckId,proto3" json:"truck_id,omitempty"` // "" when the trip has no truck
+	TruckNumber   string                 `protobuf:"bytes,4,opt,name=truck_number,json=truckNumber,proto3" json:"truck_number,omitempty"`
+	TruckInactive bool                   `protobuf:"varint,5,opt,name=truck_inactive,json=truckInactive,proto3" json:"truck_inactive,omitempty"` // the truck was deleted or retired since
+	TrailerId     string                 `protobuf:"bytes,6,opt,name=trailer_id,json=trailerId,proto3" json:"trailer_id,omitempty"`              // "" when the trip has no trailer
+	TrailerNumber string                 `protobuf:"bytes,7,opt,name=trailer_number,json=trailerNumber,proto3" json:"trailer_number,omitempty"`
+	WindowStart   string                 `protobuf:"bytes,8,opt,name=window_start,json=windowStart,proto3" json:"window_start,omitempty"`        // YYYY-MM-DD, pickup day
+	WindowEnd     string                 `protobuf:"bytes,9,opt,name=window_end,json=windowEnd,proto3" json:"window_end,omitempty"`              // YYYY-MM-DD, delivery day
+	Status        string                 `protobuf:"bytes,10,opt,name=status,proto3" json:"status,omitempty"`                                    // backend-load trip status
+	IsMainDriver  bool                   `protobuf:"varint,11,opt,name=is_main_driver,json=isMainDriver,proto3" json:"is_main_driver,omitempty"` // false: the driver is the second driver
+	DaysAway      int32                  `protobuf:"varint,12,opt,name=days_away,json=daysAway,proto3" json:"days_away,omitempty"`               // nearest only: days from the asked day to the
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DriverDayTrip) Reset() {
+	*x = DriverDayTrip{}
+	mi := &file_loads_loads_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DriverDayTrip) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DriverDayTrip) ProtoMessage() {}
+
+func (x *DriverDayTrip) ProtoReflect() protoreflect.Message {
+	mi := &file_loads_loads_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DriverDayTrip.ProtoReflect.Descriptor instead.
+func (*DriverDayTrip) Descriptor() ([]byte, []int) {
+	return file_loads_loads_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *DriverDayTrip) GetTripId() string {
+	if x != nil {
+		return x.TripId
+	}
+	return ""
+}
+
+func (x *DriverDayTrip) GetShipmentId() string {
+	if x != nil {
+		return x.ShipmentId
+	}
+	return ""
+}
+
+func (x *DriverDayTrip) GetTruckId() string {
+	if x != nil {
+		return x.TruckId
+	}
+	return ""
+}
+
+func (x *DriverDayTrip) GetTruckNumber() string {
+	if x != nil {
+		return x.TruckNumber
+	}
+	return ""
+}
+
+func (x *DriverDayTrip) GetTruckInactive() bool {
+	if x != nil {
+		return x.TruckInactive
+	}
+	return false
+}
+
+func (x *DriverDayTrip) GetTrailerId() string {
+	if x != nil {
+		return x.TrailerId
+	}
+	return ""
+}
+
+func (x *DriverDayTrip) GetTrailerNumber() string {
+	if x != nil {
+		return x.TrailerNumber
+	}
+	return ""
+}
+
+func (x *DriverDayTrip) GetWindowStart() string {
+	if x != nil {
+		return x.WindowStart
+	}
+	return ""
+}
+
+func (x *DriverDayTrip) GetWindowEnd() string {
+	if x != nil {
+		return x.WindowEnd
+	}
+	return ""
+}
+
+func (x *DriverDayTrip) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *DriverDayTrip) GetIsMainDriver() bool {
+	if x != nil {
+		return x.IsMainDriver
+	}
+	return false
+}
+
+func (x *DriverDayTrip) GetDaysAway() int32 {
+	if x != nil {
+		return x.DaysAway
+	}
+	return 0
+}
+
+type ResolveDriverTripsForDayResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Day           string                 `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`         // the day that was resolved, YYYY-MM-DD
+	Trips         []*DriverDayTrip       `protobuf:"bytes,2,rep,name=trips,proto3" json:"trips,omitempty"`     // empty is not an error; 2+ = a handover day
+	Nearest       *DriverDayTrip         `protobuf:"bytes,3,opt,name=nearest,proto3" json:"nearest,omitempty"` // set only when trips is empty
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveDriverTripsForDayResponse) Reset() {
+	*x = ResolveDriverTripsForDayResponse{}
+	mi := &file_loads_loads_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveDriverTripsForDayResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveDriverTripsForDayResponse) ProtoMessage() {}
+
+func (x *ResolveDriverTripsForDayResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_loads_loads_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveDriverTripsForDayResponse.ProtoReflect.Descriptor instead.
+func (*ResolveDriverTripsForDayResponse) Descriptor() ([]byte, []int) {
+	return file_loads_loads_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ResolveDriverTripsForDayResponse) GetDay() string {
+	if x != nil {
+		return x.Day
+	}
+	return ""
+}
+
+func (x *ResolveDriverTripsForDayResponse) GetTrips() []*DriverDayTrip {
+	if x != nil {
+		return x.Trips
+	}
+	return nil
+}
+
+func (x *ResolveDriverTripsForDayResponse) GetNearest() *DriverDayTrip {
+	if x != nil {
+		return x.Nearest
+	}
+	return nil
+}
+
 type ShipmentFilterRequest struct {
 	state          protoimpl.MessageState  `protogen:"open.v1"`
 	LoadId         *filters.StringFilter   `protobuf:"bytes,1,opt,name=load_id,json=loadId,proto3" json:"load_id,omitempty"`
@@ -918,7 +1198,7 @@ type ShipmentFilterRequest struct {
 
 func (x *ShipmentFilterRequest) Reset() {
 	*x = ShipmentFilterRequest{}
-	mi := &file_loads_loads_proto_msgTypes[5]
+	mi := &file_loads_loads_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -930,7 +1210,7 @@ func (x *ShipmentFilterRequest) String() string {
 func (*ShipmentFilterRequest) ProtoMessage() {}
 
 func (x *ShipmentFilterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[5]
+	mi := &file_loads_loads_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -943,7 +1223,7 @@ func (x *ShipmentFilterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShipmentFilterRequest.ProtoReflect.Descriptor instead.
 func (*ShipmentFilterRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{5}
+	return file_loads_loads_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ShipmentFilterRequest) GetLoadId() *filters.StringFilter {
@@ -1002,7 +1282,7 @@ type TripFilterRequest struct {
 
 func (x *TripFilterRequest) Reset() {
 	*x = TripFilterRequest{}
-	mi := &file_loads_loads_proto_msgTypes[6]
+	mi := &file_loads_loads_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1014,7 +1294,7 @@ func (x *TripFilterRequest) String() string {
 func (*TripFilterRequest) ProtoMessage() {}
 
 func (x *TripFilterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[6]
+	mi := &file_loads_loads_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1027,7 +1307,7 @@ func (x *TripFilterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TripFilterRequest.ProtoReflect.Descriptor instead.
 func (*TripFilterRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{6}
+	return file_loads_loads_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *TripFilterRequest) GetStatus() *filters.StringFilter {
@@ -1083,7 +1363,7 @@ type GetDriverTripDetailsRequest struct {
 
 func (x *GetDriverTripDetailsRequest) Reset() {
 	*x = GetDriverTripDetailsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[7]
+	mi := &file_loads_loads_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1095,7 +1375,7 @@ func (x *GetDriverTripDetailsRequest) String() string {
 func (*GetDriverTripDetailsRequest) ProtoMessage() {}
 
 func (x *GetDriverTripDetailsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[7]
+	mi := &file_loads_loads_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1108,7 +1388,7 @@ func (x *GetDriverTripDetailsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDriverTripDetailsRequest.ProtoReflect.Descriptor instead.
 func (*GetDriverTripDetailsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{7}
+	return file_loads_loads_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetDriverTripDetailsRequest) GetDriverCrewIds() []string {
@@ -1141,7 +1421,7 @@ type GetDriverTripDetailsResponse struct {
 
 func (x *GetDriverTripDetailsResponse) Reset() {
 	*x = GetDriverTripDetailsResponse{}
-	mi := &file_loads_loads_proto_msgTypes[8]
+	mi := &file_loads_loads_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1153,7 +1433,7 @@ func (x *GetDriverTripDetailsResponse) String() string {
 func (*GetDriverTripDetailsResponse) ProtoMessage() {}
 
 func (x *GetDriverTripDetailsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[8]
+	mi := &file_loads_loads_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1166,7 +1446,7 @@ func (x *GetDriverTripDetailsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDriverTripDetailsResponse.ProtoReflect.Descriptor instead.
 func (*GetDriverTripDetailsResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{8}
+	return file_loads_loads_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetDriverTripDetailsResponse) GetTripDetails() []*TripDetails {
@@ -1197,7 +1477,7 @@ type TripDetails struct {
 
 func (x *TripDetails) Reset() {
 	*x = TripDetails{}
-	mi := &file_loads_loads_proto_msgTypes[9]
+	mi := &file_loads_loads_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1209,7 +1489,7 @@ func (x *TripDetails) String() string {
 func (*TripDetails) ProtoMessage() {}
 
 func (x *TripDetails) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[9]
+	mi := &file_loads_loads_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1222,7 +1502,7 @@ func (x *TripDetails) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TripDetails.ProtoReflect.Descriptor instead.
 func (*TripDetails) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{9}
+	return file_loads_loads_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *TripDetails) GetShipmentId() string {
@@ -1326,7 +1606,7 @@ type GetRecentBrokerIDsRequest struct {
 
 func (x *GetRecentBrokerIDsRequest) Reset() {
 	*x = GetRecentBrokerIDsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[10]
+	mi := &file_loads_loads_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1338,7 +1618,7 @@ func (x *GetRecentBrokerIDsRequest) String() string {
 func (*GetRecentBrokerIDsRequest) ProtoMessage() {}
 
 func (x *GetRecentBrokerIDsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[10]
+	mi := &file_loads_loads_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1351,7 +1631,7 @@ func (x *GetRecentBrokerIDsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRecentBrokerIDsRequest.ProtoReflect.Descriptor instead.
 func (*GetRecentBrokerIDsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{10}
+	return file_loads_loads_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetRecentBrokerIDsRequest) GetCourierId() string {
@@ -1377,7 +1657,7 @@ type GetRecentBrokerIDsResponse struct {
 
 func (x *GetRecentBrokerIDsResponse) Reset() {
 	*x = GetRecentBrokerIDsResponse{}
-	mi := &file_loads_loads_proto_msgTypes[11]
+	mi := &file_loads_loads_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1389,7 +1669,7 @@ func (x *GetRecentBrokerIDsResponse) String() string {
 func (*GetRecentBrokerIDsResponse) ProtoMessage() {}
 
 func (x *GetRecentBrokerIDsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[11]
+	mi := &file_loads_loads_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1402,7 +1682,7 @@ func (x *GetRecentBrokerIDsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRecentBrokerIDsResponse.ProtoReflect.Descriptor instead.
 func (*GetRecentBrokerIDsResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{11}
+	return file_loads_loads_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *GetRecentBrokerIDsResponse) GetBrokerIds() []string {
@@ -1427,7 +1707,7 @@ type GetShipmentRequest struct {
 
 func (x *GetShipmentRequest) Reset() {
 	*x = GetShipmentRequest{}
-	mi := &file_loads_loads_proto_msgTypes[12]
+	mi := &file_loads_loads_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1439,7 +1719,7 @@ func (x *GetShipmentRequest) String() string {
 func (*GetShipmentRequest) ProtoMessage() {}
 
 func (x *GetShipmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[12]
+	mi := &file_loads_loads_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1452,7 +1732,7 @@ func (x *GetShipmentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetShipmentRequest.ProtoReflect.Descriptor instead.
 func (*GetShipmentRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{12}
+	return file_loads_loads_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetShipmentRequest) GetShipmentId() string {
@@ -1481,7 +1761,7 @@ type GetBrokerCopyCancelStateRequest struct {
 
 func (x *GetBrokerCopyCancelStateRequest) Reset() {
 	*x = GetBrokerCopyCancelStateRequest{}
-	mi := &file_loads_loads_proto_msgTypes[13]
+	mi := &file_loads_loads_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1493,7 +1773,7 @@ func (x *GetBrokerCopyCancelStateRequest) String() string {
 func (*GetBrokerCopyCancelStateRequest) ProtoMessage() {}
 
 func (x *GetBrokerCopyCancelStateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[13]
+	mi := &file_loads_loads_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1506,7 +1786,7 @@ func (x *GetBrokerCopyCancelStateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBrokerCopyCancelStateRequest.ProtoReflect.Descriptor instead.
 func (*GetBrokerCopyCancelStateRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{13}
+	return file_loads_loads_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetBrokerCopyCancelStateRequest) GetCompanyId() string {
@@ -1538,7 +1818,7 @@ type GetBrokerCopyCancelStateResponse struct {
 
 func (x *GetBrokerCopyCancelStateResponse) Reset() {
 	*x = GetBrokerCopyCancelStateResponse{}
-	mi := &file_loads_loads_proto_msgTypes[14]
+	mi := &file_loads_loads_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1550,7 +1830,7 @@ func (x *GetBrokerCopyCancelStateResponse) String() string {
 func (*GetBrokerCopyCancelStateResponse) ProtoMessage() {}
 
 func (x *GetBrokerCopyCancelStateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[14]
+	mi := &file_loads_loads_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1563,7 +1843,7 @@ func (x *GetBrokerCopyCancelStateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBrokerCopyCancelStateResponse.ProtoReflect.Descriptor instead.
 func (*GetBrokerCopyCancelStateResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{14}
+	return file_loads_loads_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetBrokerCopyCancelStateResponse) GetFound() bool {
@@ -1604,7 +1884,7 @@ type ShipmentResponse struct {
 
 func (x *ShipmentResponse) Reset() {
 	*x = ShipmentResponse{}
-	mi := &file_loads_loads_proto_msgTypes[15]
+	mi := &file_loads_loads_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1616,7 +1896,7 @@ func (x *ShipmentResponse) String() string {
 func (*ShipmentResponse) ProtoMessage() {}
 
 func (x *ShipmentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[15]
+	mi := &file_loads_loads_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1629,7 +1909,7 @@ func (x *ShipmentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShipmentResponse.ProtoReflect.Descriptor instead.
 func (*ShipmentResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{15}
+	return file_loads_loads_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ShipmentResponse) GetShipment() *Shipment {
@@ -1653,7 +1933,7 @@ type ListShipmentsRequest struct {
 
 func (x *ListShipmentsRequest) Reset() {
 	*x = ListShipmentsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[16]
+	mi := &file_loads_loads_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1665,7 +1945,7 @@ func (x *ListShipmentsRequest) String() string {
 func (*ListShipmentsRequest) ProtoMessage() {}
 
 func (x *ListShipmentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[16]
+	mi := &file_loads_loads_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1678,7 +1958,7 @@ func (x *ListShipmentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListShipmentsRequest.ProtoReflect.Descriptor instead.
 func (*ListShipmentsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{16}
+	return file_loads_loads_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ListShipmentsRequest) GetLimit() int32 {
@@ -1727,7 +2007,7 @@ type ListShipmentsResponse struct {
 
 func (x *ListShipmentsResponse) Reset() {
 	*x = ListShipmentsResponse{}
-	mi := &file_loads_loads_proto_msgTypes[17]
+	mi := &file_loads_loads_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1739,7 +2019,7 @@ func (x *ListShipmentsResponse) String() string {
 func (*ListShipmentsResponse) ProtoMessage() {}
 
 func (x *ListShipmentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[17]
+	mi := &file_loads_loads_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1752,7 +2032,7 @@ func (x *ListShipmentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListShipmentsResponse.ProtoReflect.Descriptor instead.
 func (*ListShipmentsResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{17}
+	return file_loads_loads_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ListShipmentsResponse) GetShipments() []*Shipment {
@@ -1783,7 +2063,7 @@ type GetTripRequest struct {
 
 func (x *GetTripRequest) Reset() {
 	*x = GetTripRequest{}
-	mi := &file_loads_loads_proto_msgTypes[18]
+	mi := &file_loads_loads_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1795,7 +2075,7 @@ func (x *GetTripRequest) String() string {
 func (*GetTripRequest) ProtoMessage() {}
 
 func (x *GetTripRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[18]
+	mi := &file_loads_loads_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1808,7 +2088,7 @@ func (x *GetTripRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTripRequest.ProtoReflect.Descriptor instead.
 func (*GetTripRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{18}
+	return file_loads_loads_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *GetTripRequest) GetTripId() string {
@@ -1835,7 +2115,7 @@ type TripResponse struct {
 
 func (x *TripResponse) Reset() {
 	*x = TripResponse{}
-	mi := &file_loads_loads_proto_msgTypes[19]
+	mi := &file_loads_loads_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1847,7 +2127,7 @@ func (x *TripResponse) String() string {
 func (*TripResponse) ProtoMessage() {}
 
 func (x *TripResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[19]
+	mi := &file_loads_loads_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1860,7 +2140,7 @@ func (x *TripResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TripResponse.ProtoReflect.Descriptor instead.
 func (*TripResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{19}
+	return file_loads_loads_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *TripResponse) GetTrip() *Trip {
@@ -1887,7 +2167,7 @@ type ListTripsRequest struct {
 
 func (x *ListTripsRequest) Reset() {
 	*x = ListTripsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[20]
+	mi := &file_loads_loads_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1899,7 +2179,7 @@ func (x *ListTripsRequest) String() string {
 func (*ListTripsRequest) ProtoMessage() {}
 
 func (x *ListTripsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[20]
+	mi := &file_loads_loads_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1912,7 +2192,7 @@ func (x *ListTripsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTripsRequest.ProtoReflect.Descriptor instead.
 func (*ListTripsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{20}
+	return file_loads_loads_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ListTripsRequest) GetLimit() int32 {
@@ -1982,7 +2262,7 @@ type ListTripsResponse struct {
 
 func (x *ListTripsResponse) Reset() {
 	*x = ListTripsResponse{}
-	mi := &file_loads_loads_proto_msgTypes[21]
+	mi := &file_loads_loads_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1994,7 +2274,7 @@ func (x *ListTripsResponse) String() string {
 func (*ListTripsResponse) ProtoMessage() {}
 
 func (x *ListTripsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[21]
+	mi := &file_loads_loads_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2007,7 +2287,7 @@ func (x *ListTripsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTripsResponse.ProtoReflect.Descriptor instead.
 func (*ListTripsResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{21}
+	return file_loads_loads_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ListTripsResponse) GetTrips() []*Trip {
@@ -2037,7 +2317,7 @@ type GetVehicleAssignmentsRequest struct {
 
 func (x *GetVehicleAssignmentsRequest) Reset() {
 	*x = GetVehicleAssignmentsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[22]
+	mi := &file_loads_loads_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2049,7 +2329,7 @@ func (x *GetVehicleAssignmentsRequest) String() string {
 func (*GetVehicleAssignmentsRequest) ProtoMessage() {}
 
 func (x *GetVehicleAssignmentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[22]
+	mi := &file_loads_loads_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2062,7 +2342,7 @@ func (x *GetVehicleAssignmentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetVehicleAssignmentsRequest.ProtoReflect.Descriptor instead.
 func (*GetVehicleAssignmentsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{22}
+	return file_loads_loads_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *GetVehicleAssignmentsRequest) GetFrom() *timestamppb.Timestamp {
@@ -2103,7 +2383,7 @@ type GetVehicleAssignmentsResponse struct {
 
 func (x *GetVehicleAssignmentsResponse) Reset() {
 	*x = GetVehicleAssignmentsResponse{}
-	mi := &file_loads_loads_proto_msgTypes[23]
+	mi := &file_loads_loads_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2115,7 +2395,7 @@ func (x *GetVehicleAssignmentsResponse) String() string {
 func (*GetVehicleAssignmentsResponse) ProtoMessage() {}
 
 func (x *GetVehicleAssignmentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[23]
+	mi := &file_loads_loads_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2128,7 +2408,7 @@ func (x *GetVehicleAssignmentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetVehicleAssignmentsResponse.ProtoReflect.Descriptor instead.
 func (*GetVehicleAssignmentsResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{23}
+	return file_loads_loads_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *GetVehicleAssignmentsResponse) GetAssignments() []*VehicleAssignment {
@@ -2154,7 +2434,7 @@ type UpdateVehicleLocationRequest struct {
 
 func (x *UpdateVehicleLocationRequest) Reset() {
 	*x = UpdateVehicleLocationRequest{}
-	mi := &file_loads_loads_proto_msgTypes[24]
+	mi := &file_loads_loads_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2166,7 +2446,7 @@ func (x *UpdateVehicleLocationRequest) String() string {
 func (*UpdateVehicleLocationRequest) ProtoMessage() {}
 
 func (x *UpdateVehicleLocationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[24]
+	mi := &file_loads_loads_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2179,7 +2459,7 @@ func (x *UpdateVehicleLocationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateVehicleLocationRequest.ProtoReflect.Descriptor instead.
 func (*UpdateVehicleLocationRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{24}
+	return file_loads_loads_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *UpdateVehicleLocationRequest) GetVehicleId() string {
@@ -2242,7 +2522,7 @@ type StreamVehicleLocationsRequest struct {
 
 func (x *StreamVehicleLocationsRequest) Reset() {
 	*x = StreamVehicleLocationsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[25]
+	mi := &file_loads_loads_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2254,7 +2534,7 @@ func (x *StreamVehicleLocationsRequest) String() string {
 func (*StreamVehicleLocationsRequest) ProtoMessage() {}
 
 func (x *StreamVehicleLocationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[25]
+	mi := &file_loads_loads_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2267,7 +2547,7 @@ func (x *StreamVehicleLocationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StreamVehicleLocationsRequest.ProtoReflect.Descriptor instead.
 func (*StreamVehicleLocationsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{25}
+	return file_loads_loads_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *StreamVehicleLocationsRequest) GetVehicleIds() []string {
@@ -2305,7 +2585,7 @@ type Shipment struct {
 
 func (x *Shipment) Reset() {
 	*x = Shipment{}
-	mi := &file_loads_loads_proto_msgTypes[26]
+	mi := &file_loads_loads_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2317,7 +2597,7 @@ func (x *Shipment) String() string {
 func (*Shipment) ProtoMessage() {}
 
 func (x *Shipment) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[26]
+	mi := &file_loads_loads_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2330,7 +2610,7 @@ func (x *Shipment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Shipment.ProtoReflect.Descriptor instead.
 func (*Shipment) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{26}
+	return file_loads_loads_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *Shipment) GetId() string {
@@ -2437,7 +2717,7 @@ type ShipmentLeg struct {
 
 func (x *ShipmentLeg) Reset() {
 	*x = ShipmentLeg{}
-	mi := &file_loads_loads_proto_msgTypes[27]
+	mi := &file_loads_loads_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2449,7 +2729,7 @@ func (x *ShipmentLeg) String() string {
 func (*ShipmentLeg) ProtoMessage() {}
 
 func (x *ShipmentLeg) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[27]
+	mi := &file_loads_loads_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2462,7 +2742,7 @@ func (x *ShipmentLeg) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShipmentLeg.ProtoReflect.Descriptor instead.
 func (*ShipmentLeg) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{27}
+	return file_loads_loads_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ShipmentLeg) GetId() string {
@@ -2588,7 +2868,7 @@ type Trip struct {
 
 func (x *Trip) Reset() {
 	*x = Trip{}
-	mi := &file_loads_loads_proto_msgTypes[28]
+	mi := &file_loads_loads_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2600,7 +2880,7 @@ func (x *Trip) String() string {
 func (*Trip) ProtoMessage() {}
 
 func (x *Trip) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[28]
+	mi := &file_loads_loads_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2613,7 +2893,7 @@ func (x *Trip) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Trip.ProtoReflect.Descriptor instead.
 func (*Trip) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{28}
+	return file_loads_loads_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *Trip) GetId() string {
@@ -2820,7 +3100,7 @@ type TripStop struct {
 
 func (x *TripStop) Reset() {
 	*x = TripStop{}
-	mi := &file_loads_loads_proto_msgTypes[29]
+	mi := &file_loads_loads_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2832,7 +3112,7 @@ func (x *TripStop) String() string {
 func (*TripStop) ProtoMessage() {}
 
 func (x *TripStop) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[29]
+	mi := &file_loads_loads_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2845,7 +3125,7 @@ func (x *TripStop) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TripStop.ProtoReflect.Descriptor instead.
 func (*TripStop) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{29}
+	return file_loads_loads_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *TripStop) GetId() string {
@@ -2955,7 +3235,7 @@ type VehicleAssignment struct {
 
 func (x *VehicleAssignment) Reset() {
 	*x = VehicleAssignment{}
-	mi := &file_loads_loads_proto_msgTypes[30]
+	mi := &file_loads_loads_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2967,7 +3247,7 @@ func (x *VehicleAssignment) String() string {
 func (*VehicleAssignment) ProtoMessage() {}
 
 func (x *VehicleAssignment) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[30]
+	mi := &file_loads_loads_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2980,7 +3260,7 @@ func (x *VehicleAssignment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VehicleAssignment.ProtoReflect.Descriptor instead.
 func (*VehicleAssignment) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{30}
+	return file_loads_loads_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *VehicleAssignment) GetAssignmentId() string {
@@ -3050,7 +3330,7 @@ type VehicleLocation struct {
 
 func (x *VehicleLocation) Reset() {
 	*x = VehicleLocation{}
-	mi := &file_loads_loads_proto_msgTypes[31]
+	mi := &file_loads_loads_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3062,7 +3342,7 @@ func (x *VehicleLocation) String() string {
 func (*VehicleLocation) ProtoMessage() {}
 
 func (x *VehicleLocation) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[31]
+	mi := &file_loads_loads_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3075,7 +3355,7 @@ func (x *VehicleLocation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VehicleLocation.ProtoReflect.Descriptor instead.
 func (*VehicleLocation) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{31}
+	return file_loads_loads_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *VehicleLocation) GetVehicleId() string {
@@ -3150,7 +3430,7 @@ type GetShipmentChatMembersRequest struct {
 
 func (x *GetShipmentChatMembersRequest) Reset() {
 	*x = GetShipmentChatMembersRequest{}
-	mi := &file_loads_loads_proto_msgTypes[32]
+	mi := &file_loads_loads_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3162,7 +3442,7 @@ func (x *GetShipmentChatMembersRequest) String() string {
 func (*GetShipmentChatMembersRequest) ProtoMessage() {}
 
 func (x *GetShipmentChatMembersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[32]
+	mi := &file_loads_loads_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3175,7 +3455,7 @@ func (x *GetShipmentChatMembersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetShipmentChatMembersRequest.ProtoReflect.Descriptor instead.
 func (*GetShipmentChatMembersRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{32}
+	return file_loads_loads_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *GetShipmentChatMembersRequest) GetShipmentId() string {
@@ -3194,7 +3474,7 @@ type GetShipmentChatMembersResponse struct {
 
 func (x *GetShipmentChatMembersResponse) Reset() {
 	*x = GetShipmentChatMembersResponse{}
-	mi := &file_loads_loads_proto_msgTypes[33]
+	mi := &file_loads_loads_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3206,7 +3486,7 @@ func (x *GetShipmentChatMembersResponse) String() string {
 func (*GetShipmentChatMembersResponse) ProtoMessage() {}
 
 func (x *GetShipmentChatMembersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[33]
+	mi := &file_loads_loads_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3219,7 +3499,7 @@ func (x *GetShipmentChatMembersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetShipmentChatMembersResponse.ProtoReflect.Descriptor instead.
 func (*GetShipmentChatMembersResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{33}
+	return file_loads_loads_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *GetShipmentChatMembersResponse) GetMemberIds() []string {
@@ -3243,7 +3523,7 @@ type LoadSuggestion struct {
 
 func (x *LoadSuggestion) Reset() {
 	*x = LoadSuggestion{}
-	mi := &file_loads_loads_proto_msgTypes[34]
+	mi := &file_loads_loads_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3255,7 +3535,7 @@ func (x *LoadSuggestion) String() string {
 func (*LoadSuggestion) ProtoMessage() {}
 
 func (x *LoadSuggestion) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[34]
+	mi := &file_loads_loads_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3268,7 +3548,7 @@ func (x *LoadSuggestion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoadSuggestion.ProtoReflect.Descriptor instead.
 func (*LoadSuggestion) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{34}
+	return file_loads_loads_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *LoadSuggestion) GetId() string {
@@ -3322,7 +3602,7 @@ type GetDriverActiveLoadsRequest struct {
 
 func (x *GetDriverActiveLoadsRequest) Reset() {
 	*x = GetDriverActiveLoadsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[35]
+	mi := &file_loads_loads_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3334,7 +3614,7 @@ func (x *GetDriverActiveLoadsRequest) String() string {
 func (*GetDriverActiveLoadsRequest) ProtoMessage() {}
 
 func (x *GetDriverActiveLoadsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[35]
+	mi := &file_loads_loads_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3347,7 +3627,7 @@ func (x *GetDriverActiveLoadsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDriverActiveLoadsRequest.ProtoReflect.Descriptor instead.
 func (*GetDriverActiveLoadsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{35}
+	return file_loads_loads_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *GetDriverActiveLoadsRequest) GetDriverId() string {
@@ -3366,7 +3646,7 @@ type GetDriverActiveLoadsResponse struct {
 
 func (x *GetDriverActiveLoadsResponse) Reset() {
 	*x = GetDriverActiveLoadsResponse{}
-	mi := &file_loads_loads_proto_msgTypes[36]
+	mi := &file_loads_loads_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3378,7 +3658,7 @@ func (x *GetDriverActiveLoadsResponse) String() string {
 func (*GetDriverActiveLoadsResponse) ProtoMessage() {}
 
 func (x *GetDriverActiveLoadsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[36]
+	mi := &file_loads_loads_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3391,7 +3671,7 @@ func (x *GetDriverActiveLoadsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDriverActiveLoadsResponse.ProtoReflect.Descriptor instead.
 func (*GetDriverActiveLoadsResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{36}
+	return file_loads_loads_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *GetDriverActiveLoadsResponse) GetLoads() []*LoadSuggestion {
@@ -3411,7 +3691,7 @@ type GetDriverUnsettledLoadsRequest struct {
 
 func (x *GetDriverUnsettledLoadsRequest) Reset() {
 	*x = GetDriverUnsettledLoadsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[37]
+	mi := &file_loads_loads_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3423,7 +3703,7 @@ func (x *GetDriverUnsettledLoadsRequest) String() string {
 func (*GetDriverUnsettledLoadsRequest) ProtoMessage() {}
 
 func (x *GetDriverUnsettledLoadsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[37]
+	mi := &file_loads_loads_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3436,7 +3716,7 @@ func (x *GetDriverUnsettledLoadsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDriverUnsettledLoadsRequest.ProtoReflect.Descriptor instead.
 func (*GetDriverUnsettledLoadsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{37}
+	return file_loads_loads_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *GetDriverUnsettledLoadsRequest) GetDriverId() string {
@@ -3462,7 +3742,7 @@ type GetDriverUnsettledLoadsResponse struct {
 
 func (x *GetDriverUnsettledLoadsResponse) Reset() {
 	*x = GetDriverUnsettledLoadsResponse{}
-	mi := &file_loads_loads_proto_msgTypes[38]
+	mi := &file_loads_loads_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3474,7 +3754,7 @@ func (x *GetDriverUnsettledLoadsResponse) String() string {
 func (*GetDriverUnsettledLoadsResponse) ProtoMessage() {}
 
 func (x *GetDriverUnsettledLoadsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[38]
+	mi := &file_loads_loads_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3487,7 +3767,7 @@ func (x *GetDriverUnsettledLoadsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDriverUnsettledLoadsResponse.ProtoReflect.Descriptor instead.
 func (*GetDriverUnsettledLoadsResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{38}
+	return file_loads_loads_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *GetDriverUnsettledLoadsResponse) GetLoads() []*LoadSuggestion {
@@ -3506,7 +3786,7 @@ type GetDriverDocIssueLoadsRequest struct {
 
 func (x *GetDriverDocIssueLoadsRequest) Reset() {
 	*x = GetDriverDocIssueLoadsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[39]
+	mi := &file_loads_loads_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3518,7 +3798,7 @@ func (x *GetDriverDocIssueLoadsRequest) String() string {
 func (*GetDriverDocIssueLoadsRequest) ProtoMessage() {}
 
 func (x *GetDriverDocIssueLoadsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[39]
+	mi := &file_loads_loads_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3531,7 +3811,7 @@ func (x *GetDriverDocIssueLoadsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDriverDocIssueLoadsRequest.ProtoReflect.Descriptor instead.
 func (*GetDriverDocIssueLoadsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{39}
+	return file_loads_loads_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *GetDriverDocIssueLoadsRequest) GetDriverId() string {
@@ -3550,7 +3830,7 @@ type GetDriverDocIssueLoadsResponse struct {
 
 func (x *GetDriverDocIssueLoadsResponse) Reset() {
 	*x = GetDriverDocIssueLoadsResponse{}
-	mi := &file_loads_loads_proto_msgTypes[40]
+	mi := &file_loads_loads_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3562,7 +3842,7 @@ func (x *GetDriverDocIssueLoadsResponse) String() string {
 func (*GetDriverDocIssueLoadsResponse) ProtoMessage() {}
 
 func (x *GetDriverDocIssueLoadsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[40]
+	mi := &file_loads_loads_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3575,7 +3855,7 @@ func (x *GetDriverDocIssueLoadsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDriverDocIssueLoadsResponse.ProtoReflect.Descriptor instead.
 func (*GetDriverDocIssueLoadsResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{40}
+	return file_loads_loads_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *GetDriverDocIssueLoadsResponse) GetLoads() []*LoadSuggestion {
@@ -3595,7 +3875,7 @@ type GetTripChatInfoRequest struct {
 
 func (x *GetTripChatInfoRequest) Reset() {
 	*x = GetTripChatInfoRequest{}
-	mi := &file_loads_loads_proto_msgTypes[41]
+	mi := &file_loads_loads_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3607,7 +3887,7 @@ func (x *GetTripChatInfoRequest) String() string {
 func (*GetTripChatInfoRequest) ProtoMessage() {}
 
 func (x *GetTripChatInfoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[41]
+	mi := &file_loads_loads_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3620,7 +3900,7 @@ func (x *GetTripChatInfoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTripChatInfoRequest.ProtoReflect.Descriptor instead.
 func (*GetTripChatInfoRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{41}
+	return file_loads_loads_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *GetTripChatInfoRequest) GetTripId() string {
@@ -3644,7 +3924,7 @@ type GetTripChatInfoResponse struct {
 
 func (x *GetTripChatInfoResponse) Reset() {
 	*x = GetTripChatInfoResponse{}
-	mi := &file_loads_loads_proto_msgTypes[42]
+	mi := &file_loads_loads_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3656,7 +3936,7 @@ func (x *GetTripChatInfoResponse) String() string {
 func (*GetTripChatInfoResponse) ProtoMessage() {}
 
 func (x *GetTripChatInfoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[42]
+	mi := &file_loads_loads_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3669,7 +3949,7 @@ func (x *GetTripChatInfoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTripChatInfoResponse.ProtoReflect.Descriptor instead.
 func (*GetTripChatInfoResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{42}
+	return file_loads_loads_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *GetTripChatInfoResponse) GetShipmentId() string {
@@ -3737,7 +4017,7 @@ type GetTripsForPayBatchRequest struct {
 
 func (x *GetTripsForPayBatchRequest) Reset() {
 	*x = GetTripsForPayBatchRequest{}
-	mi := &file_loads_loads_proto_msgTypes[43]
+	mi := &file_loads_loads_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3749,7 +4029,7 @@ func (x *GetTripsForPayBatchRequest) String() string {
 func (*GetTripsForPayBatchRequest) ProtoMessage() {}
 
 func (x *GetTripsForPayBatchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[43]
+	mi := &file_loads_loads_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3762,7 +4042,7 @@ func (x *GetTripsForPayBatchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTripsForPayBatchRequest.ProtoReflect.Descriptor instead.
 func (*GetTripsForPayBatchRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{43}
+	return file_loads_loads_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *GetTripsForPayBatchRequest) GetPeriodStart() *timestamppb.Timestamp {
@@ -3826,7 +4106,7 @@ type GetTripsForPayBatchResponse struct {
 
 func (x *GetTripsForPayBatchResponse) Reset() {
 	*x = GetTripsForPayBatchResponse{}
-	mi := &file_loads_loads_proto_msgTypes[44]
+	mi := &file_loads_loads_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3838,7 +4118,7 @@ func (x *GetTripsForPayBatchResponse) String() string {
 func (*GetTripsForPayBatchResponse) ProtoMessage() {}
 
 func (x *GetTripsForPayBatchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[44]
+	mi := &file_loads_loads_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3851,7 +4131,7 @@ func (x *GetTripsForPayBatchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTripsForPayBatchResponse.ProtoReflect.Descriptor instead.
 func (*GetTripsForPayBatchResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{44}
+	return file_loads_loads_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *GetTripsForPayBatchResponse) GetAvailable() []*PayBatchTrip {
@@ -3886,7 +4166,7 @@ type GetTripsByIDsRequest struct {
 
 func (x *GetTripsByIDsRequest) Reset() {
 	*x = GetTripsByIDsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[45]
+	mi := &file_loads_loads_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3898,7 +4178,7 @@ func (x *GetTripsByIDsRequest) String() string {
 func (*GetTripsByIDsRequest) ProtoMessage() {}
 
 func (x *GetTripsByIDsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[45]
+	mi := &file_loads_loads_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3911,7 +4191,7 @@ func (x *GetTripsByIDsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTripsByIDsRequest.ProtoReflect.Descriptor instead.
 func (*GetTripsByIDsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{45}
+	return file_loads_loads_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *GetTripsByIDsRequest) GetTripIds() []string {
@@ -3937,7 +4217,7 @@ type GetTripsByIDsResponse struct {
 
 func (x *GetTripsByIDsResponse) Reset() {
 	*x = GetTripsByIDsResponse{}
-	mi := &file_loads_loads_proto_msgTypes[46]
+	mi := &file_loads_loads_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3949,7 +4229,7 @@ func (x *GetTripsByIDsResponse) String() string {
 func (*GetTripsByIDsResponse) ProtoMessage() {}
 
 func (x *GetTripsByIDsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[46]
+	mi := &file_loads_loads_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3962,7 +4242,7 @@ func (x *GetTripsByIDsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTripsByIDsResponse.ProtoReflect.Descriptor instead.
 func (*GetTripsByIDsResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{46}
+	return file_loads_loads_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *GetTripsByIDsResponse) GetTrips() []*PayBatchTrip {
@@ -3984,7 +4264,7 @@ type GetUnbilledDriverTripsRequest struct {
 
 func (x *GetUnbilledDriverTripsRequest) Reset() {
 	*x = GetUnbilledDriverTripsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[47]
+	mi := &file_loads_loads_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3996,7 +4276,7 @@ func (x *GetUnbilledDriverTripsRequest) String() string {
 func (*GetUnbilledDriverTripsRequest) ProtoMessage() {}
 
 func (x *GetUnbilledDriverTripsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[47]
+	mi := &file_loads_loads_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4009,7 +4289,7 @@ func (x *GetUnbilledDriverTripsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUnbilledDriverTripsRequest.ProtoReflect.Descriptor instead.
 func (*GetUnbilledDriverTripsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{47}
+	return file_loads_loads_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *GetUnbilledDriverTripsRequest) GetCompanyId() string {
@@ -4038,7 +4318,7 @@ type GetUnbilledDriverTripsResponse struct {
 
 func (x *GetUnbilledDriverTripsResponse) Reset() {
 	*x = GetUnbilledDriverTripsResponse{}
-	mi := &file_loads_loads_proto_msgTypes[48]
+	mi := &file_loads_loads_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4050,7 +4330,7 @@ func (x *GetUnbilledDriverTripsResponse) String() string {
 func (*GetUnbilledDriverTripsResponse) ProtoMessage() {}
 
 func (x *GetUnbilledDriverTripsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[48]
+	mi := &file_loads_loads_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4063,7 +4343,7 @@ func (x *GetUnbilledDriverTripsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUnbilledDriverTripsResponse.ProtoReflect.Descriptor instead.
 func (*GetUnbilledDriverTripsResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{48}
+	return file_loads_loads_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *GetUnbilledDriverTripsResponse) GetTrips() []*PayBatchTrip {
@@ -4096,7 +4376,7 @@ type GetShipmentsReadyForBillingRequest struct {
 
 func (x *GetShipmentsReadyForBillingRequest) Reset() {
 	*x = GetShipmentsReadyForBillingRequest{}
-	mi := &file_loads_loads_proto_msgTypes[49]
+	mi := &file_loads_loads_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4108,7 +4388,7 @@ func (x *GetShipmentsReadyForBillingRequest) String() string {
 func (*GetShipmentsReadyForBillingRequest) ProtoMessage() {}
 
 func (x *GetShipmentsReadyForBillingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[49]
+	mi := &file_loads_loads_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4121,7 +4401,7 @@ func (x *GetShipmentsReadyForBillingRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use GetShipmentsReadyForBillingRequest.ProtoReflect.Descriptor instead.
 func (*GetShipmentsReadyForBillingRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{49}
+	return file_loads_loads_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *GetShipmentsReadyForBillingRequest) GetCompanyId() string {
@@ -4182,7 +4462,7 @@ type GetShipmentsReadyForBillingResponse struct {
 
 func (x *GetShipmentsReadyForBillingResponse) Reset() {
 	*x = GetShipmentsReadyForBillingResponse{}
-	mi := &file_loads_loads_proto_msgTypes[50]
+	mi := &file_loads_loads_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4194,7 +4474,7 @@ func (x *GetShipmentsReadyForBillingResponse) String() string {
 func (*GetShipmentsReadyForBillingResponse) ProtoMessage() {}
 
 func (x *GetShipmentsReadyForBillingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[50]
+	mi := &file_loads_loads_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4207,7 +4487,7 @@ func (x *GetShipmentsReadyForBillingResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use GetShipmentsReadyForBillingResponse.ProtoReflect.Descriptor instead.
 func (*GetShipmentsReadyForBillingResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{50}
+	return file_loads_loads_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *GetShipmentsReadyForBillingResponse) GetShipments() []*ShipmentBillingItem {
@@ -4229,7 +4509,7 @@ type GetShipmentsByIDsRequest struct {
 
 func (x *GetShipmentsByIDsRequest) Reset() {
 	*x = GetShipmentsByIDsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[51]
+	mi := &file_loads_loads_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4241,7 +4521,7 @@ func (x *GetShipmentsByIDsRequest) String() string {
 func (*GetShipmentsByIDsRequest) ProtoMessage() {}
 
 func (x *GetShipmentsByIDsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[51]
+	mi := &file_loads_loads_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4254,7 +4534,7 @@ func (x *GetShipmentsByIDsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetShipmentsByIDsRequest.ProtoReflect.Descriptor instead.
 func (*GetShipmentsByIDsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{51}
+	return file_loads_loads_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *GetShipmentsByIDsRequest) GetCompanyId() string {
@@ -4280,7 +4560,7 @@ type GetShipmentsByIDsResponse struct {
 
 func (x *GetShipmentsByIDsResponse) Reset() {
 	*x = GetShipmentsByIDsResponse{}
-	mi := &file_loads_loads_proto_msgTypes[52]
+	mi := &file_loads_loads_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4292,7 +4572,7 @@ func (x *GetShipmentsByIDsResponse) String() string {
 func (*GetShipmentsByIDsResponse) ProtoMessage() {}
 
 func (x *GetShipmentsByIDsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[52]
+	mi := &file_loads_loads_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4305,7 +4585,7 @@ func (x *GetShipmentsByIDsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetShipmentsByIDsResponse.ProtoReflect.Descriptor instead.
 func (*GetShipmentsByIDsResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{52}
+	return file_loads_loads_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *GetShipmentsByIDsResponse) GetShipments() []*ShipmentBillingItem {
@@ -4375,7 +4655,7 @@ type ShipmentBillingItem struct {
 
 func (x *ShipmentBillingItem) Reset() {
 	*x = ShipmentBillingItem{}
-	mi := &file_loads_loads_proto_msgTypes[53]
+	mi := &file_loads_loads_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4387,7 +4667,7 @@ func (x *ShipmentBillingItem) String() string {
 func (*ShipmentBillingItem) ProtoMessage() {}
 
 func (x *ShipmentBillingItem) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[53]
+	mi := &file_loads_loads_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4400,7 +4680,7 @@ func (x *ShipmentBillingItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShipmentBillingItem.ProtoReflect.Descriptor instead.
 func (*ShipmentBillingItem) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{53}
+	return file_loads_loads_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *ShipmentBillingItem) GetShipmentId() string {
@@ -4585,7 +4865,7 @@ type ShipmentBillingStop struct {
 
 func (x *ShipmentBillingStop) Reset() {
 	*x = ShipmentBillingStop{}
-	mi := &file_loads_loads_proto_msgTypes[54]
+	mi := &file_loads_loads_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4597,7 +4877,7 @@ func (x *ShipmentBillingStop) String() string {
 func (*ShipmentBillingStop) ProtoMessage() {}
 
 func (x *ShipmentBillingStop) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[54]
+	mi := &file_loads_loads_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4610,7 +4890,7 @@ func (x *ShipmentBillingStop) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShipmentBillingStop.ProtoReflect.Descriptor instead.
 func (*ShipmentBillingStop) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{54}
+	return file_loads_loads_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *ShipmentBillingStop) GetAddress() string {
@@ -4660,7 +4940,7 @@ type GetCustomerLoadStatsRequest struct {
 
 func (x *GetCustomerLoadStatsRequest) Reset() {
 	*x = GetCustomerLoadStatsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[55]
+	mi := &file_loads_loads_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4672,7 +4952,7 @@ func (x *GetCustomerLoadStatsRequest) String() string {
 func (*GetCustomerLoadStatsRequest) ProtoMessage() {}
 
 func (x *GetCustomerLoadStatsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[55]
+	mi := &file_loads_loads_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4685,7 +4965,7 @@ func (x *GetCustomerLoadStatsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCustomerLoadStatsRequest.ProtoReflect.Descriptor instead.
 func (*GetCustomerLoadStatsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{55}
+	return file_loads_loads_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *GetCustomerLoadStatsRequest) GetCompanyId() string {
@@ -4742,7 +5022,7 @@ type GetCustomerLoadStatsResponse struct {
 
 func (x *GetCustomerLoadStatsResponse) Reset() {
 	*x = GetCustomerLoadStatsResponse{}
-	mi := &file_loads_loads_proto_msgTypes[56]
+	mi := &file_loads_loads_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4754,7 +5034,7 @@ func (x *GetCustomerLoadStatsResponse) String() string {
 func (*GetCustomerLoadStatsResponse) ProtoMessage() {}
 
 func (x *GetCustomerLoadStatsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[56]
+	mi := &file_loads_loads_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4767,7 +5047,7 @@ func (x *GetCustomerLoadStatsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCustomerLoadStatsResponse.ProtoReflect.Descriptor instead.
 func (*GetCustomerLoadStatsResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{56}
+	return file_loads_loads_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *GetCustomerLoadStatsResponse) GetDoingNow() int64 {
@@ -4822,7 +5102,7 @@ type MonthlyLoads struct {
 
 func (x *MonthlyLoads) Reset() {
 	*x = MonthlyLoads{}
-	mi := &file_loads_loads_proto_msgTypes[57]
+	mi := &file_loads_loads_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4834,7 +5114,7 @@ func (x *MonthlyLoads) String() string {
 func (*MonthlyLoads) ProtoMessage() {}
 
 func (x *MonthlyLoads) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[57]
+	mi := &file_loads_loads_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4847,7 +5127,7 @@ func (x *MonthlyLoads) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MonthlyLoads.ProtoReflect.Descriptor instead.
 func (*MonthlyLoads) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{57}
+	return file_loads_loads_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *MonthlyLoads) GetMonth() string {
@@ -4873,7 +5153,7 @@ type GetShipmentFilesRequest struct {
 
 func (x *GetShipmentFilesRequest) Reset() {
 	*x = GetShipmentFilesRequest{}
-	mi := &file_loads_loads_proto_msgTypes[58]
+	mi := &file_loads_loads_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4885,7 +5165,7 @@ func (x *GetShipmentFilesRequest) String() string {
 func (*GetShipmentFilesRequest) ProtoMessage() {}
 
 func (x *GetShipmentFilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[58]
+	mi := &file_loads_loads_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4898,7 +5178,7 @@ func (x *GetShipmentFilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetShipmentFilesRequest.ProtoReflect.Descriptor instead.
 func (*GetShipmentFilesRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{58}
+	return file_loads_loads_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *GetShipmentFilesRequest) GetShipmentId() string {
@@ -4920,7 +5200,7 @@ type ShipmentFile struct {
 
 func (x *ShipmentFile) Reset() {
 	*x = ShipmentFile{}
-	mi := &file_loads_loads_proto_msgTypes[59]
+	mi := &file_loads_loads_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4932,7 +5212,7 @@ func (x *ShipmentFile) String() string {
 func (*ShipmentFile) ProtoMessage() {}
 
 func (x *ShipmentFile) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[59]
+	mi := &file_loads_loads_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4945,7 +5225,7 @@ func (x *ShipmentFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShipmentFile.ProtoReflect.Descriptor instead.
 func (*ShipmentFile) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{59}
+	return file_loads_loads_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *ShipmentFile) GetFileId() string {
@@ -4985,7 +5265,7 @@ type GetShipmentFilesResponse struct {
 
 func (x *GetShipmentFilesResponse) Reset() {
 	*x = GetShipmentFilesResponse{}
-	mi := &file_loads_loads_proto_msgTypes[60]
+	mi := &file_loads_loads_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4997,7 +5277,7 @@ func (x *GetShipmentFilesResponse) String() string {
 func (*GetShipmentFilesResponse) ProtoMessage() {}
 
 func (x *GetShipmentFilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[60]
+	mi := &file_loads_loads_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5010,7 +5290,7 @@ func (x *GetShipmentFilesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetShipmentFilesResponse.ProtoReflect.Descriptor instead.
 func (*GetShipmentFilesResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{60}
+	return file_loads_loads_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *GetShipmentFilesResponse) GetFiles() []*ShipmentFile {
@@ -5042,7 +5322,7 @@ type AttachShipmentFileRequest struct {
 
 func (x *AttachShipmentFileRequest) Reset() {
 	*x = AttachShipmentFileRequest{}
-	mi := &file_loads_loads_proto_msgTypes[61]
+	mi := &file_loads_loads_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5054,7 +5334,7 @@ func (x *AttachShipmentFileRequest) String() string {
 func (*AttachShipmentFileRequest) ProtoMessage() {}
 
 func (x *AttachShipmentFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[61]
+	mi := &file_loads_loads_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5067,7 +5347,7 @@ func (x *AttachShipmentFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachShipmentFileRequest.ProtoReflect.Descriptor instead.
 func (*AttachShipmentFileRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{61}
+	return file_loads_loads_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *AttachShipmentFileRequest) GetCompanyId() string {
@@ -5128,7 +5408,7 @@ type AttachShipmentFileResponse struct {
 
 func (x *AttachShipmentFileResponse) Reset() {
 	*x = AttachShipmentFileResponse{}
-	mi := &file_loads_loads_proto_msgTypes[62]
+	mi := &file_loads_loads_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5140,7 +5420,7 @@ func (x *AttachShipmentFileResponse) String() string {
 func (*AttachShipmentFileResponse) ProtoMessage() {}
 
 func (x *AttachShipmentFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[62]
+	mi := &file_loads_loads_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5153,7 +5433,7 @@ func (x *AttachShipmentFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachShipmentFileResponse.ProtoReflect.Descriptor instead.
 func (*AttachShipmentFileResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{62}
+	return file_loads_loads_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *AttachShipmentFileResponse) GetFile() *ShipmentFile {
@@ -5176,7 +5456,7 @@ type GetTripIDsByShipmentRequest struct {
 
 func (x *GetTripIDsByShipmentRequest) Reset() {
 	*x = GetTripIDsByShipmentRequest{}
-	mi := &file_loads_loads_proto_msgTypes[63]
+	mi := &file_loads_loads_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5188,7 +5468,7 @@ func (x *GetTripIDsByShipmentRequest) String() string {
 func (*GetTripIDsByShipmentRequest) ProtoMessage() {}
 
 func (x *GetTripIDsByShipmentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[63]
+	mi := &file_loads_loads_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5201,7 +5481,7 @@ func (x *GetTripIDsByShipmentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTripIDsByShipmentRequest.ProtoReflect.Descriptor instead.
 func (*GetTripIDsByShipmentRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{63}
+	return file_loads_loads_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *GetTripIDsByShipmentRequest) GetCompanyId() string {
@@ -5228,7 +5508,7 @@ type ResolveTruckIDsRequest struct {
 
 func (x *ResolveTruckIDsRequest) Reset() {
 	*x = ResolveTruckIDsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[64]
+	mi := &file_loads_loads_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5240,7 +5520,7 @@ func (x *ResolveTruckIDsRequest) String() string {
 func (*ResolveTruckIDsRequest) ProtoMessage() {}
 
 func (x *ResolveTruckIDsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[64]
+	mi := &file_loads_loads_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5253,7 +5533,7 @@ func (x *ResolveTruckIDsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveTruckIDsRequest.ProtoReflect.Descriptor instead.
 func (*ResolveTruckIDsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{64}
+	return file_loads_loads_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *ResolveTruckIDsRequest) GetCompanyId() string {
@@ -5283,7 +5563,7 @@ type GetTruckOwnersByTruckIDsRequest struct {
 
 func (x *GetTruckOwnersByTruckIDsRequest) Reset() {
 	*x = GetTruckOwnersByTruckIDsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[65]
+	mi := &file_loads_loads_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5295,7 +5575,7 @@ func (x *GetTruckOwnersByTruckIDsRequest) String() string {
 func (*GetTruckOwnersByTruckIDsRequest) ProtoMessage() {}
 
 func (x *GetTruckOwnersByTruckIDsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[65]
+	mi := &file_loads_loads_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5308,7 +5588,7 @@ func (x *GetTruckOwnersByTruckIDsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTruckOwnersByTruckIDsRequest.ProtoReflect.Descriptor instead.
 func (*GetTruckOwnersByTruckIDsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{65}
+	return file_loads_loads_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *GetTruckOwnersByTruckIDsRequest) GetCompanyId() string {
@@ -5339,7 +5619,7 @@ type GetTruckOwnersByTruckIDsResponse struct {
 
 func (x *GetTruckOwnersByTruckIDsResponse) Reset() {
 	*x = GetTruckOwnersByTruckIDsResponse{}
-	mi := &file_loads_loads_proto_msgTypes[66]
+	mi := &file_loads_loads_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5351,7 +5631,7 @@ func (x *GetTruckOwnersByTruckIDsResponse) String() string {
 func (*GetTruckOwnersByTruckIDsResponse) ProtoMessage() {}
 
 func (x *GetTruckOwnersByTruckIDsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[66]
+	mi := &file_loads_loads_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5364,7 +5644,7 @@ func (x *GetTruckOwnersByTruckIDsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTruckOwnersByTruckIDsResponse.ProtoReflect.Descriptor instead.
 func (*GetTruckOwnersByTruckIDsResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{66}
+	return file_loads_loads_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *GetTruckOwnersByTruckIDsResponse) GetOwnersByTruckId() map[string]*TruckOwner {
@@ -5389,7 +5669,7 @@ type GetVehicleNumbersByIDsRequest struct {
 
 func (x *GetVehicleNumbersByIDsRequest) Reset() {
 	*x = GetVehicleNumbersByIDsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[67]
+	mi := &file_loads_loads_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5401,7 +5681,7 @@ func (x *GetVehicleNumbersByIDsRequest) String() string {
 func (*GetVehicleNumbersByIDsRequest) ProtoMessage() {}
 
 func (x *GetVehicleNumbersByIDsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[67]
+	mi := &file_loads_loads_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5414,7 +5694,7 @@ func (x *GetVehicleNumbersByIDsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetVehicleNumbersByIDsRequest.ProtoReflect.Descriptor instead.
 func (*GetVehicleNumbersByIDsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{67}
+	return file_loads_loads_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *GetVehicleNumbersByIDsRequest) GetCompanyId() string {
@@ -5459,7 +5739,7 @@ type GetVehicleNumbersByIDsResponse struct {
 
 func (x *GetVehicleNumbersByIDsResponse) Reset() {
 	*x = GetVehicleNumbersByIDsResponse{}
-	mi := &file_loads_loads_proto_msgTypes[68]
+	mi := &file_loads_loads_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5471,7 +5751,7 @@ func (x *GetVehicleNumbersByIDsResponse) String() string {
 func (*GetVehicleNumbersByIDsResponse) ProtoMessage() {}
 
 func (x *GetVehicleNumbersByIDsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[68]
+	mi := &file_loads_loads_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5484,7 +5764,7 @@ func (x *GetVehicleNumbersByIDsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetVehicleNumbersByIDsResponse.ProtoReflect.Descriptor instead.
 func (*GetVehicleNumbersByIDsResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{68}
+	return file_loads_loads_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *GetVehicleNumbersByIDsResponse) GetTruckNumbersById() map[string]string {
@@ -5526,7 +5806,7 @@ type GetTrailerOwnershipByIDsRequest struct {
 
 func (x *GetTrailerOwnershipByIDsRequest) Reset() {
 	*x = GetTrailerOwnershipByIDsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[69]
+	mi := &file_loads_loads_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5538,7 +5818,7 @@ func (x *GetTrailerOwnershipByIDsRequest) String() string {
 func (*GetTrailerOwnershipByIDsRequest) ProtoMessage() {}
 
 func (x *GetTrailerOwnershipByIDsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[69]
+	mi := &file_loads_loads_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5551,7 +5831,7 @@ func (x *GetTrailerOwnershipByIDsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTrailerOwnershipByIDsRequest.ProtoReflect.Descriptor instead.
 func (*GetTrailerOwnershipByIDsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{69}
+	return file_loads_loads_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *GetTrailerOwnershipByIDsRequest) GetCompanyId() string {
@@ -5581,7 +5861,7 @@ type GetTrailerOwnershipByIDsResponse struct {
 
 func (x *GetTrailerOwnershipByIDsResponse) Reset() {
 	*x = GetTrailerOwnershipByIDsResponse{}
-	mi := &file_loads_loads_proto_msgTypes[70]
+	mi := &file_loads_loads_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5593,7 +5873,7 @@ func (x *GetTrailerOwnershipByIDsResponse) String() string {
 func (*GetTrailerOwnershipByIDsResponse) ProtoMessage() {}
 
 func (x *GetTrailerOwnershipByIDsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[70]
+	mi := &file_loads_loads_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5606,7 +5886,7 @@ func (x *GetTrailerOwnershipByIDsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTrailerOwnershipByIDsResponse.ProtoReflect.Descriptor instead.
 func (*GetTrailerOwnershipByIDsResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{70}
+	return file_loads_loads_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *GetTrailerOwnershipByIDsResponse) GetIsCompanyById() map[string]bool {
@@ -5627,7 +5907,7 @@ type GetTruckIDsByOwnerIDsRequest struct {
 
 func (x *GetTruckIDsByOwnerIDsRequest) Reset() {
 	*x = GetTruckIDsByOwnerIDsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[71]
+	mi := &file_loads_loads_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5639,7 +5919,7 @@ func (x *GetTruckIDsByOwnerIDsRequest) String() string {
 func (*GetTruckIDsByOwnerIDsRequest) ProtoMessage() {}
 
 func (x *GetTruckIDsByOwnerIDsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[71]
+	mi := &file_loads_loads_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5652,7 +5932,7 @@ func (x *GetTruckIDsByOwnerIDsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTruckIDsByOwnerIDsRequest.ProtoReflect.Descriptor instead.
 func (*GetTruckIDsByOwnerIDsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{71}
+	return file_loads_loads_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *GetTruckIDsByOwnerIDsRequest) GetCompanyId() string {
@@ -5679,7 +5959,7 @@ type GetTruckIDsByOwnerIDsResponse struct {
 
 func (x *GetTruckIDsByOwnerIDsResponse) Reset() {
 	*x = GetTruckIDsByOwnerIDsResponse{}
-	mi := &file_loads_loads_proto_msgTypes[72]
+	mi := &file_loads_loads_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5691,7 +5971,7 @@ func (x *GetTruckIDsByOwnerIDsResponse) String() string {
 func (*GetTruckIDsByOwnerIDsResponse) ProtoMessage() {}
 
 func (x *GetTruckIDsByOwnerIDsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[72]
+	mi := &file_loads_loads_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5704,7 +5984,7 @@ func (x *GetTruckIDsByOwnerIDsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTruckIDsByOwnerIDsResponse.ProtoReflect.Descriptor instead.
 func (*GetTruckIDsByOwnerIDsResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{72}
+	return file_loads_loads_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *GetTruckIDsByOwnerIDsResponse) GetTruckIdsByOwnerId() map[string]*TruckIDList {
@@ -5728,7 +6008,7 @@ type TruckIDList struct {
 
 func (x *TruckIDList) Reset() {
 	*x = TruckIDList{}
-	mi := &file_loads_loads_proto_msgTypes[73]
+	mi := &file_loads_loads_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5740,7 +6020,7 @@ func (x *TruckIDList) String() string {
 func (*TruckIDList) ProtoMessage() {}
 
 func (x *TruckIDList) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[73]
+	mi := &file_loads_loads_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5753,7 +6033,7 @@ func (x *TruckIDList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TruckIDList.ProtoReflect.Descriptor instead.
 func (*TruckIDList) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{73}
+	return file_loads_loads_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *TruckIDList) GetTruckIds() []string {
@@ -5779,7 +6059,7 @@ type ListActiveTruckIDsRequest struct {
 
 func (x *ListActiveTruckIDsRequest) Reset() {
 	*x = ListActiveTruckIDsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[74]
+	mi := &file_loads_loads_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5791,7 +6071,7 @@ func (x *ListActiveTruckIDsRequest) String() string {
 func (*ListActiveTruckIDsRequest) ProtoMessage() {}
 
 func (x *ListActiveTruckIDsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[74]
+	mi := &file_loads_loads_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5804,7 +6084,7 @@ func (x *ListActiveTruckIDsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListActiveTruckIDsRequest.ProtoReflect.Descriptor instead.
 func (*ListActiveTruckIDsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{74}
+	return file_loads_loads_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *ListActiveTruckIDsRequest) GetCompanyId() string {
@@ -5834,7 +6114,7 @@ type ListActiveTruckIDsResponse struct {
 
 func (x *ListActiveTruckIDsResponse) Reset() {
 	*x = ListActiveTruckIDsResponse{}
-	mi := &file_loads_loads_proto_msgTypes[75]
+	mi := &file_loads_loads_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5846,7 +6126,7 @@ func (x *ListActiveTruckIDsResponse) String() string {
 func (*ListActiveTruckIDsResponse) ProtoMessage() {}
 
 func (x *ListActiveTruckIDsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[75]
+	mi := &file_loads_loads_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5859,7 +6139,7 @@ func (x *ListActiveTruckIDsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListActiveTruckIDsResponse.ProtoReflect.Descriptor instead.
 func (*ListActiveTruckIDsResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{75}
+	return file_loads_loads_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *ListActiveTruckIDsResponse) GetTruckIds() []string {
@@ -5892,7 +6172,7 @@ type ListFleetAssetIDsRequest struct {
 
 func (x *ListFleetAssetIDsRequest) Reset() {
 	*x = ListFleetAssetIDsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[76]
+	mi := &file_loads_loads_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5904,7 +6184,7 @@ func (x *ListFleetAssetIDsRequest) String() string {
 func (*ListFleetAssetIDsRequest) ProtoMessage() {}
 
 func (x *ListFleetAssetIDsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[76]
+	mi := &file_loads_loads_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5917,7 +6197,7 @@ func (x *ListFleetAssetIDsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFleetAssetIDsRequest.ProtoReflect.Descriptor instead.
 func (*ListFleetAssetIDsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{76}
+	return file_loads_loads_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *ListFleetAssetIDsRequest) GetCompanyId() string {
@@ -5939,7 +6219,7 @@ type ListFleetAssetIDsResponse struct {
 
 func (x *ListFleetAssetIDsResponse) Reset() {
 	*x = ListFleetAssetIDsResponse{}
-	mi := &file_loads_loads_proto_msgTypes[77]
+	mi := &file_loads_loads_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5951,7 +6231,7 @@ func (x *ListFleetAssetIDsResponse) String() string {
 func (*ListFleetAssetIDsResponse) ProtoMessage() {}
 
 func (x *ListFleetAssetIDsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[77]
+	mi := &file_loads_loads_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5964,7 +6244,7 @@ func (x *ListFleetAssetIDsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFleetAssetIDsResponse.ProtoReflect.Descriptor instead.
 func (*ListFleetAssetIDsResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{77}
+	return file_loads_loads_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *ListFleetAssetIDsResponse) GetTruckIds() []string {
@@ -6021,7 +6301,7 @@ type TruckOwner struct {
 
 func (x *TruckOwner) Reset() {
 	*x = TruckOwner{}
-	mi := &file_loads_loads_proto_msgTypes[78]
+	mi := &file_loads_loads_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6033,7 +6313,7 @@ func (x *TruckOwner) String() string {
 func (*TruckOwner) ProtoMessage() {}
 
 func (x *TruckOwner) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[78]
+	mi := &file_loads_loads_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6046,7 +6326,7 @@ func (x *TruckOwner) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TruckOwner.ProtoReflect.Descriptor instead.
 func (*TruckOwner) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{78}
+	return file_loads_loads_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *TruckOwner) GetId() string {
@@ -6164,7 +6444,7 @@ type PayBatchTrip struct {
 
 func (x *PayBatchTrip) Reset() {
 	*x = PayBatchTrip{}
-	mi := &file_loads_loads_proto_msgTypes[79]
+	mi := &file_loads_loads_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6176,7 +6456,7 @@ func (x *PayBatchTrip) String() string {
 func (*PayBatchTrip) ProtoMessage() {}
 
 func (x *PayBatchTrip) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[79]
+	mi := &file_loads_loads_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6189,7 +6469,7 @@ func (x *PayBatchTrip) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PayBatchTrip.ProtoReflect.Descriptor instead.
 func (*PayBatchTrip) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{79}
+	return file_loads_loads_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *PayBatchTrip) GetTripId() string {
@@ -6473,7 +6753,7 @@ type TollMatchRow struct {
 
 func (x *TollMatchRow) Reset() {
 	*x = TollMatchRow{}
-	mi := &file_loads_loads_proto_msgTypes[80]
+	mi := &file_loads_loads_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6485,7 +6765,7 @@ func (x *TollMatchRow) String() string {
 func (*TollMatchRow) ProtoMessage() {}
 
 func (x *TollMatchRow) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[80]
+	mi := &file_loads_loads_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6498,7 +6778,7 @@ func (x *TollMatchRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TollMatchRow.ProtoReflect.Descriptor instead.
 func (*TollMatchRow) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{80}
+	return file_loads_loads_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *TollMatchRow) GetRowKey() string {
@@ -6567,7 +6847,7 @@ type MatchTollRowsRequest struct {
 
 func (x *MatchTollRowsRequest) Reset() {
 	*x = MatchTollRowsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[81]
+	mi := &file_loads_loads_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6579,7 +6859,7 @@ func (x *MatchTollRowsRequest) String() string {
 func (*MatchTollRowsRequest) ProtoMessage() {}
 
 func (x *MatchTollRowsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[81]
+	mi := &file_loads_loads_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6592,7 +6872,7 @@ func (x *MatchTollRowsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchTollRowsRequest.ProtoReflect.Descriptor instead.
 func (*MatchTollRowsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{81}
+	return file_loads_loads_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *MatchTollRowsRequest) GetCompanyId() string {
@@ -6654,7 +6934,7 @@ type TollMatchResult struct {
 
 func (x *TollMatchResult) Reset() {
 	*x = TollMatchResult{}
-	mi := &file_loads_loads_proto_msgTypes[82]
+	mi := &file_loads_loads_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6666,7 +6946,7 @@ func (x *TollMatchResult) String() string {
 func (*TollMatchResult) ProtoMessage() {}
 
 func (x *TollMatchResult) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[82]
+	mi := &file_loads_loads_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6679,7 +6959,7 @@ func (x *TollMatchResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TollMatchResult.ProtoReflect.Descriptor instead.
 func (*TollMatchResult) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{82}
+	return file_loads_loads_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *TollMatchResult) GetRowKey() string {
@@ -6775,7 +7055,7 @@ type MatchTollRowsResponse struct {
 
 func (x *MatchTollRowsResponse) Reset() {
 	*x = MatchTollRowsResponse{}
-	mi := &file_loads_loads_proto_msgTypes[83]
+	mi := &file_loads_loads_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6787,7 +7067,7 @@ func (x *MatchTollRowsResponse) String() string {
 func (*MatchTollRowsResponse) ProtoMessage() {}
 
 func (x *MatchTollRowsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[83]
+	mi := &file_loads_loads_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6800,7 +7080,7 @@ func (x *MatchTollRowsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchTollRowsResponse.ProtoReflect.Descriptor instead.
 func (*MatchTollRowsResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{83}
+	return file_loads_loads_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *MatchTollRowsResponse) GetResults() []*TollMatchResult {
@@ -6826,7 +7106,7 @@ type TollRefStretch struct {
 
 func (x *TollRefStretch) Reset() {
 	*x = TollRefStretch{}
-	mi := &file_loads_loads_proto_msgTypes[84]
+	mi := &file_loads_loads_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6838,7 +7118,7 @@ func (x *TollRefStretch) String() string {
 func (*TollRefStretch) ProtoMessage() {}
 
 func (x *TollRefStretch) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[84]
+	mi := &file_loads_loads_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6851,7 +7131,7 @@ func (x *TollRefStretch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TollRefStretch.ProtoReflect.Descriptor instead.
 func (*TollRefStretch) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{84}
+	return file_loads_loads_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *TollRefStretch) GetTruckRef() string {
@@ -6893,7 +7173,7 @@ type TollDeviceHistory struct {
 
 func (x *TollDeviceHistory) Reset() {
 	*x = TollDeviceHistory{}
-	mi := &file_loads_loads_proto_msgTypes[85]
+	mi := &file_loads_loads_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6905,7 +7185,7 @@ func (x *TollDeviceHistory) String() string {
 func (*TollDeviceHistory) ProtoMessage() {}
 
 func (x *TollDeviceHistory) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[85]
+	mi := &file_loads_loads_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6918,7 +7198,7 @@ func (x *TollDeviceHistory) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TollDeviceHistory.ProtoReflect.Descriptor instead.
 func (*TollDeviceHistory) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{85}
+	return file_loads_loads_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *TollDeviceHistory) GetDeviceId() string {
@@ -6962,7 +7242,7 @@ type TruckProbe struct {
 
 func (x *TruckProbe) Reset() {
 	*x = TruckProbe{}
-	mi := &file_loads_loads_proto_msgTypes[86]
+	mi := &file_loads_loads_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6974,7 +7254,7 @@ func (x *TruckProbe) String() string {
 func (*TruckProbe) ProtoMessage() {}
 
 func (x *TruckProbe) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[86]
+	mi := &file_loads_loads_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6987,7 +7267,7 @@ func (x *TruckProbe) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TruckProbe.ProtoReflect.Descriptor instead.
 func (*TruckProbe) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{86}
+	return file_loads_loads_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *TruckProbe) GetProbeKey() string {
@@ -7042,7 +7322,7 @@ type MatchTrucksByVinOrPlateRequest struct {
 
 func (x *MatchTrucksByVinOrPlateRequest) Reset() {
 	*x = MatchTrucksByVinOrPlateRequest{}
-	mi := &file_loads_loads_proto_msgTypes[87]
+	mi := &file_loads_loads_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7054,7 +7334,7 @@ func (x *MatchTrucksByVinOrPlateRequest) String() string {
 func (*MatchTrucksByVinOrPlateRequest) ProtoMessage() {}
 
 func (x *MatchTrucksByVinOrPlateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[87]
+	mi := &file_loads_loads_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7067,7 +7347,7 @@ func (x *MatchTrucksByVinOrPlateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchTrucksByVinOrPlateRequest.ProtoReflect.Descriptor instead.
 func (*MatchTrucksByVinOrPlateRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{87}
+	return file_loads_loads_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *MatchTrucksByVinOrPlateRequest) GetCompanyId() string {
@@ -7103,7 +7383,7 @@ type TruckProbeResult struct {
 
 func (x *TruckProbeResult) Reset() {
 	*x = TruckProbeResult{}
-	mi := &file_loads_loads_proto_msgTypes[88]
+	mi := &file_loads_loads_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7115,7 +7395,7 @@ func (x *TruckProbeResult) String() string {
 func (*TruckProbeResult) ProtoMessage() {}
 
 func (x *TruckProbeResult) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[88]
+	mi := &file_loads_loads_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7128,7 +7408,7 @@ func (x *TruckProbeResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TruckProbeResult.ProtoReflect.Descriptor instead.
 func (*TruckProbeResult) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{88}
+	return file_loads_loads_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *TruckProbeResult) GetProbeKey() string {
@@ -7182,7 +7462,7 @@ type MatchTrucksByVinOrPlateResponse struct {
 
 func (x *MatchTrucksByVinOrPlateResponse) Reset() {
 	*x = MatchTrucksByVinOrPlateResponse{}
-	mi := &file_loads_loads_proto_msgTypes[89]
+	mi := &file_loads_loads_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7194,7 +7474,7 @@ func (x *MatchTrucksByVinOrPlateResponse) String() string {
 func (*MatchTrucksByVinOrPlateResponse) ProtoMessage() {}
 
 func (x *MatchTrucksByVinOrPlateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[89]
+	mi := &file_loads_loads_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7207,7 +7487,7 @@ func (x *MatchTrucksByVinOrPlateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MatchTrucksByVinOrPlateResponse.ProtoReflect.Descriptor instead.
 func (*MatchTrucksByVinOrPlateResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{89}
+	return file_loads_loads_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *MatchTrucksByVinOrPlateResponse) GetResults() []*TruckProbeResult {
@@ -7229,7 +7509,7 @@ type ApplyTollDeviceHistoryRequest struct {
 
 func (x *ApplyTollDeviceHistoryRequest) Reset() {
 	*x = ApplyTollDeviceHistoryRequest{}
-	mi := &file_loads_loads_proto_msgTypes[90]
+	mi := &file_loads_loads_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7241,7 +7521,7 @@ func (x *ApplyTollDeviceHistoryRequest) String() string {
 func (*ApplyTollDeviceHistoryRequest) ProtoMessage() {}
 
 func (x *ApplyTollDeviceHistoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[90]
+	mi := &file_loads_loads_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7254,7 +7534,7 @@ func (x *ApplyTollDeviceHistoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyTollDeviceHistoryRequest.ProtoReflect.Descriptor instead.
 func (*ApplyTollDeviceHistoryRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{90}
+	return file_loads_loads_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *ApplyTollDeviceHistoryRequest) GetCompanyId() string {
@@ -7290,7 +7570,7 @@ type TollDeviceHistoryWritten struct {
 
 func (x *TollDeviceHistoryWritten) Reset() {
 	*x = TollDeviceHistoryWritten{}
-	mi := &file_loads_loads_proto_msgTypes[91]
+	mi := &file_loads_loads_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7302,7 +7582,7 @@ func (x *TollDeviceHistoryWritten) String() string {
 func (*TollDeviceHistoryWritten) ProtoMessage() {}
 
 func (x *TollDeviceHistoryWritten) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[91]
+	mi := &file_loads_loads_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7315,7 +7595,7 @@ func (x *TollDeviceHistoryWritten) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TollDeviceHistoryWritten.ProtoReflect.Descriptor instead.
 func (*TollDeviceHistoryWritten) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{91}
+	return file_loads_loads_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *TollDeviceHistoryWritten) GetDeviceId() string {
@@ -7341,7 +7621,7 @@ type ApplyTollDeviceHistoryResponse struct {
 
 func (x *ApplyTollDeviceHistoryResponse) Reset() {
 	*x = ApplyTollDeviceHistoryResponse{}
-	mi := &file_loads_loads_proto_msgTypes[92]
+	mi := &file_loads_loads_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7353,7 +7633,7 @@ func (x *ApplyTollDeviceHistoryResponse) String() string {
 func (*ApplyTollDeviceHistoryResponse) ProtoMessage() {}
 
 func (x *ApplyTollDeviceHistoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[92]
+	mi := &file_loads_loads_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7366,7 +7646,7 @@ func (x *ApplyTollDeviceHistoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyTollDeviceHistoryResponse.ProtoReflect.Descriptor instead.
 func (*ApplyTollDeviceHistoryResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{92}
+	return file_loads_loads_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *ApplyTollDeviceHistoryResponse) GetWritten() []*TollDeviceHistoryWritten {
@@ -7390,7 +7670,7 @@ type GetLotChargebacksByDispatchersRequest struct {
 
 func (x *GetLotChargebacksByDispatchersRequest) Reset() {
 	*x = GetLotChargebacksByDispatchersRequest{}
-	mi := &file_loads_loads_proto_msgTypes[93]
+	mi := &file_loads_loads_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7402,7 +7682,7 @@ func (x *GetLotChargebacksByDispatchersRequest) String() string {
 func (*GetLotChargebacksByDispatchersRequest) ProtoMessage() {}
 
 func (x *GetLotChargebacksByDispatchersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[93]
+	mi := &file_loads_loads_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7415,7 +7695,7 @@ func (x *GetLotChargebacksByDispatchersRequest) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use GetLotChargebacksByDispatchersRequest.ProtoReflect.Descriptor instead.
 func (*GetLotChargebacksByDispatchersRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{93}
+	return file_loads_loads_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *GetLotChargebacksByDispatchersRequest) GetCompanyId() string {
@@ -7471,7 +7751,7 @@ type LotChargebackForDispatcher struct {
 
 func (x *LotChargebackForDispatcher) Reset() {
 	*x = LotChargebackForDispatcher{}
-	mi := &file_loads_loads_proto_msgTypes[94]
+	mi := &file_loads_loads_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7483,7 +7763,7 @@ func (x *LotChargebackForDispatcher) String() string {
 func (*LotChargebackForDispatcher) ProtoMessage() {}
 
 func (x *LotChargebackForDispatcher) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[94]
+	mi := &file_loads_loads_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7496,7 +7776,7 @@ func (x *LotChargebackForDispatcher) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LotChargebackForDispatcher.ProtoReflect.Descriptor instead.
 func (*LotChargebackForDispatcher) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{94}
+	return file_loads_loads_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *LotChargebackForDispatcher) GetId() string {
@@ -7550,7 +7830,7 @@ type GetLotChargebacksByDispatchersResponse struct {
 
 func (x *GetLotChargebacksByDispatchersResponse) Reset() {
 	*x = GetLotChargebacksByDispatchersResponse{}
-	mi := &file_loads_loads_proto_msgTypes[95]
+	mi := &file_loads_loads_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7562,7 +7842,7 @@ func (x *GetLotChargebacksByDispatchersResponse) String() string {
 func (*GetLotChargebacksByDispatchersResponse) ProtoMessage() {}
 
 func (x *GetLotChargebacksByDispatchersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[95]
+	mi := &file_loads_loads_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7575,7 +7855,7 @@ func (x *GetLotChargebacksByDispatchersResponse) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use GetLotChargebacksByDispatchersResponse.ProtoReflect.Descriptor instead.
 func (*GetLotChargebacksByDispatchersResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{95}
+	return file_loads_loads_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *GetLotChargebacksByDispatchersResponse) GetData() []*LotChargebackForDispatcher {
@@ -7596,7 +7876,7 @@ type GetAssetOdometerRequest struct {
 
 func (x *GetAssetOdometerRequest) Reset() {
 	*x = GetAssetOdometerRequest{}
-	mi := &file_loads_loads_proto_msgTypes[96]
+	mi := &file_loads_loads_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7608,7 +7888,7 @@ func (x *GetAssetOdometerRequest) String() string {
 func (*GetAssetOdometerRequest) ProtoMessage() {}
 
 func (x *GetAssetOdometerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[96]
+	mi := &file_loads_loads_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7621,7 +7901,7 @@ func (x *GetAssetOdometerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAssetOdometerRequest.ProtoReflect.Descriptor instead.
 func (*GetAssetOdometerRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{96}
+	return file_loads_loads_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *GetAssetOdometerRequest) GetCompanyId() string {
@@ -7664,7 +7944,7 @@ type GetAssetOdometerResponse struct {
 
 func (x *GetAssetOdometerResponse) Reset() {
 	*x = GetAssetOdometerResponse{}
-	mi := &file_loads_loads_proto_msgTypes[97]
+	mi := &file_loads_loads_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7676,7 +7956,7 @@ func (x *GetAssetOdometerResponse) String() string {
 func (*GetAssetOdometerResponse) ProtoMessage() {}
 
 func (x *GetAssetOdometerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[97]
+	mi := &file_loads_loads_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7689,7 +7969,7 @@ func (x *GetAssetOdometerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAssetOdometerResponse.ProtoReflect.Descriptor instead.
 func (*GetAssetOdometerResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{97}
+	return file_loads_loads_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *GetAssetOdometerResponse) GetHasReading() bool {
@@ -7745,7 +8025,7 @@ type RecordAssetOdometerRequest struct {
 
 func (x *RecordAssetOdometerRequest) Reset() {
 	*x = RecordAssetOdometerRequest{}
-	mi := &file_loads_loads_proto_msgTypes[98]
+	mi := &file_loads_loads_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7757,7 +8037,7 @@ func (x *RecordAssetOdometerRequest) String() string {
 func (*RecordAssetOdometerRequest) ProtoMessage() {}
 
 func (x *RecordAssetOdometerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[98]
+	mi := &file_loads_loads_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7770,7 +8050,7 @@ func (x *RecordAssetOdometerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordAssetOdometerRequest.ProtoReflect.Descriptor instead.
 func (*RecordAssetOdometerRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{98}
+	return file_loads_loads_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *RecordAssetOdometerRequest) GetCompanyId() string {
@@ -7838,7 +8118,7 @@ type RecordAssetOdometerResponse struct {
 
 func (x *RecordAssetOdometerResponse) Reset() {
 	*x = RecordAssetOdometerResponse{}
-	mi := &file_loads_loads_proto_msgTypes[99]
+	mi := &file_loads_loads_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7850,7 +8130,7 @@ func (x *RecordAssetOdometerResponse) String() string {
 func (*RecordAssetOdometerResponse) ProtoMessage() {}
 
 func (x *RecordAssetOdometerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[99]
+	mi := &file_loads_loads_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7863,7 +8143,7 @@ func (x *RecordAssetOdometerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordAssetOdometerResponse.ProtoReflect.Descriptor instead.
 func (*RecordAssetOdometerResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{99}
+	return file_loads_loads_proto_rawDescGZIP(), []int{102}
 }
 
 func (x *RecordAssetOdometerResponse) GetCurrentMiles() float64 {
@@ -7898,7 +8178,7 @@ type SetAssetStatusRequest struct {
 
 func (x *SetAssetStatusRequest) Reset() {
 	*x = SetAssetStatusRequest{}
-	mi := &file_loads_loads_proto_msgTypes[100]
+	mi := &file_loads_loads_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7910,7 +8190,7 @@ func (x *SetAssetStatusRequest) String() string {
 func (*SetAssetStatusRequest) ProtoMessage() {}
 
 func (x *SetAssetStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[100]
+	mi := &file_loads_loads_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7923,7 +8203,7 @@ func (x *SetAssetStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAssetStatusRequest.ProtoReflect.Descriptor instead.
 func (*SetAssetStatusRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{100}
+	return file_loads_loads_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *SetAssetStatusRequest) GetCompanyId() string {
@@ -7983,7 +8263,7 @@ type SetAssetStatusResponse struct {
 
 func (x *SetAssetStatusResponse) Reset() {
 	*x = SetAssetStatusResponse{}
-	mi := &file_loads_loads_proto_msgTypes[101]
+	mi := &file_loads_loads_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7995,7 +8275,7 @@ func (x *SetAssetStatusResponse) String() string {
 func (*SetAssetStatusResponse) ProtoMessage() {}
 
 func (x *SetAssetStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[101]
+	mi := &file_loads_loads_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8008,7 +8288,7 @@ func (x *SetAssetStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAssetStatusResponse.ProtoReflect.Descriptor instead.
 func (*SetAssetStatusResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{101}
+	return file_loads_loads_proto_rawDescGZIP(), []int{104}
 }
 
 func (x *SetAssetStatusResponse) GetStatus() AssetStatus {
@@ -8045,7 +8325,7 @@ type GetAssetTripMilesRequest struct {
 
 func (x *GetAssetTripMilesRequest) Reset() {
 	*x = GetAssetTripMilesRequest{}
-	mi := &file_loads_loads_proto_msgTypes[102]
+	mi := &file_loads_loads_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8057,7 +8337,7 @@ func (x *GetAssetTripMilesRequest) String() string {
 func (*GetAssetTripMilesRequest) ProtoMessage() {}
 
 func (x *GetAssetTripMilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[102]
+	mi := &file_loads_loads_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8070,7 +8350,7 @@ func (x *GetAssetTripMilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAssetTripMilesRequest.ProtoReflect.Descriptor instead.
 func (*GetAssetTripMilesRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{102}
+	return file_loads_loads_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *GetAssetTripMilesRequest) GetCompanyId() string {
@@ -8113,7 +8393,7 @@ type GetAssetTripMilesResponse struct {
 
 func (x *GetAssetTripMilesResponse) Reset() {
 	*x = GetAssetTripMilesResponse{}
-	mi := &file_loads_loads_proto_msgTypes[103]
+	mi := &file_loads_loads_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8125,7 +8405,7 @@ func (x *GetAssetTripMilesResponse) String() string {
 func (*GetAssetTripMilesResponse) ProtoMessage() {}
 
 func (x *GetAssetTripMilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[103]
+	mi := &file_loads_loads_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8138,7 +8418,7 @@ func (x *GetAssetTripMilesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAssetTripMilesResponse.ProtoReflect.Descriptor instead.
 func (*GetAssetTripMilesResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{103}
+	return file_loads_loads_proto_rawDescGZIP(), []int{106}
 }
 
 func (x *GetAssetTripMilesResponse) GetMiles() float64 {
@@ -8168,7 +8448,7 @@ type GetTruckSamsaraMilesRequest struct {
 
 func (x *GetTruckSamsaraMilesRequest) Reset() {
 	*x = GetTruckSamsaraMilesRequest{}
-	mi := &file_loads_loads_proto_msgTypes[104]
+	mi := &file_loads_loads_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8180,7 +8460,7 @@ func (x *GetTruckSamsaraMilesRequest) String() string {
 func (*GetTruckSamsaraMilesRequest) ProtoMessage() {}
 
 func (x *GetTruckSamsaraMilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[104]
+	mi := &file_loads_loads_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8193,7 +8473,7 @@ func (x *GetTruckSamsaraMilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTruckSamsaraMilesRequest.ProtoReflect.Descriptor instead.
 func (*GetTruckSamsaraMilesRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{104}
+	return file_loads_loads_proto_rawDescGZIP(), []int{107}
 }
 
 func (x *GetTruckSamsaraMilesRequest) GetCompanyId() string {
@@ -8244,7 +8524,7 @@ type GetTruckSamsaraMilesResponse struct {
 
 func (x *GetTruckSamsaraMilesResponse) Reset() {
 	*x = GetTruckSamsaraMilesResponse{}
-	mi := &file_loads_loads_proto_msgTypes[105]
+	mi := &file_loads_loads_proto_msgTypes[108]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8256,7 +8536,7 @@ func (x *GetTruckSamsaraMilesResponse) String() string {
 func (*GetTruckSamsaraMilesResponse) ProtoMessage() {}
 
 func (x *GetTruckSamsaraMilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[105]
+	mi := &file_loads_loads_proto_msgTypes[108]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8269,7 +8549,7 @@ func (x *GetTruckSamsaraMilesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTruckSamsaraMilesResponse.ProtoReflect.Descriptor instead.
 func (*GetTruckSamsaraMilesResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{105}
+	return file_loads_loads_proto_rawDescGZIP(), []int{108}
 }
 
 func (x *GetTruckSamsaraMilesResponse) GetMiles() float64 {
@@ -8326,7 +8606,7 @@ type GetAssetComplianceFactsRequest struct {
 
 func (x *GetAssetComplianceFactsRequest) Reset() {
 	*x = GetAssetComplianceFactsRequest{}
-	mi := &file_loads_loads_proto_msgTypes[106]
+	mi := &file_loads_loads_proto_msgTypes[109]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8338,7 +8618,7 @@ func (x *GetAssetComplianceFactsRequest) String() string {
 func (*GetAssetComplianceFactsRequest) ProtoMessage() {}
 
 func (x *GetAssetComplianceFactsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[106]
+	mi := &file_loads_loads_proto_msgTypes[109]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8351,7 +8631,7 @@ func (x *GetAssetComplianceFactsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAssetComplianceFactsRequest.ProtoReflect.Descriptor instead.
 func (*GetAssetComplianceFactsRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{106}
+	return file_loads_loads_proto_rawDescGZIP(), []int{109}
 }
 
 func (x *GetAssetComplianceFactsRequest) GetCompanyId() string {
@@ -8386,7 +8666,7 @@ type AssetComplianceFacts struct {
 
 func (x *AssetComplianceFacts) Reset() {
 	*x = AssetComplianceFacts{}
-	mi := &file_loads_loads_proto_msgTypes[107]
+	mi := &file_loads_loads_proto_msgTypes[110]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8398,7 +8678,7 @@ func (x *AssetComplianceFacts) String() string {
 func (*AssetComplianceFacts) ProtoMessage() {}
 
 func (x *AssetComplianceFacts) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[107]
+	mi := &file_loads_loads_proto_msgTypes[110]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8411,7 +8691,7 @@ func (x *AssetComplianceFacts) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssetComplianceFacts.ProtoReflect.Descriptor instead.
 func (*AssetComplianceFacts) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{107}
+	return file_loads_loads_proto_rawDescGZIP(), []int{110}
 }
 
 func (x *AssetComplianceFacts) GetStatus() AssetStatus {
@@ -8438,7 +8718,7 @@ type GetAssetComplianceFactsResponse struct {
 
 func (x *GetAssetComplianceFactsResponse) Reset() {
 	*x = GetAssetComplianceFactsResponse{}
-	mi := &file_loads_loads_proto_msgTypes[108]
+	mi := &file_loads_loads_proto_msgTypes[111]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8450,7 +8730,7 @@ func (x *GetAssetComplianceFactsResponse) String() string {
 func (*GetAssetComplianceFactsResponse) ProtoMessage() {}
 
 func (x *GetAssetComplianceFactsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[108]
+	mi := &file_loads_loads_proto_msgTypes[111]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8463,7 +8743,7 @@ func (x *GetAssetComplianceFactsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAssetComplianceFactsResponse.ProtoReflect.Descriptor instead.
 func (*GetAssetComplianceFactsResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{108}
+	return file_loads_loads_proto_rawDescGZIP(), []int{111}
 }
 
 func (x *GetAssetComplianceFactsResponse) GetFactsById() map[string]*AssetComplianceFacts {
@@ -8490,7 +8770,7 @@ type ApplyDriverAnswerRequest struct {
 
 func (x *ApplyDriverAnswerRequest) Reset() {
 	*x = ApplyDriverAnswerRequest{}
-	mi := &file_loads_loads_proto_msgTypes[109]
+	mi := &file_loads_loads_proto_msgTypes[112]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8502,7 +8782,7 @@ func (x *ApplyDriverAnswerRequest) String() string {
 func (*ApplyDriverAnswerRequest) ProtoMessage() {}
 
 func (x *ApplyDriverAnswerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[109]
+	mi := &file_loads_loads_proto_msgTypes[112]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8515,7 +8795,7 @@ func (x *ApplyDriverAnswerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyDriverAnswerRequest.ProtoReflect.Descriptor instead.
 func (*ApplyDriverAnswerRequest) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{109}
+	return file_loads_loads_proto_rawDescGZIP(), []int{112}
 }
 
 func (x *ApplyDriverAnswerRequest) GetCompanyId() string {
@@ -8583,7 +8863,7 @@ type ApplyDriverAnswerResponse struct {
 
 func (x *ApplyDriverAnswerResponse) Reset() {
 	*x = ApplyDriverAnswerResponse{}
-	mi := &file_loads_loads_proto_msgTypes[110]
+	mi := &file_loads_loads_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8595,7 +8875,7 @@ func (x *ApplyDriverAnswerResponse) String() string {
 func (*ApplyDriverAnswerResponse) ProtoMessage() {}
 
 func (x *ApplyDriverAnswerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_loads_loads_proto_msgTypes[110]
+	mi := &file_loads_loads_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8608,7 +8888,7 @@ func (x *ApplyDriverAnswerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyDriverAnswerResponse.ProtoReflect.Descriptor instead.
 func (*ApplyDriverAnswerResponse) Descriptor() ([]byte, []int) {
-	return file_loads_loads_proto_rawDescGZIP(), []int{110}
+	return file_loads_loads_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *ApplyDriverAnswerResponse) GetToastText() string {
@@ -8648,7 +8928,36 @@ const file_loads_loads_proto_rawDesc = "" +
 	"\rdelivery_date\x18\a \x01(\tR\fdeliveryDate\x12$\n" +
 	"\x0edriver_crew_id\x18\b \x01(\tR\fdriverCrewId\"T\n" +
 	"!GetTripsOverlappingWindowResponse\x12/\n" +
-	"\x05trips\x18\x01 \x03(\v2\x19.loads.TripOverlapSummaryR\x05trips\"\xc3\x02\n" +
+	"\x05trips\x18\x01 \x03(\v2\x19.loads.TripOverlapSummaryR\x05trips\"\xdb\x01\n" +
+	"\x1fResolveDriverTripsForDayRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x1b\n" +
+	"\tdriver_id\x18\x02 \x01(\tR\bdriverId\x12\x10\n" +
+	"\x03day\x18\x03 \x01(\tR\x03day\x12\x1b\n" +
+	"\ttime_zone\x18\x04 \x01(\tR\btimeZone\x12*\n" +
+	"\x02at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x02at\x12!\n" +
+	"\fnearest_days\x18\x06 \x01(\x05R\vnearestDays\"\x91\x03\n" +
+	"\rDriverDayTrip\x12\x17\n" +
+	"\atrip_id\x18\x01 \x01(\tR\x06tripId\x12\x1f\n" +
+	"\vshipment_id\x18\x02 \x01(\tR\n" +
+	"shipmentId\x12\x19\n" +
+	"\btruck_id\x18\x03 \x01(\tR\atruckId\x12!\n" +
+	"\ftruck_number\x18\x04 \x01(\tR\vtruckNumber\x12%\n" +
+	"\x0etruck_inactive\x18\x05 \x01(\bR\rtruckInactive\x12\x1d\n" +
+	"\n" +
+	"trailer_id\x18\x06 \x01(\tR\ttrailerId\x12%\n" +
+	"\x0etrailer_number\x18\a \x01(\tR\rtrailerNumber\x12!\n" +
+	"\fwindow_start\x18\b \x01(\tR\vwindowStart\x12\x1d\n" +
+	"\n" +
+	"window_end\x18\t \x01(\tR\twindowEnd\x12\x16\n" +
+	"\x06status\x18\n" +
+	" \x01(\tR\x06status\x12$\n" +
+	"\x0eis_main_driver\x18\v \x01(\bR\fisMainDriver\x12\x1b\n" +
+	"\tdays_away\x18\f \x01(\x05R\bdaysAway\"\x90\x01\n" +
+	" ResolveDriverTripsForDayResponse\x12\x10\n" +
+	"\x03day\x18\x01 \x01(\tR\x03day\x12*\n" +
+	"\x05trips\x18\x02 \x03(\v2\x14.loads.DriverDayTripR\x05trips\x12.\n" +
+	"\anearest\x18\x03 \x01(\v2\x14.loads.DriverDayTripR\anearest\"\xc3\x02\n" +
 	"\x15ShipmentFilterRequest\x12.\n" +
 	"\aload_id\x18\x01 \x01(\v2\x15.filters.StringFilterR\x06loadId\x12-\n" +
 	"\x06status\x18\x02 \x01(\v2\x15.filters.StringFilterR\x06status\x12;\n" +
@@ -9434,11 +9743,12 @@ const file_loads_loads_proto_rawDesc = "" +
 	" SAMSARA_MILES_REASON_UNSPECIFIED\x10\x00\x12$\n" +
 	" SAMSARA_MILES_REASON_NO_READINGS\x10\x01\x12*\n" +
 	"&SAMSARA_MILES_REASON_ODOMETER_ROLLBACK\x10\x02\x12+\n" +
-	"'SAMSARA_MILES_REASON_NON_POSITIVE_DELTA\x10\x032\x91!\n" +
+	"'SAMSARA_MILES_REASON_NON_POSITIVE_DELTA\x10\x032\xfe!\n" +
 	"\fLoadsService\x12_\n" +
 	"\x14GetDriverTripDetails\x12\".loads.GetDriverTripDetailsRequest\x1a#.loads.GetDriverTripDetailsResponse\x12\\\n" +
 	"\x13DriverHasActiveTrip\x12!.loads.DriverHasActiveTripRequest\x1a\".loads.DriverHasActiveTripResponse\x12n\n" +
-	"\x19GetTripsOverlappingWindow\x12'.loads.GetTripsOverlappingWindowRequest\x1a(.loads.GetTripsOverlappingWindowResponse\x12Y\n" +
+	"\x19GetTripsOverlappingWindow\x12'.loads.GetTripsOverlappingWindowRequest\x1a(.loads.GetTripsOverlappingWindowResponse\x12k\n" +
+	"\x18ResolveDriverTripsForDay\x12&.loads.ResolveDriverTripsForDayRequest\x1a'.loads.ResolveDriverTripsForDayResponse\x12Y\n" +
 	"\x12GetRecentBrokerIDs\x12 .loads.GetRecentBrokerIDsRequest\x1a!.loads.GetRecentBrokerIDsResponse\x12k\n" +
 	"\x18GetBrokerCopyCancelState\x12&.loads.GetBrokerCopyCancelStateRequest\x1a'.loads.GetBrokerCopyCancelStateResponse\x12A\n" +
 	"\vGetShipment\x12\x19.loads.GetShipmentRequest\x1a\x17.loads.ShipmentResponse\x12J\n" +
@@ -9496,7 +9806,7 @@ func file_loads_loads_proto_rawDescGZIP() []byte {
 }
 
 var file_loads_loads_proto_enumTypes = make([]protoimpl.EnumInfo, 10)
-var file_loads_loads_proto_msgTypes = make([]protoimpl.MessageInfo, 117)
+var file_loads_loads_proto_msgTypes = make([]protoimpl.MessageInfo, 120)
 var file_loads_loads_proto_goTypes = []any{
 	(ShipmentStatus)(0),                            // 0: loads.ShipmentStatus
 	(ShipmentType)(0),                              // 1: loads.ShipmentType
@@ -9513,345 +9823,353 @@ var file_loads_loads_proto_goTypes = []any{
 	(*GetTripsOverlappingWindowRequest)(nil),       // 12: loads.GetTripsOverlappingWindowRequest
 	(*TripOverlapSummary)(nil),                     // 13: loads.TripOverlapSummary
 	(*GetTripsOverlappingWindowResponse)(nil),      // 14: loads.GetTripsOverlappingWindowResponse
-	(*ShipmentFilterRequest)(nil),                  // 15: loads.ShipmentFilterRequest
-	(*TripFilterRequest)(nil),                      // 16: loads.TripFilterRequest
-	(*GetDriverTripDetailsRequest)(nil),            // 17: loads.GetDriverTripDetailsRequest
-	(*GetDriverTripDetailsResponse)(nil),           // 18: loads.GetDriverTripDetailsResponse
-	(*TripDetails)(nil),                            // 19: loads.TripDetails
-	(*GetRecentBrokerIDsRequest)(nil),              // 20: loads.GetRecentBrokerIDsRequest
-	(*GetRecentBrokerIDsResponse)(nil),             // 21: loads.GetRecentBrokerIDsResponse
-	(*GetShipmentRequest)(nil),                     // 22: loads.GetShipmentRequest
-	(*GetBrokerCopyCancelStateRequest)(nil),        // 23: loads.GetBrokerCopyCancelStateRequest
-	(*GetBrokerCopyCancelStateResponse)(nil),       // 24: loads.GetBrokerCopyCancelStateResponse
-	(*ShipmentResponse)(nil),                       // 25: loads.ShipmentResponse
-	(*ListShipmentsRequest)(nil),                   // 26: loads.ListShipmentsRequest
-	(*ListShipmentsResponse)(nil),                  // 27: loads.ListShipmentsResponse
-	(*GetTripRequest)(nil),                         // 28: loads.GetTripRequest
-	(*TripResponse)(nil),                           // 29: loads.TripResponse
-	(*ListTripsRequest)(nil),                       // 30: loads.ListTripsRequest
-	(*ListTripsResponse)(nil),                      // 31: loads.ListTripsResponse
-	(*GetVehicleAssignmentsRequest)(nil),           // 32: loads.GetVehicleAssignmentsRequest
-	(*GetVehicleAssignmentsResponse)(nil),          // 33: loads.GetVehicleAssignmentsResponse
-	(*UpdateVehicleLocationRequest)(nil),           // 34: loads.UpdateVehicleLocationRequest
-	(*StreamVehicleLocationsRequest)(nil),          // 35: loads.StreamVehicleLocationsRequest
-	(*Shipment)(nil),                               // 36: loads.Shipment
-	(*ShipmentLeg)(nil),                            // 37: loads.ShipmentLeg
-	(*Trip)(nil),                                   // 38: loads.Trip
-	(*TripStop)(nil),                               // 39: loads.TripStop
-	(*VehicleAssignment)(nil),                      // 40: loads.VehicleAssignment
-	(*VehicleLocation)(nil),                        // 41: loads.VehicleLocation
-	(*GetShipmentChatMembersRequest)(nil),          // 42: loads.GetShipmentChatMembersRequest
-	(*GetShipmentChatMembersResponse)(nil),         // 43: loads.GetShipmentChatMembersResponse
-	(*LoadSuggestion)(nil),                         // 44: loads.LoadSuggestion
-	(*GetDriverActiveLoadsRequest)(nil),            // 45: loads.GetDriverActiveLoadsRequest
-	(*GetDriverActiveLoadsResponse)(nil),           // 46: loads.GetDriverActiveLoadsResponse
-	(*GetDriverUnsettledLoadsRequest)(nil),         // 47: loads.GetDriverUnsettledLoadsRequest
-	(*GetDriverUnsettledLoadsResponse)(nil),        // 48: loads.GetDriverUnsettledLoadsResponse
-	(*GetDriverDocIssueLoadsRequest)(nil),          // 49: loads.GetDriverDocIssueLoadsRequest
-	(*GetDriverDocIssueLoadsResponse)(nil),         // 50: loads.GetDriverDocIssueLoadsResponse
-	(*GetTripChatInfoRequest)(nil),                 // 51: loads.GetTripChatInfoRequest
-	(*GetTripChatInfoResponse)(nil),                // 52: loads.GetTripChatInfoResponse
-	(*GetTripsForPayBatchRequest)(nil),             // 53: loads.GetTripsForPayBatchRequest
-	(*GetTripsForPayBatchResponse)(nil),            // 54: loads.GetTripsForPayBatchResponse
-	(*GetTripsByIDsRequest)(nil),                   // 55: loads.GetTripsByIDsRequest
-	(*GetTripsByIDsResponse)(nil),                  // 56: loads.GetTripsByIDsResponse
-	(*GetUnbilledDriverTripsRequest)(nil),          // 57: loads.GetUnbilledDriverTripsRequest
-	(*GetUnbilledDriverTripsResponse)(nil),         // 58: loads.GetUnbilledDriverTripsResponse
-	(*GetShipmentsReadyForBillingRequest)(nil),     // 59: loads.GetShipmentsReadyForBillingRequest
-	(*GetShipmentsReadyForBillingResponse)(nil),    // 60: loads.GetShipmentsReadyForBillingResponse
-	(*GetShipmentsByIDsRequest)(nil),               // 61: loads.GetShipmentsByIDsRequest
-	(*GetShipmentsByIDsResponse)(nil),              // 62: loads.GetShipmentsByIDsResponse
-	(*ShipmentBillingItem)(nil),                    // 63: loads.ShipmentBillingItem
-	(*ShipmentBillingStop)(nil),                    // 64: loads.ShipmentBillingStop
-	(*GetCustomerLoadStatsRequest)(nil),            // 65: loads.GetCustomerLoadStatsRequest
-	(*GetCustomerLoadStatsResponse)(nil),           // 66: loads.GetCustomerLoadStatsResponse
-	(*MonthlyLoads)(nil),                           // 67: loads.MonthlyLoads
-	(*GetShipmentFilesRequest)(nil),                // 68: loads.GetShipmentFilesRequest
-	(*ShipmentFile)(nil),                           // 69: loads.ShipmentFile
-	(*GetShipmentFilesResponse)(nil),               // 70: loads.GetShipmentFilesResponse
-	(*AttachShipmentFileRequest)(nil),              // 71: loads.AttachShipmentFileRequest
-	(*AttachShipmentFileResponse)(nil),             // 72: loads.AttachShipmentFileResponse
-	(*GetTripIDsByShipmentRequest)(nil),            // 73: loads.GetTripIDsByShipmentRequest
-	(*ResolveTruckIDsRequest)(nil),                 // 74: loads.ResolveTruckIDsRequest
-	(*GetTruckOwnersByTruckIDsRequest)(nil),        // 75: loads.GetTruckOwnersByTruckIDsRequest
-	(*GetTruckOwnersByTruckIDsResponse)(nil),       // 76: loads.GetTruckOwnersByTruckIDsResponse
-	(*GetVehicleNumbersByIDsRequest)(nil),          // 77: loads.GetVehicleNumbersByIDsRequest
-	(*GetVehicleNumbersByIDsResponse)(nil),         // 78: loads.GetVehicleNumbersByIDsResponse
-	(*GetTrailerOwnershipByIDsRequest)(nil),        // 79: loads.GetTrailerOwnershipByIDsRequest
-	(*GetTrailerOwnershipByIDsResponse)(nil),       // 80: loads.GetTrailerOwnershipByIDsResponse
-	(*GetTruckIDsByOwnerIDsRequest)(nil),           // 81: loads.GetTruckIDsByOwnerIDsRequest
-	(*GetTruckIDsByOwnerIDsResponse)(nil),          // 82: loads.GetTruckIDsByOwnerIDsResponse
-	(*TruckIDList)(nil),                            // 83: loads.TruckIDList
-	(*ListActiveTruckIDsRequest)(nil),              // 84: loads.ListActiveTruckIDsRequest
-	(*ListActiveTruckIDsResponse)(nil),             // 85: loads.ListActiveTruckIDsResponse
-	(*ListFleetAssetIDsRequest)(nil),               // 86: loads.ListFleetAssetIDsRequest
-	(*ListFleetAssetIDsResponse)(nil),              // 87: loads.ListFleetAssetIDsResponse
-	(*TruckOwner)(nil),                             // 88: loads.TruckOwner
-	(*PayBatchTrip)(nil),                           // 89: loads.PayBatchTrip
-	(*TollMatchRow)(nil),                           // 90: loads.TollMatchRow
-	(*MatchTollRowsRequest)(nil),                   // 91: loads.MatchTollRowsRequest
-	(*TollMatchResult)(nil),                        // 92: loads.TollMatchResult
-	(*MatchTollRowsResponse)(nil),                  // 93: loads.MatchTollRowsResponse
-	(*TollRefStretch)(nil),                         // 94: loads.TollRefStretch
-	(*TollDeviceHistory)(nil),                      // 95: loads.TollDeviceHistory
-	(*TruckProbe)(nil),                             // 96: loads.TruckProbe
-	(*MatchTrucksByVinOrPlateRequest)(nil),         // 97: loads.MatchTrucksByVinOrPlateRequest
-	(*TruckProbeResult)(nil),                       // 98: loads.TruckProbeResult
-	(*MatchTrucksByVinOrPlateResponse)(nil),        // 99: loads.MatchTrucksByVinOrPlateResponse
-	(*ApplyTollDeviceHistoryRequest)(nil),          // 100: loads.ApplyTollDeviceHistoryRequest
-	(*TollDeviceHistoryWritten)(nil),               // 101: loads.TollDeviceHistoryWritten
-	(*ApplyTollDeviceHistoryResponse)(nil),         // 102: loads.ApplyTollDeviceHistoryResponse
-	(*GetLotChargebacksByDispatchersRequest)(nil),  // 103: loads.GetLotChargebacksByDispatchersRequest
-	(*LotChargebackForDispatcher)(nil),             // 104: loads.LotChargebackForDispatcher
-	(*GetLotChargebacksByDispatchersResponse)(nil), // 105: loads.GetLotChargebacksByDispatchersResponse
-	(*GetAssetOdometerRequest)(nil),                // 106: loads.GetAssetOdometerRequest
-	(*GetAssetOdometerResponse)(nil),               // 107: loads.GetAssetOdometerResponse
-	(*RecordAssetOdometerRequest)(nil),             // 108: loads.RecordAssetOdometerRequest
-	(*RecordAssetOdometerResponse)(nil),            // 109: loads.RecordAssetOdometerResponse
-	(*SetAssetStatusRequest)(nil),                  // 110: loads.SetAssetStatusRequest
-	(*SetAssetStatusResponse)(nil),                 // 111: loads.SetAssetStatusResponse
-	(*GetAssetTripMilesRequest)(nil),               // 112: loads.GetAssetTripMilesRequest
-	(*GetAssetTripMilesResponse)(nil),              // 113: loads.GetAssetTripMilesResponse
-	(*GetTruckSamsaraMilesRequest)(nil),            // 114: loads.GetTruckSamsaraMilesRequest
-	(*GetTruckSamsaraMilesResponse)(nil),           // 115: loads.GetTruckSamsaraMilesResponse
-	(*GetAssetComplianceFactsRequest)(nil),         // 116: loads.GetAssetComplianceFactsRequest
-	(*AssetComplianceFacts)(nil),                   // 117: loads.AssetComplianceFacts
-	(*GetAssetComplianceFactsResponse)(nil),        // 118: loads.GetAssetComplianceFactsResponse
-	(*ApplyDriverAnswerRequest)(nil),               // 119: loads.ApplyDriverAnswerRequest
-	(*ApplyDriverAnswerResponse)(nil),              // 120: loads.ApplyDriverAnswerResponse
-	nil,                                            // 121: loads.GetTruckOwnersByTruckIDsResponse.OwnersByTruckIdEntry
-	nil,                                            // 122: loads.GetVehicleNumbersByIDsResponse.TruckNumbersByIdEntry
-	nil,                                            // 123: loads.GetVehicleNumbersByIDsResponse.TrailerNumbersByIdEntry
-	nil,                                            // 124: loads.GetTrailerOwnershipByIDsResponse.IsCompanyByIdEntry
-	nil,                                            // 125: loads.GetTruckIDsByOwnerIDsResponse.TruckIdsByOwnerIdEntry
-	nil,                                            // 126: loads.GetAssetComplianceFactsResponse.FactsByIdEntry
-	(*filters.StringFilter)(nil),                   // 127: filters.StringFilter
-	(*filters.IntFilter)(nil),                      // 128: filters.IntFilter
-	(*filters.IDFilter)(nil),                       // 129: filters.IDFilter
-	(*filters.DateTimeFilter)(nil),                 // 130: filters.DateTimeFilter
-	(*timestamppb.Timestamp)(nil),                  // 131: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),                          // 132: google.protobuf.Empty
-	(*filters.IDsResponse)(nil),                    // 133: filters.IDsResponse
+	(*ResolveDriverTripsForDayRequest)(nil),        // 15: loads.ResolveDriverTripsForDayRequest
+	(*DriverDayTrip)(nil),                          // 16: loads.DriverDayTrip
+	(*ResolveDriverTripsForDayResponse)(nil),       // 17: loads.ResolveDriverTripsForDayResponse
+	(*ShipmentFilterRequest)(nil),                  // 18: loads.ShipmentFilterRequest
+	(*TripFilterRequest)(nil),                      // 19: loads.TripFilterRequest
+	(*GetDriverTripDetailsRequest)(nil),            // 20: loads.GetDriverTripDetailsRequest
+	(*GetDriverTripDetailsResponse)(nil),           // 21: loads.GetDriverTripDetailsResponse
+	(*TripDetails)(nil),                            // 22: loads.TripDetails
+	(*GetRecentBrokerIDsRequest)(nil),              // 23: loads.GetRecentBrokerIDsRequest
+	(*GetRecentBrokerIDsResponse)(nil),             // 24: loads.GetRecentBrokerIDsResponse
+	(*GetShipmentRequest)(nil),                     // 25: loads.GetShipmentRequest
+	(*GetBrokerCopyCancelStateRequest)(nil),        // 26: loads.GetBrokerCopyCancelStateRequest
+	(*GetBrokerCopyCancelStateResponse)(nil),       // 27: loads.GetBrokerCopyCancelStateResponse
+	(*ShipmentResponse)(nil),                       // 28: loads.ShipmentResponse
+	(*ListShipmentsRequest)(nil),                   // 29: loads.ListShipmentsRequest
+	(*ListShipmentsResponse)(nil),                  // 30: loads.ListShipmentsResponse
+	(*GetTripRequest)(nil),                         // 31: loads.GetTripRequest
+	(*TripResponse)(nil),                           // 32: loads.TripResponse
+	(*ListTripsRequest)(nil),                       // 33: loads.ListTripsRequest
+	(*ListTripsResponse)(nil),                      // 34: loads.ListTripsResponse
+	(*GetVehicleAssignmentsRequest)(nil),           // 35: loads.GetVehicleAssignmentsRequest
+	(*GetVehicleAssignmentsResponse)(nil),          // 36: loads.GetVehicleAssignmentsResponse
+	(*UpdateVehicleLocationRequest)(nil),           // 37: loads.UpdateVehicleLocationRequest
+	(*StreamVehicleLocationsRequest)(nil),          // 38: loads.StreamVehicleLocationsRequest
+	(*Shipment)(nil),                               // 39: loads.Shipment
+	(*ShipmentLeg)(nil),                            // 40: loads.ShipmentLeg
+	(*Trip)(nil),                                   // 41: loads.Trip
+	(*TripStop)(nil),                               // 42: loads.TripStop
+	(*VehicleAssignment)(nil),                      // 43: loads.VehicleAssignment
+	(*VehicleLocation)(nil),                        // 44: loads.VehicleLocation
+	(*GetShipmentChatMembersRequest)(nil),          // 45: loads.GetShipmentChatMembersRequest
+	(*GetShipmentChatMembersResponse)(nil),         // 46: loads.GetShipmentChatMembersResponse
+	(*LoadSuggestion)(nil),                         // 47: loads.LoadSuggestion
+	(*GetDriverActiveLoadsRequest)(nil),            // 48: loads.GetDriverActiveLoadsRequest
+	(*GetDriverActiveLoadsResponse)(nil),           // 49: loads.GetDriverActiveLoadsResponse
+	(*GetDriverUnsettledLoadsRequest)(nil),         // 50: loads.GetDriverUnsettledLoadsRequest
+	(*GetDriverUnsettledLoadsResponse)(nil),        // 51: loads.GetDriverUnsettledLoadsResponse
+	(*GetDriverDocIssueLoadsRequest)(nil),          // 52: loads.GetDriverDocIssueLoadsRequest
+	(*GetDriverDocIssueLoadsResponse)(nil),         // 53: loads.GetDriverDocIssueLoadsResponse
+	(*GetTripChatInfoRequest)(nil),                 // 54: loads.GetTripChatInfoRequest
+	(*GetTripChatInfoResponse)(nil),                // 55: loads.GetTripChatInfoResponse
+	(*GetTripsForPayBatchRequest)(nil),             // 56: loads.GetTripsForPayBatchRequest
+	(*GetTripsForPayBatchResponse)(nil),            // 57: loads.GetTripsForPayBatchResponse
+	(*GetTripsByIDsRequest)(nil),                   // 58: loads.GetTripsByIDsRequest
+	(*GetTripsByIDsResponse)(nil),                  // 59: loads.GetTripsByIDsResponse
+	(*GetUnbilledDriverTripsRequest)(nil),          // 60: loads.GetUnbilledDriverTripsRequest
+	(*GetUnbilledDriverTripsResponse)(nil),         // 61: loads.GetUnbilledDriverTripsResponse
+	(*GetShipmentsReadyForBillingRequest)(nil),     // 62: loads.GetShipmentsReadyForBillingRequest
+	(*GetShipmentsReadyForBillingResponse)(nil),    // 63: loads.GetShipmentsReadyForBillingResponse
+	(*GetShipmentsByIDsRequest)(nil),               // 64: loads.GetShipmentsByIDsRequest
+	(*GetShipmentsByIDsResponse)(nil),              // 65: loads.GetShipmentsByIDsResponse
+	(*ShipmentBillingItem)(nil),                    // 66: loads.ShipmentBillingItem
+	(*ShipmentBillingStop)(nil),                    // 67: loads.ShipmentBillingStop
+	(*GetCustomerLoadStatsRequest)(nil),            // 68: loads.GetCustomerLoadStatsRequest
+	(*GetCustomerLoadStatsResponse)(nil),           // 69: loads.GetCustomerLoadStatsResponse
+	(*MonthlyLoads)(nil),                           // 70: loads.MonthlyLoads
+	(*GetShipmentFilesRequest)(nil),                // 71: loads.GetShipmentFilesRequest
+	(*ShipmentFile)(nil),                           // 72: loads.ShipmentFile
+	(*GetShipmentFilesResponse)(nil),               // 73: loads.GetShipmentFilesResponse
+	(*AttachShipmentFileRequest)(nil),              // 74: loads.AttachShipmentFileRequest
+	(*AttachShipmentFileResponse)(nil),             // 75: loads.AttachShipmentFileResponse
+	(*GetTripIDsByShipmentRequest)(nil),            // 76: loads.GetTripIDsByShipmentRequest
+	(*ResolveTruckIDsRequest)(nil),                 // 77: loads.ResolveTruckIDsRequest
+	(*GetTruckOwnersByTruckIDsRequest)(nil),        // 78: loads.GetTruckOwnersByTruckIDsRequest
+	(*GetTruckOwnersByTruckIDsResponse)(nil),       // 79: loads.GetTruckOwnersByTruckIDsResponse
+	(*GetVehicleNumbersByIDsRequest)(nil),          // 80: loads.GetVehicleNumbersByIDsRequest
+	(*GetVehicleNumbersByIDsResponse)(nil),         // 81: loads.GetVehicleNumbersByIDsResponse
+	(*GetTrailerOwnershipByIDsRequest)(nil),        // 82: loads.GetTrailerOwnershipByIDsRequest
+	(*GetTrailerOwnershipByIDsResponse)(nil),       // 83: loads.GetTrailerOwnershipByIDsResponse
+	(*GetTruckIDsByOwnerIDsRequest)(nil),           // 84: loads.GetTruckIDsByOwnerIDsRequest
+	(*GetTruckIDsByOwnerIDsResponse)(nil),          // 85: loads.GetTruckIDsByOwnerIDsResponse
+	(*TruckIDList)(nil),                            // 86: loads.TruckIDList
+	(*ListActiveTruckIDsRequest)(nil),              // 87: loads.ListActiveTruckIDsRequest
+	(*ListActiveTruckIDsResponse)(nil),             // 88: loads.ListActiveTruckIDsResponse
+	(*ListFleetAssetIDsRequest)(nil),               // 89: loads.ListFleetAssetIDsRequest
+	(*ListFleetAssetIDsResponse)(nil),              // 90: loads.ListFleetAssetIDsResponse
+	(*TruckOwner)(nil),                             // 91: loads.TruckOwner
+	(*PayBatchTrip)(nil),                           // 92: loads.PayBatchTrip
+	(*TollMatchRow)(nil),                           // 93: loads.TollMatchRow
+	(*MatchTollRowsRequest)(nil),                   // 94: loads.MatchTollRowsRequest
+	(*TollMatchResult)(nil),                        // 95: loads.TollMatchResult
+	(*MatchTollRowsResponse)(nil),                  // 96: loads.MatchTollRowsResponse
+	(*TollRefStretch)(nil),                         // 97: loads.TollRefStretch
+	(*TollDeviceHistory)(nil),                      // 98: loads.TollDeviceHistory
+	(*TruckProbe)(nil),                             // 99: loads.TruckProbe
+	(*MatchTrucksByVinOrPlateRequest)(nil),         // 100: loads.MatchTrucksByVinOrPlateRequest
+	(*TruckProbeResult)(nil),                       // 101: loads.TruckProbeResult
+	(*MatchTrucksByVinOrPlateResponse)(nil),        // 102: loads.MatchTrucksByVinOrPlateResponse
+	(*ApplyTollDeviceHistoryRequest)(nil),          // 103: loads.ApplyTollDeviceHistoryRequest
+	(*TollDeviceHistoryWritten)(nil),               // 104: loads.TollDeviceHistoryWritten
+	(*ApplyTollDeviceHistoryResponse)(nil),         // 105: loads.ApplyTollDeviceHistoryResponse
+	(*GetLotChargebacksByDispatchersRequest)(nil),  // 106: loads.GetLotChargebacksByDispatchersRequest
+	(*LotChargebackForDispatcher)(nil),             // 107: loads.LotChargebackForDispatcher
+	(*GetLotChargebacksByDispatchersResponse)(nil), // 108: loads.GetLotChargebacksByDispatchersResponse
+	(*GetAssetOdometerRequest)(nil),                // 109: loads.GetAssetOdometerRequest
+	(*GetAssetOdometerResponse)(nil),               // 110: loads.GetAssetOdometerResponse
+	(*RecordAssetOdometerRequest)(nil),             // 111: loads.RecordAssetOdometerRequest
+	(*RecordAssetOdometerResponse)(nil),            // 112: loads.RecordAssetOdometerResponse
+	(*SetAssetStatusRequest)(nil),                  // 113: loads.SetAssetStatusRequest
+	(*SetAssetStatusResponse)(nil),                 // 114: loads.SetAssetStatusResponse
+	(*GetAssetTripMilesRequest)(nil),               // 115: loads.GetAssetTripMilesRequest
+	(*GetAssetTripMilesResponse)(nil),              // 116: loads.GetAssetTripMilesResponse
+	(*GetTruckSamsaraMilesRequest)(nil),            // 117: loads.GetTruckSamsaraMilesRequest
+	(*GetTruckSamsaraMilesResponse)(nil),           // 118: loads.GetTruckSamsaraMilesResponse
+	(*GetAssetComplianceFactsRequest)(nil),         // 119: loads.GetAssetComplianceFactsRequest
+	(*AssetComplianceFacts)(nil),                   // 120: loads.AssetComplianceFacts
+	(*GetAssetComplianceFactsResponse)(nil),        // 121: loads.GetAssetComplianceFactsResponse
+	(*ApplyDriverAnswerRequest)(nil),               // 122: loads.ApplyDriverAnswerRequest
+	(*ApplyDriverAnswerResponse)(nil),              // 123: loads.ApplyDriverAnswerResponse
+	nil,                                            // 124: loads.GetTruckOwnersByTruckIDsResponse.OwnersByTruckIdEntry
+	nil,                                            // 125: loads.GetVehicleNumbersByIDsResponse.TruckNumbersByIdEntry
+	nil,                                            // 126: loads.GetVehicleNumbersByIDsResponse.TrailerNumbersByIdEntry
+	nil,                                            // 127: loads.GetTrailerOwnershipByIDsResponse.IsCompanyByIdEntry
+	nil,                                            // 128: loads.GetTruckIDsByOwnerIDsResponse.TruckIdsByOwnerIdEntry
+	nil,                                            // 129: loads.GetAssetComplianceFactsResponse.FactsByIdEntry
+	(*timestamppb.Timestamp)(nil),                  // 130: google.protobuf.Timestamp
+	(*filters.StringFilter)(nil),                   // 131: filters.StringFilter
+	(*filters.IntFilter)(nil),                      // 132: filters.IntFilter
+	(*filters.IDFilter)(nil),                       // 133: filters.IDFilter
+	(*filters.DateTimeFilter)(nil),                 // 134: filters.DateTimeFilter
+	(*emptypb.Empty)(nil),                          // 135: google.protobuf.Empty
+	(*filters.IDsResponse)(nil),                    // 136: filters.IDsResponse
 }
 var file_loads_loads_proto_depIdxs = []int32{
-	19,  // 0: loads.DriverHasActiveTripResponse.active_trip:type_name -> loads.TripDetails
+	22,  // 0: loads.DriverHasActiveTripResponse.active_trip:type_name -> loads.TripDetails
 	13,  // 1: loads.GetTripsOverlappingWindowResponse.trips:type_name -> loads.TripOverlapSummary
-	127, // 2: loads.ShipmentFilterRequest.load_id:type_name -> filters.StringFilter
-	127, // 3: loads.ShipmentFilterRequest.status:type_name -> filters.StringFilter
-	128, // 4: loads.ShipmentFilterRequest.shipment_number:type_name -> filters.IntFilter
-	129, // 5: loads.ShipmentFilterRequest.broker_id:type_name -> filters.IDFilter
-	130, // 6: loads.ShipmentFilterRequest.created_at:type_name -> filters.DateTimeFilter
-	127, // 7: loads.TripFilterRequest.status:type_name -> filters.StringFilter
-	129, // 8: loads.TripFilterRequest.truck_id:type_name -> filters.IDFilter
-	129, // 9: loads.TripFilterRequest.trailer_id:type_name -> filters.IDFilter
-	129, // 10: loads.TripFilterRequest.driver_id:type_name -> filters.IDFilter
-	130, // 11: loads.TripFilterRequest.created_at:type_name -> filters.DateTimeFilter
-	19,  // 12: loads.GetDriverTripDetailsResponse.trip_details:type_name -> loads.TripDetails
-	36,  // 13: loads.ShipmentResponse.shipment:type_name -> loads.Shipment
-	0,   // 14: loads.ListShipmentsRequest.status:type_name -> loads.ShipmentStatus
-	131, // 15: loads.ListShipmentsRequest.from_date:type_name -> google.protobuf.Timestamp
-	131, // 16: loads.ListShipmentsRequest.to_date:type_name -> google.protobuf.Timestamp
-	36,  // 17: loads.ListShipmentsResponse.shipments:type_name -> loads.Shipment
-	38,  // 18: loads.TripResponse.trip:type_name -> loads.Trip
-	2,   // 19: loads.ListTripsRequest.status:type_name -> loads.TripStatus
-	131, // 20: loads.ListTripsRequest.from_date:type_name -> google.protobuf.Timestamp
-	131, // 21: loads.ListTripsRequest.to_date:type_name -> google.protobuf.Timestamp
-	38,  // 22: loads.ListTripsResponse.trips:type_name -> loads.Trip
-	131, // 23: loads.GetVehicleAssignmentsRequest.from:type_name -> google.protobuf.Timestamp
-	131, // 24: loads.GetVehicleAssignmentsRequest.to:type_name -> google.protobuf.Timestamp
-	40,  // 25: loads.GetVehicleAssignmentsResponse.assignments:type_name -> loads.VehicleAssignment
-	5,   // 26: loads.UpdateVehicleLocationRequest.vehicle_type:type_name -> loads.VehicleType
-	131, // 27: loads.UpdateVehicleLocationRequest.gps_time:type_name -> google.protobuf.Timestamp
-	0,   // 28: loads.Shipment.status:type_name -> loads.ShipmentStatus
-	1,   // 29: loads.Shipment.type:type_name -> loads.ShipmentType
-	37,  // 30: loads.Shipment.legs:type_name -> loads.ShipmentLeg
-	131, // 31: loads.Shipment.created_at:type_name -> google.protobuf.Timestamp
-	131, // 32: loads.Shipment.updated_at:type_name -> google.protobuf.Timestamp
-	3,   // 33: loads.ShipmentLeg.stop_type:type_name -> loads.StopType
-	131, // 34: loads.ShipmentLeg.appointment_from:type_name -> google.protobuf.Timestamp
-	131, // 35: loads.ShipmentLeg.appointment_to:type_name -> google.protobuf.Timestamp
-	131, // 36: loads.ShipmentLeg.actual_arrival:type_name -> google.protobuf.Timestamp
-	131, // 37: loads.ShipmentLeg.actual_departure:type_name -> google.protobuf.Timestamp
-	2,   // 38: loads.Trip.status:type_name -> loads.TripStatus
-	39,  // 39: loads.Trip.stops:type_name -> loads.TripStop
-	131, // 40: loads.Trip.start_time:type_name -> google.protobuf.Timestamp
-	131, // 41: loads.Trip.end_time:type_name -> google.protobuf.Timestamp
-	131, // 42: loads.Trip.created_at:type_name -> google.protobuf.Timestamp
-	131, // 43: loads.Trip.updated_at:type_name -> google.protobuf.Timestamp
-	3,   // 44: loads.TripStop.stop_type:type_name -> loads.StopType
-	131, // 45: loads.TripStop.planned_arrival:type_name -> google.protobuf.Timestamp
-	131, // 46: loads.TripStop.actual_arrival:type_name -> google.protobuf.Timestamp
-	131, // 47: loads.TripStop.planned_departure:type_name -> google.protobuf.Timestamp
-	131, // 48: loads.TripStop.actual_departure:type_name -> google.protobuf.Timestamp
-	4,   // 49: loads.TripStop.status:type_name -> loads.StopStatus
-	5,   // 50: loads.VehicleAssignment.vehicle_type:type_name -> loads.VehicleType
-	131, // 51: loads.VehicleAssignment.assigned_from:type_name -> google.protobuf.Timestamp
-	131, // 52: loads.VehicleAssignment.assigned_to:type_name -> google.protobuf.Timestamp
-	5,   // 53: loads.VehicleLocation.vehicle_type:type_name -> loads.VehicleType
-	131, // 54: loads.VehicleLocation.gps_time:type_name -> google.protobuf.Timestamp
-	44,  // 55: loads.GetDriverActiveLoadsResponse.loads:type_name -> loads.LoadSuggestion
-	44,  // 56: loads.GetDriverUnsettledLoadsResponse.loads:type_name -> loads.LoadSuggestion
-	44,  // 57: loads.GetDriverDocIssueLoadsResponse.loads:type_name -> loads.LoadSuggestion
-	131, // 58: loads.GetTripsForPayBatchRequest.period_start:type_name -> google.protobuf.Timestamp
-	131, // 59: loads.GetTripsForPayBatchRequest.period_end:type_name -> google.protobuf.Timestamp
-	6,   // 60: loads.GetTripsForPayBatchRequest.time_type:type_name -> loads.PayBatchTimeType
-	89,  // 61: loads.GetTripsForPayBatchResponse.available:type_name -> loads.PayBatchTrip
-	89,  // 62: loads.GetTripsForPayBatchResponse.in_transit_outside_range:type_name -> loads.PayBatchTrip
-	89,  // 63: loads.GetTripsForPayBatchResponse.no_stop_date:type_name -> loads.PayBatchTrip
-	89,  // 64: loads.GetTripsByIDsResponse.trips:type_name -> loads.PayBatchTrip
-	89,  // 65: loads.GetUnbilledDriverTripsResponse.trips:type_name -> loads.PayBatchTrip
-	131, // 66: loads.GetShipmentsReadyForBillingRequest.date_from:type_name -> google.protobuf.Timestamp
-	131, // 67: loads.GetShipmentsReadyForBillingRequest.date_to:type_name -> google.protobuf.Timestamp
-	6,   // 68: loads.GetShipmentsReadyForBillingRequest.time_type:type_name -> loads.PayBatchTimeType
-	63,  // 69: loads.GetShipmentsReadyForBillingResponse.shipments:type_name -> loads.ShipmentBillingItem
-	63,  // 70: loads.GetShipmentsByIDsResponse.shipments:type_name -> loads.ShipmentBillingItem
-	131, // 71: loads.ShipmentBillingItem.pickup_date:type_name -> google.protobuf.Timestamp
-	131, // 72: loads.ShipmentBillingItem.delivery_date:type_name -> google.protobuf.Timestamp
-	64,  // 73: loads.ShipmentBillingItem.stops:type_name -> loads.ShipmentBillingStop
-	131, // 74: loads.ShipmentBillingStop.date:type_name -> google.protobuf.Timestamp
-	131, // 75: loads.GetCustomerLoadStatsRequest.period_from:type_name -> google.protobuf.Timestamp
-	131, // 76: loads.GetCustomerLoadStatsRequest.period_to:type_name -> google.protobuf.Timestamp
-	131, // 77: loads.GetCustomerLoadStatsRequest.trend_from:type_name -> google.protobuf.Timestamp
-	67,  // 78: loads.GetCustomerLoadStatsResponse.monthly_trend:type_name -> loads.MonthlyLoads
-	69,  // 79: loads.GetShipmentFilesResponse.files:type_name -> loads.ShipmentFile
-	69,  // 80: loads.AttachShipmentFileResponse.file:type_name -> loads.ShipmentFile
-	121, // 81: loads.GetTruckOwnersByTruckIDsResponse.owners_by_truck_id:type_name -> loads.GetTruckOwnersByTruckIDsResponse.OwnersByTruckIdEntry
-	122, // 82: loads.GetVehicleNumbersByIDsResponse.truck_numbers_by_id:type_name -> loads.GetVehicleNumbersByIDsResponse.TruckNumbersByIdEntry
-	123, // 83: loads.GetVehicleNumbersByIDsResponse.trailer_numbers_by_id:type_name -> loads.GetVehicleNumbersByIDsResponse.TrailerNumbersByIdEntry
-	124, // 84: loads.GetTrailerOwnershipByIDsResponse.is_company_by_id:type_name -> loads.GetTrailerOwnershipByIDsResponse.IsCompanyByIdEntry
-	125, // 85: loads.GetTruckIDsByOwnerIDsResponse.truck_ids_by_owner_id:type_name -> loads.GetTruckIDsByOwnerIDsResponse.TruckIdsByOwnerIdEntry
-	131, // 86: loads.PayBatchTrip.pickup_date:type_name -> google.protobuf.Timestamp
-	131, // 87: loads.PayBatchTrip.delivery_date:type_name -> google.protobuf.Timestamp
-	131, // 88: loads.TollMatchRow.exit_at:type_name -> google.protobuf.Timestamp
-	131, // 89: loads.TollMatchRow.post_date:type_name -> google.protobuf.Timestamp
-	90,  // 90: loads.MatchTollRowsRequest.rows:type_name -> loads.TollMatchRow
-	92,  // 91: loads.MatchTollRowsResponse.results:type_name -> loads.TollMatchResult
-	131, // 92: loads.TollRefStretch.first_day:type_name -> google.protobuf.Timestamp
-	131, // 93: loads.TollRefStretch.last_day:type_name -> google.protobuf.Timestamp
-	94,  // 94: loads.TollDeviceHistory.stretches:type_name -> loads.TollRefStretch
-	96,  // 95: loads.MatchTrucksByVinOrPlateRequest.probes:type_name -> loads.TruckProbe
-	98,  // 96: loads.MatchTrucksByVinOrPlateResponse.results:type_name -> loads.TruckProbeResult
-	95,  // 97: loads.ApplyTollDeviceHistoryRequest.devices:type_name -> loads.TollDeviceHistory
-	131, // 98: loads.TollDeviceHistoryWritten.since:type_name -> google.protobuf.Timestamp
-	101, // 99: loads.ApplyTollDeviceHistoryResponse.written:type_name -> loads.TollDeviceHistoryWritten
-	104, // 100: loads.GetLotChargebacksByDispatchersResponse.data:type_name -> loads.LotChargebackForDispatcher
-	7,   // 101: loads.GetAssetOdometerRequest.asset_type:type_name -> loads.MaintenanceAssetType
-	131, // 102: loads.GetAssetOdometerResponse.read_at:type_name -> google.protobuf.Timestamp
-	7,   // 103: loads.RecordAssetOdometerRequest.asset_type:type_name -> loads.MaintenanceAssetType
-	131, // 104: loads.RecordAssetOdometerRequest.read_at:type_name -> google.protobuf.Timestamp
-	7,   // 105: loads.SetAssetStatusRequest.asset_type:type_name -> loads.MaintenanceAssetType
-	8,   // 106: loads.SetAssetStatusRequest.status:type_name -> loads.AssetStatus
-	8,   // 107: loads.SetAssetStatusResponse.status:type_name -> loads.AssetStatus
-	7,   // 108: loads.GetAssetTripMilesRequest.asset_type:type_name -> loads.MaintenanceAssetType
-	131, // 109: loads.GetAssetTripMilesRequest.since:type_name -> google.protobuf.Timestamp
-	131, // 110: loads.GetTruckSamsaraMilesRequest.from:type_name -> google.protobuf.Timestamp
-	131, // 111: loads.GetTruckSamsaraMilesRequest.to:type_name -> google.protobuf.Timestamp
-	9,   // 112: loads.GetTruckSamsaraMilesResponse.reason:type_name -> loads.SamsaraMilesReason
-	131, // 113: loads.GetTruckSamsaraMilesResponse.start_read_at:type_name -> google.protobuf.Timestamp
-	131, // 114: loads.GetTruckSamsaraMilesResponse.end_read_at:type_name -> google.protobuf.Timestamp
-	7,   // 115: loads.GetAssetComplianceFactsRequest.asset_type:type_name -> loads.MaintenanceAssetType
-	8,   // 116: loads.AssetComplianceFacts.status:type_name -> loads.AssetStatus
-	126, // 117: loads.GetAssetComplianceFactsResponse.facts_by_id:type_name -> loads.GetAssetComplianceFactsResponse.FactsByIdEntry
-	88,  // 118: loads.GetTruckOwnersByTruckIDsResponse.OwnersByTruckIdEntry.value:type_name -> loads.TruckOwner
-	83,  // 119: loads.GetTruckIDsByOwnerIDsResponse.TruckIdsByOwnerIdEntry.value:type_name -> loads.TruckIDList
-	117, // 120: loads.GetAssetComplianceFactsResponse.FactsByIdEntry.value:type_name -> loads.AssetComplianceFacts
-	17,  // 121: loads.LoadsService.GetDriverTripDetails:input_type -> loads.GetDriverTripDetailsRequest
-	10,  // 122: loads.LoadsService.DriverHasActiveTrip:input_type -> loads.DriverHasActiveTripRequest
-	12,  // 123: loads.LoadsService.GetTripsOverlappingWindow:input_type -> loads.GetTripsOverlappingWindowRequest
-	20,  // 124: loads.LoadsService.GetRecentBrokerIDs:input_type -> loads.GetRecentBrokerIDsRequest
-	23,  // 125: loads.LoadsService.GetBrokerCopyCancelState:input_type -> loads.GetBrokerCopyCancelStateRequest
-	22,  // 126: loads.LoadsService.GetShipment:input_type -> loads.GetShipmentRequest
-	26,  // 127: loads.LoadsService.ListShipments:input_type -> loads.ListShipmentsRequest
-	28,  // 128: loads.LoadsService.GetTrip:input_type -> loads.GetTripRequest
-	30,  // 129: loads.LoadsService.ListTrips:input_type -> loads.ListTripsRequest
-	32,  // 130: loads.LoadsService.GetVehicleAssignments:input_type -> loads.GetVehicleAssignmentsRequest
-	34,  // 131: loads.LoadsService.UpdateVehicleLocation:input_type -> loads.UpdateVehicleLocationRequest
-	35,  // 132: loads.LoadsService.StreamVehicleLocations:input_type -> loads.StreamVehicleLocationsRequest
-	15,  // 133: loads.LoadsService.ResolveShipmentIDs:input_type -> loads.ShipmentFilterRequest
-	16,  // 134: loads.LoadsService.ResolveTripIDs:input_type -> loads.TripFilterRequest
-	42,  // 135: loads.LoadsService.GetShipmentChatMembers:input_type -> loads.GetShipmentChatMembersRequest
-	45,  // 136: loads.LoadsService.GetDriverActiveLoads:input_type -> loads.GetDriverActiveLoadsRequest
-	47,  // 137: loads.LoadsService.GetDriverUnsettledLoads:input_type -> loads.GetDriverUnsettledLoadsRequest
-	49,  // 138: loads.LoadsService.GetDriverDocIssueLoads:input_type -> loads.GetDriverDocIssueLoadsRequest
-	51,  // 139: loads.LoadsService.GetTripChatInfo:input_type -> loads.GetTripChatInfoRequest
-	53,  // 140: loads.LoadsService.GetTripsForPayBatch:input_type -> loads.GetTripsForPayBatchRequest
-	55,  // 141: loads.LoadsService.GetTripsByIDs:input_type -> loads.GetTripsByIDsRequest
-	57,  // 142: loads.LoadsService.GetUnbilledDriverTrips:input_type -> loads.GetUnbilledDriverTripsRequest
-	59,  // 143: loads.LoadsService.GetShipmentsReadyForBilling:input_type -> loads.GetShipmentsReadyForBillingRequest
-	61,  // 144: loads.LoadsService.GetShipmentsByIDs:input_type -> loads.GetShipmentsByIDsRequest
-	68,  // 145: loads.LoadsService.GetShipmentFiles:input_type -> loads.GetShipmentFilesRequest
-	71,  // 146: loads.LoadsService.AttachShipmentFile:input_type -> loads.AttachShipmentFileRequest
-	73,  // 147: loads.LoadsService.GetTripIDsByShipment:input_type -> loads.GetTripIDsByShipmentRequest
-	65,  // 148: loads.LoadsService.GetCustomerLoadStats:input_type -> loads.GetCustomerLoadStatsRequest
-	74,  // 149: loads.LoadsService.ResolveTruckIDs:input_type -> loads.ResolveTruckIDsRequest
-	75,  // 150: loads.LoadsService.GetTruckOwnersByTruckIDs:input_type -> loads.GetTruckOwnersByTruckIDsRequest
-	77,  // 151: loads.LoadsService.GetVehicleNumbersByIDs:input_type -> loads.GetVehicleNumbersByIDsRequest
-	79,  // 152: loads.LoadsService.GetTrailerOwnershipByIDs:input_type -> loads.GetTrailerOwnershipByIDsRequest
-	81,  // 153: loads.LoadsService.GetTruckIDsByOwnerIDs:input_type -> loads.GetTruckIDsByOwnerIDsRequest
-	84,  // 154: loads.LoadsService.ListActiveTruckIDs:input_type -> loads.ListActiveTruckIDsRequest
-	86,  // 155: loads.LoadsService.ListFleetAssetIDs:input_type -> loads.ListFleetAssetIDsRequest
-	91,  // 156: loads.LoadsService.MatchTollRows:input_type -> loads.MatchTollRowsRequest
-	100, // 157: loads.LoadsService.ApplyTollDeviceHistory:input_type -> loads.ApplyTollDeviceHistoryRequest
-	97,  // 158: loads.LoadsService.MatchTrucksByVinOrPlate:input_type -> loads.MatchTrucksByVinOrPlateRequest
-	103, // 159: loads.LoadsService.GetLotChargebacksByDispatchers:input_type -> loads.GetLotChargebacksByDispatchersRequest
-	106, // 160: loads.LoadsService.GetAssetOdometer:input_type -> loads.GetAssetOdometerRequest
-	108, // 161: loads.LoadsService.RecordAssetOdometer:input_type -> loads.RecordAssetOdometerRequest
-	110, // 162: loads.LoadsService.SetAssetStatus:input_type -> loads.SetAssetStatusRequest
-	112, // 163: loads.LoadsService.GetAssetTripMiles:input_type -> loads.GetAssetTripMilesRequest
-	114, // 164: loads.LoadsService.GetTruckSamsaraMiles:input_type -> loads.GetTruckSamsaraMilesRequest
-	116, // 165: loads.LoadsService.GetAssetComplianceFacts:input_type -> loads.GetAssetComplianceFactsRequest
-	119, // 166: loads.LoadsService.ApplyDriverAnswer:input_type -> loads.ApplyDriverAnswerRequest
-	18,  // 167: loads.LoadsService.GetDriverTripDetails:output_type -> loads.GetDriverTripDetailsResponse
-	11,  // 168: loads.LoadsService.DriverHasActiveTrip:output_type -> loads.DriverHasActiveTripResponse
-	14,  // 169: loads.LoadsService.GetTripsOverlappingWindow:output_type -> loads.GetTripsOverlappingWindowResponse
-	21,  // 170: loads.LoadsService.GetRecentBrokerIDs:output_type -> loads.GetRecentBrokerIDsResponse
-	24,  // 171: loads.LoadsService.GetBrokerCopyCancelState:output_type -> loads.GetBrokerCopyCancelStateResponse
-	25,  // 172: loads.LoadsService.GetShipment:output_type -> loads.ShipmentResponse
-	27,  // 173: loads.LoadsService.ListShipments:output_type -> loads.ListShipmentsResponse
-	29,  // 174: loads.LoadsService.GetTrip:output_type -> loads.TripResponse
-	31,  // 175: loads.LoadsService.ListTrips:output_type -> loads.ListTripsResponse
-	33,  // 176: loads.LoadsService.GetVehicleAssignments:output_type -> loads.GetVehicleAssignmentsResponse
-	132, // 177: loads.LoadsService.UpdateVehicleLocation:output_type -> google.protobuf.Empty
-	41,  // 178: loads.LoadsService.StreamVehicleLocations:output_type -> loads.VehicleLocation
-	133, // 179: loads.LoadsService.ResolveShipmentIDs:output_type -> filters.IDsResponse
-	133, // 180: loads.LoadsService.ResolveTripIDs:output_type -> filters.IDsResponse
-	43,  // 181: loads.LoadsService.GetShipmentChatMembers:output_type -> loads.GetShipmentChatMembersResponse
-	46,  // 182: loads.LoadsService.GetDriverActiveLoads:output_type -> loads.GetDriverActiveLoadsResponse
-	48,  // 183: loads.LoadsService.GetDriverUnsettledLoads:output_type -> loads.GetDriverUnsettledLoadsResponse
-	50,  // 184: loads.LoadsService.GetDriverDocIssueLoads:output_type -> loads.GetDriverDocIssueLoadsResponse
-	52,  // 185: loads.LoadsService.GetTripChatInfo:output_type -> loads.GetTripChatInfoResponse
-	54,  // 186: loads.LoadsService.GetTripsForPayBatch:output_type -> loads.GetTripsForPayBatchResponse
-	56,  // 187: loads.LoadsService.GetTripsByIDs:output_type -> loads.GetTripsByIDsResponse
-	58,  // 188: loads.LoadsService.GetUnbilledDriverTrips:output_type -> loads.GetUnbilledDriverTripsResponse
-	60,  // 189: loads.LoadsService.GetShipmentsReadyForBilling:output_type -> loads.GetShipmentsReadyForBillingResponse
-	62,  // 190: loads.LoadsService.GetShipmentsByIDs:output_type -> loads.GetShipmentsByIDsResponse
-	70,  // 191: loads.LoadsService.GetShipmentFiles:output_type -> loads.GetShipmentFilesResponse
-	72,  // 192: loads.LoadsService.AttachShipmentFile:output_type -> loads.AttachShipmentFileResponse
-	133, // 193: loads.LoadsService.GetTripIDsByShipment:output_type -> filters.IDsResponse
-	66,  // 194: loads.LoadsService.GetCustomerLoadStats:output_type -> loads.GetCustomerLoadStatsResponse
-	133, // 195: loads.LoadsService.ResolveTruckIDs:output_type -> filters.IDsResponse
-	76,  // 196: loads.LoadsService.GetTruckOwnersByTruckIDs:output_type -> loads.GetTruckOwnersByTruckIDsResponse
-	78,  // 197: loads.LoadsService.GetVehicleNumbersByIDs:output_type -> loads.GetVehicleNumbersByIDsResponse
-	80,  // 198: loads.LoadsService.GetTrailerOwnershipByIDs:output_type -> loads.GetTrailerOwnershipByIDsResponse
-	82,  // 199: loads.LoadsService.GetTruckIDsByOwnerIDs:output_type -> loads.GetTruckIDsByOwnerIDsResponse
-	85,  // 200: loads.LoadsService.ListActiveTruckIDs:output_type -> loads.ListActiveTruckIDsResponse
-	87,  // 201: loads.LoadsService.ListFleetAssetIDs:output_type -> loads.ListFleetAssetIDsResponse
-	93,  // 202: loads.LoadsService.MatchTollRows:output_type -> loads.MatchTollRowsResponse
-	102, // 203: loads.LoadsService.ApplyTollDeviceHistory:output_type -> loads.ApplyTollDeviceHistoryResponse
-	99,  // 204: loads.LoadsService.MatchTrucksByVinOrPlate:output_type -> loads.MatchTrucksByVinOrPlateResponse
-	105, // 205: loads.LoadsService.GetLotChargebacksByDispatchers:output_type -> loads.GetLotChargebacksByDispatchersResponse
-	107, // 206: loads.LoadsService.GetAssetOdometer:output_type -> loads.GetAssetOdometerResponse
-	109, // 207: loads.LoadsService.RecordAssetOdometer:output_type -> loads.RecordAssetOdometerResponse
-	111, // 208: loads.LoadsService.SetAssetStatus:output_type -> loads.SetAssetStatusResponse
-	113, // 209: loads.LoadsService.GetAssetTripMiles:output_type -> loads.GetAssetTripMilesResponse
-	115, // 210: loads.LoadsService.GetTruckSamsaraMiles:output_type -> loads.GetTruckSamsaraMilesResponse
-	118, // 211: loads.LoadsService.GetAssetComplianceFacts:output_type -> loads.GetAssetComplianceFactsResponse
-	120, // 212: loads.LoadsService.ApplyDriverAnswer:output_type -> loads.ApplyDriverAnswerResponse
-	167, // [167:213] is the sub-list for method output_type
-	121, // [121:167] is the sub-list for method input_type
-	121, // [121:121] is the sub-list for extension type_name
-	121, // [121:121] is the sub-list for extension extendee
-	0,   // [0:121] is the sub-list for field type_name
+	130, // 2: loads.ResolveDriverTripsForDayRequest.at:type_name -> google.protobuf.Timestamp
+	16,  // 3: loads.ResolveDriverTripsForDayResponse.trips:type_name -> loads.DriverDayTrip
+	16,  // 4: loads.ResolveDriverTripsForDayResponse.nearest:type_name -> loads.DriverDayTrip
+	131, // 5: loads.ShipmentFilterRequest.load_id:type_name -> filters.StringFilter
+	131, // 6: loads.ShipmentFilterRequest.status:type_name -> filters.StringFilter
+	132, // 7: loads.ShipmentFilterRequest.shipment_number:type_name -> filters.IntFilter
+	133, // 8: loads.ShipmentFilterRequest.broker_id:type_name -> filters.IDFilter
+	134, // 9: loads.ShipmentFilterRequest.created_at:type_name -> filters.DateTimeFilter
+	131, // 10: loads.TripFilterRequest.status:type_name -> filters.StringFilter
+	133, // 11: loads.TripFilterRequest.truck_id:type_name -> filters.IDFilter
+	133, // 12: loads.TripFilterRequest.trailer_id:type_name -> filters.IDFilter
+	133, // 13: loads.TripFilterRequest.driver_id:type_name -> filters.IDFilter
+	134, // 14: loads.TripFilterRequest.created_at:type_name -> filters.DateTimeFilter
+	22,  // 15: loads.GetDriverTripDetailsResponse.trip_details:type_name -> loads.TripDetails
+	39,  // 16: loads.ShipmentResponse.shipment:type_name -> loads.Shipment
+	0,   // 17: loads.ListShipmentsRequest.status:type_name -> loads.ShipmentStatus
+	130, // 18: loads.ListShipmentsRequest.from_date:type_name -> google.protobuf.Timestamp
+	130, // 19: loads.ListShipmentsRequest.to_date:type_name -> google.protobuf.Timestamp
+	39,  // 20: loads.ListShipmentsResponse.shipments:type_name -> loads.Shipment
+	41,  // 21: loads.TripResponse.trip:type_name -> loads.Trip
+	2,   // 22: loads.ListTripsRequest.status:type_name -> loads.TripStatus
+	130, // 23: loads.ListTripsRequest.from_date:type_name -> google.protobuf.Timestamp
+	130, // 24: loads.ListTripsRequest.to_date:type_name -> google.protobuf.Timestamp
+	41,  // 25: loads.ListTripsResponse.trips:type_name -> loads.Trip
+	130, // 26: loads.GetVehicleAssignmentsRequest.from:type_name -> google.protobuf.Timestamp
+	130, // 27: loads.GetVehicleAssignmentsRequest.to:type_name -> google.protobuf.Timestamp
+	43,  // 28: loads.GetVehicleAssignmentsResponse.assignments:type_name -> loads.VehicleAssignment
+	5,   // 29: loads.UpdateVehicleLocationRequest.vehicle_type:type_name -> loads.VehicleType
+	130, // 30: loads.UpdateVehicleLocationRequest.gps_time:type_name -> google.protobuf.Timestamp
+	0,   // 31: loads.Shipment.status:type_name -> loads.ShipmentStatus
+	1,   // 32: loads.Shipment.type:type_name -> loads.ShipmentType
+	40,  // 33: loads.Shipment.legs:type_name -> loads.ShipmentLeg
+	130, // 34: loads.Shipment.created_at:type_name -> google.protobuf.Timestamp
+	130, // 35: loads.Shipment.updated_at:type_name -> google.protobuf.Timestamp
+	3,   // 36: loads.ShipmentLeg.stop_type:type_name -> loads.StopType
+	130, // 37: loads.ShipmentLeg.appointment_from:type_name -> google.protobuf.Timestamp
+	130, // 38: loads.ShipmentLeg.appointment_to:type_name -> google.protobuf.Timestamp
+	130, // 39: loads.ShipmentLeg.actual_arrival:type_name -> google.protobuf.Timestamp
+	130, // 40: loads.ShipmentLeg.actual_departure:type_name -> google.protobuf.Timestamp
+	2,   // 41: loads.Trip.status:type_name -> loads.TripStatus
+	42,  // 42: loads.Trip.stops:type_name -> loads.TripStop
+	130, // 43: loads.Trip.start_time:type_name -> google.protobuf.Timestamp
+	130, // 44: loads.Trip.end_time:type_name -> google.protobuf.Timestamp
+	130, // 45: loads.Trip.created_at:type_name -> google.protobuf.Timestamp
+	130, // 46: loads.Trip.updated_at:type_name -> google.protobuf.Timestamp
+	3,   // 47: loads.TripStop.stop_type:type_name -> loads.StopType
+	130, // 48: loads.TripStop.planned_arrival:type_name -> google.protobuf.Timestamp
+	130, // 49: loads.TripStop.actual_arrival:type_name -> google.protobuf.Timestamp
+	130, // 50: loads.TripStop.planned_departure:type_name -> google.protobuf.Timestamp
+	130, // 51: loads.TripStop.actual_departure:type_name -> google.protobuf.Timestamp
+	4,   // 52: loads.TripStop.status:type_name -> loads.StopStatus
+	5,   // 53: loads.VehicleAssignment.vehicle_type:type_name -> loads.VehicleType
+	130, // 54: loads.VehicleAssignment.assigned_from:type_name -> google.protobuf.Timestamp
+	130, // 55: loads.VehicleAssignment.assigned_to:type_name -> google.protobuf.Timestamp
+	5,   // 56: loads.VehicleLocation.vehicle_type:type_name -> loads.VehicleType
+	130, // 57: loads.VehicleLocation.gps_time:type_name -> google.protobuf.Timestamp
+	47,  // 58: loads.GetDriverActiveLoadsResponse.loads:type_name -> loads.LoadSuggestion
+	47,  // 59: loads.GetDriverUnsettledLoadsResponse.loads:type_name -> loads.LoadSuggestion
+	47,  // 60: loads.GetDriverDocIssueLoadsResponse.loads:type_name -> loads.LoadSuggestion
+	130, // 61: loads.GetTripsForPayBatchRequest.period_start:type_name -> google.protobuf.Timestamp
+	130, // 62: loads.GetTripsForPayBatchRequest.period_end:type_name -> google.protobuf.Timestamp
+	6,   // 63: loads.GetTripsForPayBatchRequest.time_type:type_name -> loads.PayBatchTimeType
+	92,  // 64: loads.GetTripsForPayBatchResponse.available:type_name -> loads.PayBatchTrip
+	92,  // 65: loads.GetTripsForPayBatchResponse.in_transit_outside_range:type_name -> loads.PayBatchTrip
+	92,  // 66: loads.GetTripsForPayBatchResponse.no_stop_date:type_name -> loads.PayBatchTrip
+	92,  // 67: loads.GetTripsByIDsResponse.trips:type_name -> loads.PayBatchTrip
+	92,  // 68: loads.GetUnbilledDriverTripsResponse.trips:type_name -> loads.PayBatchTrip
+	130, // 69: loads.GetShipmentsReadyForBillingRequest.date_from:type_name -> google.protobuf.Timestamp
+	130, // 70: loads.GetShipmentsReadyForBillingRequest.date_to:type_name -> google.protobuf.Timestamp
+	6,   // 71: loads.GetShipmentsReadyForBillingRequest.time_type:type_name -> loads.PayBatchTimeType
+	66,  // 72: loads.GetShipmentsReadyForBillingResponse.shipments:type_name -> loads.ShipmentBillingItem
+	66,  // 73: loads.GetShipmentsByIDsResponse.shipments:type_name -> loads.ShipmentBillingItem
+	130, // 74: loads.ShipmentBillingItem.pickup_date:type_name -> google.protobuf.Timestamp
+	130, // 75: loads.ShipmentBillingItem.delivery_date:type_name -> google.protobuf.Timestamp
+	67,  // 76: loads.ShipmentBillingItem.stops:type_name -> loads.ShipmentBillingStop
+	130, // 77: loads.ShipmentBillingStop.date:type_name -> google.protobuf.Timestamp
+	130, // 78: loads.GetCustomerLoadStatsRequest.period_from:type_name -> google.protobuf.Timestamp
+	130, // 79: loads.GetCustomerLoadStatsRequest.period_to:type_name -> google.protobuf.Timestamp
+	130, // 80: loads.GetCustomerLoadStatsRequest.trend_from:type_name -> google.protobuf.Timestamp
+	70,  // 81: loads.GetCustomerLoadStatsResponse.monthly_trend:type_name -> loads.MonthlyLoads
+	72,  // 82: loads.GetShipmentFilesResponse.files:type_name -> loads.ShipmentFile
+	72,  // 83: loads.AttachShipmentFileResponse.file:type_name -> loads.ShipmentFile
+	124, // 84: loads.GetTruckOwnersByTruckIDsResponse.owners_by_truck_id:type_name -> loads.GetTruckOwnersByTruckIDsResponse.OwnersByTruckIdEntry
+	125, // 85: loads.GetVehicleNumbersByIDsResponse.truck_numbers_by_id:type_name -> loads.GetVehicleNumbersByIDsResponse.TruckNumbersByIdEntry
+	126, // 86: loads.GetVehicleNumbersByIDsResponse.trailer_numbers_by_id:type_name -> loads.GetVehicleNumbersByIDsResponse.TrailerNumbersByIdEntry
+	127, // 87: loads.GetTrailerOwnershipByIDsResponse.is_company_by_id:type_name -> loads.GetTrailerOwnershipByIDsResponse.IsCompanyByIdEntry
+	128, // 88: loads.GetTruckIDsByOwnerIDsResponse.truck_ids_by_owner_id:type_name -> loads.GetTruckIDsByOwnerIDsResponse.TruckIdsByOwnerIdEntry
+	130, // 89: loads.PayBatchTrip.pickup_date:type_name -> google.protobuf.Timestamp
+	130, // 90: loads.PayBatchTrip.delivery_date:type_name -> google.protobuf.Timestamp
+	130, // 91: loads.TollMatchRow.exit_at:type_name -> google.protobuf.Timestamp
+	130, // 92: loads.TollMatchRow.post_date:type_name -> google.protobuf.Timestamp
+	93,  // 93: loads.MatchTollRowsRequest.rows:type_name -> loads.TollMatchRow
+	95,  // 94: loads.MatchTollRowsResponse.results:type_name -> loads.TollMatchResult
+	130, // 95: loads.TollRefStretch.first_day:type_name -> google.protobuf.Timestamp
+	130, // 96: loads.TollRefStretch.last_day:type_name -> google.protobuf.Timestamp
+	97,  // 97: loads.TollDeviceHistory.stretches:type_name -> loads.TollRefStretch
+	99,  // 98: loads.MatchTrucksByVinOrPlateRequest.probes:type_name -> loads.TruckProbe
+	101, // 99: loads.MatchTrucksByVinOrPlateResponse.results:type_name -> loads.TruckProbeResult
+	98,  // 100: loads.ApplyTollDeviceHistoryRequest.devices:type_name -> loads.TollDeviceHistory
+	130, // 101: loads.TollDeviceHistoryWritten.since:type_name -> google.protobuf.Timestamp
+	104, // 102: loads.ApplyTollDeviceHistoryResponse.written:type_name -> loads.TollDeviceHistoryWritten
+	107, // 103: loads.GetLotChargebacksByDispatchersResponse.data:type_name -> loads.LotChargebackForDispatcher
+	7,   // 104: loads.GetAssetOdometerRequest.asset_type:type_name -> loads.MaintenanceAssetType
+	130, // 105: loads.GetAssetOdometerResponse.read_at:type_name -> google.protobuf.Timestamp
+	7,   // 106: loads.RecordAssetOdometerRequest.asset_type:type_name -> loads.MaintenanceAssetType
+	130, // 107: loads.RecordAssetOdometerRequest.read_at:type_name -> google.protobuf.Timestamp
+	7,   // 108: loads.SetAssetStatusRequest.asset_type:type_name -> loads.MaintenanceAssetType
+	8,   // 109: loads.SetAssetStatusRequest.status:type_name -> loads.AssetStatus
+	8,   // 110: loads.SetAssetStatusResponse.status:type_name -> loads.AssetStatus
+	7,   // 111: loads.GetAssetTripMilesRequest.asset_type:type_name -> loads.MaintenanceAssetType
+	130, // 112: loads.GetAssetTripMilesRequest.since:type_name -> google.protobuf.Timestamp
+	130, // 113: loads.GetTruckSamsaraMilesRequest.from:type_name -> google.protobuf.Timestamp
+	130, // 114: loads.GetTruckSamsaraMilesRequest.to:type_name -> google.protobuf.Timestamp
+	9,   // 115: loads.GetTruckSamsaraMilesResponse.reason:type_name -> loads.SamsaraMilesReason
+	130, // 116: loads.GetTruckSamsaraMilesResponse.start_read_at:type_name -> google.protobuf.Timestamp
+	130, // 117: loads.GetTruckSamsaraMilesResponse.end_read_at:type_name -> google.protobuf.Timestamp
+	7,   // 118: loads.GetAssetComplianceFactsRequest.asset_type:type_name -> loads.MaintenanceAssetType
+	8,   // 119: loads.AssetComplianceFacts.status:type_name -> loads.AssetStatus
+	129, // 120: loads.GetAssetComplianceFactsResponse.facts_by_id:type_name -> loads.GetAssetComplianceFactsResponse.FactsByIdEntry
+	91,  // 121: loads.GetTruckOwnersByTruckIDsResponse.OwnersByTruckIdEntry.value:type_name -> loads.TruckOwner
+	86,  // 122: loads.GetTruckIDsByOwnerIDsResponse.TruckIdsByOwnerIdEntry.value:type_name -> loads.TruckIDList
+	120, // 123: loads.GetAssetComplianceFactsResponse.FactsByIdEntry.value:type_name -> loads.AssetComplianceFacts
+	20,  // 124: loads.LoadsService.GetDriverTripDetails:input_type -> loads.GetDriverTripDetailsRequest
+	10,  // 125: loads.LoadsService.DriverHasActiveTrip:input_type -> loads.DriverHasActiveTripRequest
+	12,  // 126: loads.LoadsService.GetTripsOverlappingWindow:input_type -> loads.GetTripsOverlappingWindowRequest
+	15,  // 127: loads.LoadsService.ResolveDriverTripsForDay:input_type -> loads.ResolveDriverTripsForDayRequest
+	23,  // 128: loads.LoadsService.GetRecentBrokerIDs:input_type -> loads.GetRecentBrokerIDsRequest
+	26,  // 129: loads.LoadsService.GetBrokerCopyCancelState:input_type -> loads.GetBrokerCopyCancelStateRequest
+	25,  // 130: loads.LoadsService.GetShipment:input_type -> loads.GetShipmentRequest
+	29,  // 131: loads.LoadsService.ListShipments:input_type -> loads.ListShipmentsRequest
+	31,  // 132: loads.LoadsService.GetTrip:input_type -> loads.GetTripRequest
+	33,  // 133: loads.LoadsService.ListTrips:input_type -> loads.ListTripsRequest
+	35,  // 134: loads.LoadsService.GetVehicleAssignments:input_type -> loads.GetVehicleAssignmentsRequest
+	37,  // 135: loads.LoadsService.UpdateVehicleLocation:input_type -> loads.UpdateVehicleLocationRequest
+	38,  // 136: loads.LoadsService.StreamVehicleLocations:input_type -> loads.StreamVehicleLocationsRequest
+	18,  // 137: loads.LoadsService.ResolveShipmentIDs:input_type -> loads.ShipmentFilterRequest
+	19,  // 138: loads.LoadsService.ResolveTripIDs:input_type -> loads.TripFilterRequest
+	45,  // 139: loads.LoadsService.GetShipmentChatMembers:input_type -> loads.GetShipmentChatMembersRequest
+	48,  // 140: loads.LoadsService.GetDriverActiveLoads:input_type -> loads.GetDriverActiveLoadsRequest
+	50,  // 141: loads.LoadsService.GetDriverUnsettledLoads:input_type -> loads.GetDriverUnsettledLoadsRequest
+	52,  // 142: loads.LoadsService.GetDriverDocIssueLoads:input_type -> loads.GetDriverDocIssueLoadsRequest
+	54,  // 143: loads.LoadsService.GetTripChatInfo:input_type -> loads.GetTripChatInfoRequest
+	56,  // 144: loads.LoadsService.GetTripsForPayBatch:input_type -> loads.GetTripsForPayBatchRequest
+	58,  // 145: loads.LoadsService.GetTripsByIDs:input_type -> loads.GetTripsByIDsRequest
+	60,  // 146: loads.LoadsService.GetUnbilledDriverTrips:input_type -> loads.GetUnbilledDriverTripsRequest
+	62,  // 147: loads.LoadsService.GetShipmentsReadyForBilling:input_type -> loads.GetShipmentsReadyForBillingRequest
+	64,  // 148: loads.LoadsService.GetShipmentsByIDs:input_type -> loads.GetShipmentsByIDsRequest
+	71,  // 149: loads.LoadsService.GetShipmentFiles:input_type -> loads.GetShipmentFilesRequest
+	74,  // 150: loads.LoadsService.AttachShipmentFile:input_type -> loads.AttachShipmentFileRequest
+	76,  // 151: loads.LoadsService.GetTripIDsByShipment:input_type -> loads.GetTripIDsByShipmentRequest
+	68,  // 152: loads.LoadsService.GetCustomerLoadStats:input_type -> loads.GetCustomerLoadStatsRequest
+	77,  // 153: loads.LoadsService.ResolveTruckIDs:input_type -> loads.ResolveTruckIDsRequest
+	78,  // 154: loads.LoadsService.GetTruckOwnersByTruckIDs:input_type -> loads.GetTruckOwnersByTruckIDsRequest
+	80,  // 155: loads.LoadsService.GetVehicleNumbersByIDs:input_type -> loads.GetVehicleNumbersByIDsRequest
+	82,  // 156: loads.LoadsService.GetTrailerOwnershipByIDs:input_type -> loads.GetTrailerOwnershipByIDsRequest
+	84,  // 157: loads.LoadsService.GetTruckIDsByOwnerIDs:input_type -> loads.GetTruckIDsByOwnerIDsRequest
+	87,  // 158: loads.LoadsService.ListActiveTruckIDs:input_type -> loads.ListActiveTruckIDsRequest
+	89,  // 159: loads.LoadsService.ListFleetAssetIDs:input_type -> loads.ListFleetAssetIDsRequest
+	94,  // 160: loads.LoadsService.MatchTollRows:input_type -> loads.MatchTollRowsRequest
+	103, // 161: loads.LoadsService.ApplyTollDeviceHistory:input_type -> loads.ApplyTollDeviceHistoryRequest
+	100, // 162: loads.LoadsService.MatchTrucksByVinOrPlate:input_type -> loads.MatchTrucksByVinOrPlateRequest
+	106, // 163: loads.LoadsService.GetLotChargebacksByDispatchers:input_type -> loads.GetLotChargebacksByDispatchersRequest
+	109, // 164: loads.LoadsService.GetAssetOdometer:input_type -> loads.GetAssetOdometerRequest
+	111, // 165: loads.LoadsService.RecordAssetOdometer:input_type -> loads.RecordAssetOdometerRequest
+	113, // 166: loads.LoadsService.SetAssetStatus:input_type -> loads.SetAssetStatusRequest
+	115, // 167: loads.LoadsService.GetAssetTripMiles:input_type -> loads.GetAssetTripMilesRequest
+	117, // 168: loads.LoadsService.GetTruckSamsaraMiles:input_type -> loads.GetTruckSamsaraMilesRequest
+	119, // 169: loads.LoadsService.GetAssetComplianceFacts:input_type -> loads.GetAssetComplianceFactsRequest
+	122, // 170: loads.LoadsService.ApplyDriverAnswer:input_type -> loads.ApplyDriverAnswerRequest
+	21,  // 171: loads.LoadsService.GetDriverTripDetails:output_type -> loads.GetDriverTripDetailsResponse
+	11,  // 172: loads.LoadsService.DriverHasActiveTrip:output_type -> loads.DriverHasActiveTripResponse
+	14,  // 173: loads.LoadsService.GetTripsOverlappingWindow:output_type -> loads.GetTripsOverlappingWindowResponse
+	17,  // 174: loads.LoadsService.ResolveDriverTripsForDay:output_type -> loads.ResolveDriverTripsForDayResponse
+	24,  // 175: loads.LoadsService.GetRecentBrokerIDs:output_type -> loads.GetRecentBrokerIDsResponse
+	27,  // 176: loads.LoadsService.GetBrokerCopyCancelState:output_type -> loads.GetBrokerCopyCancelStateResponse
+	28,  // 177: loads.LoadsService.GetShipment:output_type -> loads.ShipmentResponse
+	30,  // 178: loads.LoadsService.ListShipments:output_type -> loads.ListShipmentsResponse
+	32,  // 179: loads.LoadsService.GetTrip:output_type -> loads.TripResponse
+	34,  // 180: loads.LoadsService.ListTrips:output_type -> loads.ListTripsResponse
+	36,  // 181: loads.LoadsService.GetVehicleAssignments:output_type -> loads.GetVehicleAssignmentsResponse
+	135, // 182: loads.LoadsService.UpdateVehicleLocation:output_type -> google.protobuf.Empty
+	44,  // 183: loads.LoadsService.StreamVehicleLocations:output_type -> loads.VehicleLocation
+	136, // 184: loads.LoadsService.ResolveShipmentIDs:output_type -> filters.IDsResponse
+	136, // 185: loads.LoadsService.ResolveTripIDs:output_type -> filters.IDsResponse
+	46,  // 186: loads.LoadsService.GetShipmentChatMembers:output_type -> loads.GetShipmentChatMembersResponse
+	49,  // 187: loads.LoadsService.GetDriverActiveLoads:output_type -> loads.GetDriverActiveLoadsResponse
+	51,  // 188: loads.LoadsService.GetDriverUnsettledLoads:output_type -> loads.GetDriverUnsettledLoadsResponse
+	53,  // 189: loads.LoadsService.GetDriverDocIssueLoads:output_type -> loads.GetDriverDocIssueLoadsResponse
+	55,  // 190: loads.LoadsService.GetTripChatInfo:output_type -> loads.GetTripChatInfoResponse
+	57,  // 191: loads.LoadsService.GetTripsForPayBatch:output_type -> loads.GetTripsForPayBatchResponse
+	59,  // 192: loads.LoadsService.GetTripsByIDs:output_type -> loads.GetTripsByIDsResponse
+	61,  // 193: loads.LoadsService.GetUnbilledDriverTrips:output_type -> loads.GetUnbilledDriverTripsResponse
+	63,  // 194: loads.LoadsService.GetShipmentsReadyForBilling:output_type -> loads.GetShipmentsReadyForBillingResponse
+	65,  // 195: loads.LoadsService.GetShipmentsByIDs:output_type -> loads.GetShipmentsByIDsResponse
+	73,  // 196: loads.LoadsService.GetShipmentFiles:output_type -> loads.GetShipmentFilesResponse
+	75,  // 197: loads.LoadsService.AttachShipmentFile:output_type -> loads.AttachShipmentFileResponse
+	136, // 198: loads.LoadsService.GetTripIDsByShipment:output_type -> filters.IDsResponse
+	69,  // 199: loads.LoadsService.GetCustomerLoadStats:output_type -> loads.GetCustomerLoadStatsResponse
+	136, // 200: loads.LoadsService.ResolveTruckIDs:output_type -> filters.IDsResponse
+	79,  // 201: loads.LoadsService.GetTruckOwnersByTruckIDs:output_type -> loads.GetTruckOwnersByTruckIDsResponse
+	81,  // 202: loads.LoadsService.GetVehicleNumbersByIDs:output_type -> loads.GetVehicleNumbersByIDsResponse
+	83,  // 203: loads.LoadsService.GetTrailerOwnershipByIDs:output_type -> loads.GetTrailerOwnershipByIDsResponse
+	85,  // 204: loads.LoadsService.GetTruckIDsByOwnerIDs:output_type -> loads.GetTruckIDsByOwnerIDsResponse
+	88,  // 205: loads.LoadsService.ListActiveTruckIDs:output_type -> loads.ListActiveTruckIDsResponse
+	90,  // 206: loads.LoadsService.ListFleetAssetIDs:output_type -> loads.ListFleetAssetIDsResponse
+	96,  // 207: loads.LoadsService.MatchTollRows:output_type -> loads.MatchTollRowsResponse
+	105, // 208: loads.LoadsService.ApplyTollDeviceHistory:output_type -> loads.ApplyTollDeviceHistoryResponse
+	102, // 209: loads.LoadsService.MatchTrucksByVinOrPlate:output_type -> loads.MatchTrucksByVinOrPlateResponse
+	108, // 210: loads.LoadsService.GetLotChargebacksByDispatchers:output_type -> loads.GetLotChargebacksByDispatchersResponse
+	110, // 211: loads.LoadsService.GetAssetOdometer:output_type -> loads.GetAssetOdometerResponse
+	112, // 212: loads.LoadsService.RecordAssetOdometer:output_type -> loads.RecordAssetOdometerResponse
+	114, // 213: loads.LoadsService.SetAssetStatus:output_type -> loads.SetAssetStatusResponse
+	116, // 214: loads.LoadsService.GetAssetTripMiles:output_type -> loads.GetAssetTripMilesResponse
+	118, // 215: loads.LoadsService.GetTruckSamsaraMiles:output_type -> loads.GetTruckSamsaraMilesResponse
+	121, // 216: loads.LoadsService.GetAssetComplianceFacts:output_type -> loads.GetAssetComplianceFactsResponse
+	123, // 217: loads.LoadsService.ApplyDriverAnswer:output_type -> loads.ApplyDriverAnswerResponse
+	171, // [171:218] is the sub-list for method output_type
+	124, // [124:171] is the sub-list for method input_type
+	124, // [124:124] is the sub-list for extension type_name
+	124, // [124:124] is the sub-list for extension extendee
+	0,   // [0:124] is the sub-list for field type_name
 }
 
 func init() { file_loads_loads_proto_init() }
@@ -9859,24 +10177,24 @@ func file_loads_loads_proto_init() {
 	if File_loads_loads_proto != nil {
 		return
 	}
-	file_loads_loads_proto_msgTypes[5].OneofWrappers = []any{}
-	file_loads_loads_proto_msgTypes[6].OneofWrappers = []any{}
-	file_loads_loads_proto_msgTypes[28].OneofWrappers = []any{}
-	file_loads_loads_proto_msgTypes[42].OneofWrappers = []any{}
-	file_loads_loads_proto_msgTypes[49].OneofWrappers = []any{}
-	file_loads_loads_proto_msgTypes[53].OneofWrappers = []any{}
-	file_loads_loads_proto_msgTypes[55].OneofWrappers = []any{}
-	file_loads_loads_proto_msgTypes[61].OneofWrappers = []any{}
-	file_loads_loads_proto_msgTypes[78].OneofWrappers = []any{}
-	file_loads_loads_proto_msgTypes[79].OneofWrappers = []any{}
-	file_loads_loads_proto_msgTypes[80].OneofWrappers = []any{}
+	file_loads_loads_proto_msgTypes[8].OneofWrappers = []any{}
+	file_loads_loads_proto_msgTypes[9].OneofWrappers = []any{}
+	file_loads_loads_proto_msgTypes[31].OneofWrappers = []any{}
+	file_loads_loads_proto_msgTypes[45].OneofWrappers = []any{}
+	file_loads_loads_proto_msgTypes[52].OneofWrappers = []any{}
+	file_loads_loads_proto_msgTypes[56].OneofWrappers = []any{}
+	file_loads_loads_proto_msgTypes[58].OneofWrappers = []any{}
+	file_loads_loads_proto_msgTypes[64].OneofWrappers = []any{}
+	file_loads_loads_proto_msgTypes[81].OneofWrappers = []any{}
+	file_loads_loads_proto_msgTypes[82].OneofWrappers = []any{}
+	file_loads_loads_proto_msgTypes[83].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_loads_loads_proto_rawDesc), len(file_loads_loads_proto_rawDesc)),
 			NumEnums:      10,
-			NumMessages:   117,
+			NumMessages:   120,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

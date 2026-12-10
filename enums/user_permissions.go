@@ -176,6 +176,14 @@ const (
 	// case, not just a work item.
 	PermTaskIncidentsResolve UserPermissionEnum = "tasks.incidents.resolve"
 
+	// DEV-5344 claims: reading and changing the claim side of an incident —
+	// the accident, other party / police and inspection details, and the
+	// claim record (DEV-5342). tasks.incidents.resolve passes the same gates.
+	// Dotted under the tasks module, so a role holding the whole `tasks`
+	// module holds them too (same as tasks.incidents.resolve).
+	PermTaskClaimsView   UserPermissionEnum = "tasks.claims.view"
+	PermTaskClaimsManage UserPermissionEnum = "tasks.claims.manage"
+
 	// Projects/Task-Management module (backend-tasks). The work-item leaves live
 	// under a `tasks.tasks` ENTITY, not straight on the module (DEV-1335).
 	//
@@ -836,6 +844,8 @@ var PermissionCatalog = []PermissionCatalogEntry{
 	// tasks.tasks — a company can hand incident closure to its case handlers
 	// without handing them every task transition.
 	{Code: "tasks.incidents", ParentCode: "tasks", Label: "Incidents", Actions: []string{"resolve"}},
+	// DEV-5344: the claim side of an incident (details and the claim record).
+	{Code: "tasks.claims", ParentCode: "tasks", Label: "Claims", Actions: []string{"view", "manage"}},
 	// DEV-2385: routines ("standing duties") are templates that open one task per
 	// period. Managing them is a dotted entity under the `tasks` module, so every
 	// tenant's admin/manager already holds it through the module baseline and no

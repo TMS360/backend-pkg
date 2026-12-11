@@ -75,6 +75,12 @@ service TeamsService {
   // from / to are the hold's days clipped to the window.
   rpc GetDriverCrewHistory(GetDriverCrewHistoryRequest) returns (GetCrewAssignmentsHistoryResponse);
 
+  // DEV-5347: every raw crew hold on MANY trucks or trailers between from and to,
+  // in one call (the utilization report asks for a whole fleet at once). Rows are
+  // raw holds like GetDriverCrewHistory, not day-collapsed; asset_id says which
+  // asset each row is about. company_id is required, as on the per-asset read.
+  rpc GetCrewAssignmentsHistoryBulk(GetCrewAssignmentsHistoryBulkRequest) returns (GetCrewAssignmentsHistoryResponse);
+
   // DEV-2524: the saved preferences of the given drivers (what each driver wants
   // to avoid). One entry per requested driver, in request order; a driver with
   // nothing saved comes back as an empty set, never an error. Preferences are
@@ -392,6 +398,19 @@ message CrewAssignmentHistoryRow {
   // trip when the crew changes truck. Empty when the crew held no truck, and
   // always empty on GetCrewAssignmentsHistory (the asset is in the request).
   string truck_id = 8;
+  // asset_id is the truck or trailer the row is about. Filled by
+  // GetCrewAssignmentsHistoryBulk only (DEV-5347); empty on the other reads.
+  string asset_id = 9;
+}
+
+// GetCrewAssignmentsHistoryBulkRequest asks GetCrewAssignmentsHistoryBulk for
+// many assets of one type at once (DEV-5347). from / to are UTC days.
+message GetCrewAssignmentsHistoryBulkRequest {
+  string company_id = 1;
+  CrewAssetType asset_type = 2;
+  repeated string asset_ids = 3;
+  string from = 4; // YYYY-MM-DD, inclusive
+  string to = 5;   // YYYY-MM-DD, inclusive
 }
 
 message GetCrewAssignmentsHistoryResponse {

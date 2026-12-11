@@ -118,6 +118,13 @@ type VehicleInfo struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
 	Vin  string `json:"vin"`
+	// DEV-5425: names from Samsara's public API docs, not yet seen on a live
+	// answer. A field Samsara leaves out stays empty.
+	LicensePlate string    `json:"licensePlate"`
+	Make         string    `json:"make"`
+	Model        string    `json:"model"`
+	Year         LooseYear `json:"year"`
+	Serial       string    `json:"serial"`
 }
 
 type VehicleListResponse struct {

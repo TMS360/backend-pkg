@@ -79,7 +79,12 @@ func (c *Consumer) Start(ctx context.Context) {
 		if err := json.Unmarshal(m.Value, &payload); err != nil {
 			log.Printf("Skipping malformed event: %v", err)
 			observability.CaptureWithCtx(ctx, err)
-			_ = c.reader.CommitMessages(ctx, m)
+			commitCtx, cancel := commitContext(ctx)
+			_ = c.reader.CommitMessages(commitCtx, m)
+			cancel()
+			if ctx.Err() != nil {
+				return
+			}
 			continue
 		}
 
@@ -91,12 +96,31 @@ func (c *Consumer) Start(ctx context.Context) {
 			// Usually safe to commit if it's just a rule failure.
 		}
 
-		// 3. Commit Offset
-		if err := c.reader.CommitMessages(ctx, m); err != nil {
+		// 3. Commit Offset. The message has already been processed, so commit it
+		// even if shutdown cancelled ctx meanwhile — otherwise the commit fails
+		// with context.Canceled and the message is redelivered on restart.
+		commitCtx, cancel := commitContext(ctx)
+		if err := c.reader.CommitMessages(commitCtx, m); err != nil {
 			log.Printf("Failed to commit offset: %v", err)
 			observability.CaptureWithCtx(ctx, err)
 		}
+		cancel()
+
+		// Stop after the in-flight message is committed if shutdown began.
+		if ctx.Err() != nil {
+			return
+		}
 	}
+}
+
+// commitTimeout bounds how long an offset commit may block, notably during
+// shutdown when the parent context is already cancelled.
+const commitTimeout = 5 * time.Second
+
+// commitContext returns a context for committing offsets that keeps ctx's
+// values but is not cancelled when ctx is, bounded by commitTimeout.
+func commitContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), commitTimeout)
 }
 
 func (c *Consumer) dispatch(ctx context.Context, event events.EventPayload) error {

@@ -87,7 +87,7 @@ func TestDefaultRolePermissions_TripFinancialsMatrix(t *testing.T) {
 	// admin + accounting: modules + edit. Accounting's `fleet` is narrowed to
 	// everything but maintenance (DEV-2502).
 	assert.Subset(t, defaults[enums.UserRoleAdmin], modules, "admin keeps module defaults")
-	assert.Subset(t, defaults[enums.UserRoleAccounting], baselineWithoutFleetMaintenance(), "accounting keeps module defaults")
+	assert.Subset(t, defaults[enums.UserRoleAccounting], accountingBaseline(), "accounting keeps module defaults")
 	for _, role := range []enums.UserRoleEnum{enums.UserRoleAdmin, enums.UserRoleAccounting} {
 		assert.Containsf(t, defaults[role], edit, "%s must hold trip_financials_edit", role)
 	}
@@ -265,6 +265,18 @@ func baselineWithoutFleetMaintenance() []string {
 	// DEV-2510: `teams` is narrowed to every teams entity but person charges.
 	out = append(out, enums.TeamsEntitiesWithoutPersonCharges()...)
 	return append(out, enums.FleetEntitiesWithoutMaintenance()...)
+}
+
+// accountingBaseline is the module baseline with `drivers` swapped for every
+// drivers entity but employment (DEV-5488).
+func accountingBaseline() []string {
+	var out []string
+	for _, m := range baselineWithoutFleetMaintenance() {
+		if m != enums.DriversModuleCode {
+			out = append(out, m)
+		}
+	}
+	return append(out, enums.DriversEntitiesWithoutEmployment()...)
 }
 
 // dispatcherBaseline is baselineWithoutFleetMaintenance with `settings` swapped

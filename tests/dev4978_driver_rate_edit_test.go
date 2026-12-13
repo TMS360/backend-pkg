@@ -41,7 +41,6 @@ func TestDEV4978_OfficeRolesSeeButDoNotEditTheRate(t *testing.T) {
 func TestDEV4978_AdminAndAccountingEditTheRate(t *testing.T) {
 	defaults := enums.DefaultRolePermissions()
 	for _, role := range []enums.UserRoleEnum{enums.UserRoleAdmin, enums.UserRoleAccounting} {
-		assert.Contains(t, defaults[role], enums.DriversModuleCode, "role %s lost the drivers module", role)
 		assert.True(t, middleware.HasPermission(defaults[role], dev4978RateEdit), "role %s cannot edit the rate", role)
 	}
 }

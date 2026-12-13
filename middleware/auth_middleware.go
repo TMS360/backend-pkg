@@ -208,6 +208,14 @@ func WithSystemActor(ctx context.Context) context.Context {
 	return context.WithValue(ctx, consts.ActorCtx, &consts.Actor{ID: uuid.Nil, IsSystem: true})
 }
 
+// WithCompanySystemActor is the middleware-side wrapper of
+// consts.WithCompanySystemActor: a system actor that carries the company it
+// acts for, so the history event a scheduler or a Kafka handler writes lands on
+// that company's Activity page instead of being lost (DEV-5501).
+func WithCompanySystemActor(ctx context.Context, companyID uuid.UUID) context.Context {
+	return consts.WithCompanySystemActor(ctx, companyID)
+}
+
 // GetActor safely extracts the actor.
 func GetActor(ctx context.Context) (*consts.Actor, error) {
 	actor, ok := ctx.Value(consts.ActorCtx).(*consts.Actor)

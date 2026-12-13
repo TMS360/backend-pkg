@@ -68,6 +68,24 @@ func WithSystemActor(ctx context.Context) context.Context {
 	return context.WithValue(ctx, ActorCtx, &Actor{ID: uuid.Nil, IsSystem: true})
 }
 
+// WithCompanySystemActor is WithSystemActor for a run that knows which company
+// it acts for: a scheduler tick, a Kafka message, a sweep over one company's
+// rows. The actor stays a system actor — it keeps the system actor's tenant
+// reach and stamps no actor id — but it now answers GetCompanyID, so the
+// history (activity) event it writes carries that company and shows on that
+// company's Activity page as "System". Without it such a run wrote a row with
+// no company, which no tenant read ever returns (DEV-5501).
+//
+// Roles and permissions stay empty: this is not a user and must not pass a
+// permission check.
+func WithCompanySystemActor(ctx context.Context, companyID uuid.UUID) context.Context {
+	return context.WithValue(ctx, ActorCtx, &Actor{
+		ID:       uuid.Nil,
+		IsSystem: true,
+		Claims:   &UserClaims{CompanyID: &companyID},
+	})
+}
+
 func GetActor(ctx context.Context) (*Actor, error) {
 	actor, ok := ctx.Value(ActorCtx).(*Actor)
 	if !ok {

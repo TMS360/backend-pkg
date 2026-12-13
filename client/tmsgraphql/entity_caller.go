@@ -23,14 +23,22 @@ const EnvEntityCallerCheck = "ENTITY_CALLER_CHECK"
 type Option func(*handlerOptions)
 
 type handlerOptions struct {
-	guestEntities bool
+	guestTypes map[string]bool
 }
 
 // WithGuestEntityLookups lets a share-link guest through the entity caller
-// check. Use it only in a service whose entity resolvers check the guest's
-// shared record themselves.
-func WithGuestEntityLookups() Option {
-	return func(o *handlerOptions) { o.guestEntities = true }
+// check for the named entity types only, and only when every representation
+// in the lookup is one of them. Name only types whose entity resolver checks
+// the guest's shared record itself.
+func WithGuestEntityLookups(typenames ...string) Option {
+	return func(o *handlerOptions) {
+		if o.guestTypes == nil {
+			o.guestTypes = map[string]bool{}
+		}
+		for _, t := range typenames {
+			o.guestTypes[t] = true
+		}
+	}
 }
 
 // entityCallerCheck refuses an entity lookup that has no signed-in caller,
@@ -45,7 +53,7 @@ func entityCallerCheck(o handlerOptions) graphql.RootFieldMiddleware {
 		if rf == nil || rf.Field.Name != "_entities" {
 			return next(ctx)
 		}
-		reason := entityCallerRefusal(ctx, o)
+		reason := entityCallerRefusal(ctx, o, rf.Field)
 		if reason == "" {
 			return next(ctx)
 		}
@@ -58,15 +66,39 @@ func entityCallerCheck(o handlerOptions) graphql.RootFieldMiddleware {
 	}
 }
 
-func entityCallerRefusal(ctx context.Context, o handlerOptions) string {
+func entityCallerRefusal(ctx context.Context, o handlerOptions, field graphql.CollectedField) string {
 	actor, err := middleware.GetActor(ctx)
 	switch {
 	case err != nil || actor == nil:
 		return "no caller"
-	case actor.IsGuest && !o.guestEntities:
+	case actor.IsGuest && !guestTypesAllowed(ctx, o, field):
 		return "guest caller"
 	}
 	return ""
+}
+
+// guestTypesAllowed reports whether every representation of the lookup names
+// a type the service allows guests to look up.
+func guestTypesAllowed(ctx context.Context, o handlerOptions, field graphql.CollectedField) bool {
+	if len(o.guestTypes) == 0 {
+		return false
+	}
+	var vars map[string]any
+	if graphql.HasOperationContext(ctx) {
+		vars = graphql.GetOperationContext(ctx).Variables
+	}
+	reps, _ := field.ArgumentMap(vars)["representations"].([]any)
+	if len(reps) == 0 {
+		return false
+	}
+	for _, r := range reps {
+		m, _ := r.(map[string]any)
+		name, _ := m["__typename"].(string)
+		if !o.guestTypes[name] {
+			return false
+		}
+	}
+	return true
 }
 
 func logEntityCaller(last *atomic.Int64, enforce bool, reason string) {

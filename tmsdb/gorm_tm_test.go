@@ -27,8 +27,11 @@ func TestActorIdentity_SystemActorHasNoCompanyAndDoesNotPanic(t *testing.T) {
 	if companyID != nil {
 		t.Fatalf("system actor must stamp no company, got %v", *companyID)
 	}
-	if actorID == nil || *actorID != uuid.Nil {
-		t.Fatalf("system actor id must still be stamped, got %v", actorID)
+	// DEV-5501 changed the other half: a system actor stamps NO actor id. The
+	// Activity page reads a row as "System" only when the actor id is empty, so
+	// the zero uuid this used to store read there as a person nobody can name.
+	if actorID != nil {
+		t.Fatalf("system actor must stamp no actor id, got %v", *actorID)
 	}
 }
 

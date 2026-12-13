@@ -11,11 +11,16 @@ import (
 )
 
 // NewHandler DefaultServer creates a handler with your organization's standard configuration
-func NewHandler(es graphql.ExecutableSchema, isDebug bool) *handler.Server {
+func NewHandler(es graphql.ExecutableSchema, isDebug bool, opts ...Option) *handler.Server {
+	var o handlerOptions
+	for _, opt := range opts {
+		opt(&o)
+	}
 	srv := handler.New(es)
 
 	// Apply the shared Error Presenter
 	srv.SetErrorPresenter(NewErrorPresenter(isDebug))
+	srv.AroundRootFields(entityCallerCheck(o))
 	srv.AroundOperations(validate.OperationMiddleware())
 	srv.AroundFields(validate.Middleware())
 	// Rule warnings of the whole operation ride in extensions.ruleWarnings.

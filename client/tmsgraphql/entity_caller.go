@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"os"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -57,7 +58,7 @@ func entityCallerCheck(o handlerOptions) graphql.RootFieldMiddleware {
 		if reason == "" {
 			return next(ctx)
 		}
-		logEntityCaller(&lastLog, enforce, reason)
+		logEntityCaller(&lastLog, enforce, reason, entityTypes(ctx, rf.Field))
 		if !enforce {
 			return next(ctx)
 		}
@@ -83,17 +84,11 @@ func guestTypesAllowed(ctx context.Context, o handlerOptions, field graphql.Coll
 	if len(o.guestTypes) == 0 {
 		return false
 	}
-	var vars map[string]any
-	if graphql.HasOperationContext(ctx) {
-		vars = graphql.GetOperationContext(ctx).Variables
-	}
-	reps, _ := field.ArgumentMap(vars)["representations"].([]any)
-	if len(reps) == 0 {
+	types := entityTypes(ctx, field)
+	if len(types) == 0 {
 		return false
 	}
-	for _, r := range reps {
-		m, _ := r.(map[string]any)
-		name, _ := m["__typename"].(string)
+	for _, name := range types {
 		if !o.guestTypes[name] {
 			return false
 		}
@@ -101,7 +96,24 @@ func guestTypesAllowed(ctx context.Context, o handlerOptions, field graphql.Coll
 	return true
 }
 
-func logEntityCaller(last *atomic.Int64, enforce bool, reason string) {
+// entityTypes returns the __typename of each representation of the lookup
+// (type names only, never the keys).
+func entityTypes(ctx context.Context, field graphql.CollectedField) []string {
+	var vars map[string]any
+	if graphql.HasOperationContext(ctx) {
+		vars = graphql.GetOperationContext(ctx).Variables
+	}
+	reps, _ := field.ArgumentMap(vars)["representations"].([]any)
+	types := make([]string, 0, len(reps))
+	for _, r := range reps {
+		m, _ := r.(map[string]any)
+		name, _ := m["__typename"].(string)
+		types = append(types, name)
+	}
+	return types
+}
+
+func logEntityCaller(last *atomic.Int64, enforce bool, reason string, types []string) {
 	now := time.Now().Unix()
 	prev := last.Load()
 	if now-prev < 60 || !last.CompareAndSwap(prev, now) {
@@ -111,5 +123,5 @@ func logEntityCaller(last *atomic.Int64, enforce bool, reason string) {
 	if enforce {
 		mode = "refused"
 	}
-	slog.Warn("entity lookup caller check: "+reason+" ("+mode+")", "env", EnvEntityCallerCheck)
+	slog.Warn("entity lookup caller check: "+reason+" ("+mode+")", "env", EnvEntityCallerCheck, "types", strings.Join(slices.Compact(slices.Sorted(slices.Values(types))), ","))
 }

@@ -41,7 +41,8 @@ var (
 // gateway header, marks Go module frames as non-in-app, and computes a
 // normalized fingerprint whenever Bugsink's default grouper would split on a
 // dynamic ID or Go duration.
-func beforeSend(event *sentry.Event, _ *sentry.EventHint) *sentry.Event {
+func beforeSend(event *sentry.Event, hint *sentry.EventHint) *sentry.Event {
+	event = dropGatewayHeader(event, hint)
 	if event == nil {
 		return nil
 	}

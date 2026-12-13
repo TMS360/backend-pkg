@@ -88,6 +88,20 @@ func Init(cfg Config) bool {
 	return true
 }
 
+// dropGatewayHeader removes the gateway header (middleware.HeaderRouterSecret)
+// from an event's request, so its value never reaches Sentry, also in a
+// service that receives the header but does not mount RequireRouterSecret.
+func dropGatewayHeader(event *sentry.Event, _ *sentry.EventHint) *sentry.Event {
+	if event != nil && event.Request != nil {
+		for k := range event.Request.Headers {
+			if strings.EqualFold(k, middleware.HeaderRouterSecret) {
+				delete(event.Request.Headers, k)
+			}
+		}
+	}
+	return event
+}
+
 // Flush waits up to timeout for buffered events to be sent. Call from main on
 // shutdown so in-flight events aren't dropped.
 func Flush(timeout time.Duration) {

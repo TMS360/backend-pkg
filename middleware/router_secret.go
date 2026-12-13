@@ -5,7 +5,6 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
-	"strings"
 	"sync/atomic"
 	"time"
 
@@ -26,20 +25,25 @@ const (
 // REST routes, uploads, webhooks, sockets, health checks and gRPC keep their
 // own checks and must not need the header.
 //
-// The value is read once, at startup.
+// The value is read once, at startup, and compared exactly (not trimmed), the
+// same way the gateway sends it.
 //   - Unset: observe mode. Every request goes through; a request without the
 //     header is logged (at most once a minute), so the callers that would be
 //     refused can be found before the value is set.
 //   - Set: a request whose header does not match gets 403 with one fixed body.
 //
-// The value itself is never logged.
+// On every path the header is removed from the request after it is read, so
+// no later handler, log line or error report sees it. The value itself is
+// never logged.
 func RequireRouterSecret() gin.HandlerFunc {
 	var lastLog atomic.Int64
-	secret := strings.TrimSpace(os.Getenv(EnvRouterSecret))
+	secret := os.Getenv(EnvRouterSecret)
 	if secret == "" {
 		slog.Warn(EnvRouterSecret + " is unset: gateway header check in observe mode")
 		return func(c *gin.Context) {
-			if c.GetHeader(HeaderRouterSecret) == "" {
+			missing := c.GetHeader(HeaderRouterSecret) == ""
+			c.Request.Header.Del(HeaderRouterSecret)
+			if missing {
 				logGatewayHeader(c, &lastLog, "request without gateway header (observe mode, let through)")
 			}
 			c.Next()
@@ -48,6 +52,7 @@ func RequireRouterSecret() gin.HandlerFunc {
 	want := []byte(secret)
 	return func(c *gin.Context) {
 		got := []byte(c.GetHeader(HeaderRouterSecret))
+		c.Request.Header.Del(HeaderRouterSecret)
 		if subtle.ConstantTimeCompare(got, want) != 1 {
 			logGatewayHeader(c, &lastLog, "request without a valid gateway header refused")
 			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{

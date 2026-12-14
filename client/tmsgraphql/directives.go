@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/TMS360/backend-pkg/consts"
@@ -137,5 +138,10 @@ func HasPermDirective(ctx context.Context, obj interface{}, next graphql.Resolve
 		}
 	}
 
-	return nil, response.NewForbidden("access denied: missing permission", "access denied: missing permission")
+	// DEV-5462: name the codes the caller is missing. A refusal that only says
+	// "missing permission" tells neither the user nor the frontend which right
+	// to ask the company admin for. The prefix is unchanged, so callers that
+	// match on it keep working.
+	missing := "access denied: missing permission: " + strings.Join(perms, " or ")
+	return nil, response.NewForbidden(missing, missing)
 }

@@ -79,7 +79,8 @@ func TestHasPermDirective_RealMissingStillForbidden(t *testing.T) {
 	if pe.ErrorStatus() != http.StatusForbidden {
 		t.Fatalf("status = %d, want 403", pe.ErrorStatus())
 	}
-	if pe.UserMessage() != "access denied: missing permission" {
+	// DEV-5462: the refusal names the code the caller is missing.
+	if pe.UserMessage() != "access denied: missing permission: accounting.invoices.view" {
 		t.Fatalf("user message = %q", pe.UserMessage())
 	}
 }

@@ -89,7 +89,8 @@ func TestDEV5237_TheServerRefusesADispatcherChangeAndLetsItRead(t *testing.T) {
 			var pe response.PublicError
 			require.Truef(t, errors.As(err, &pe), "%s passes %s", role, code)
 			assert.Equal(t, http.StatusForbidden, pe.ErrorStatus())
-			assert.Equal(t, "access denied: missing permission", pe.UserMessage())
+			// DEV-5462: the refusal names the code the caller is missing.
+			assert.Equal(t, "access denied: missing permission: "+code, pe.UserMessage())
 		}
 	}
 }

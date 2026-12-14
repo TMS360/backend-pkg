@@ -24,6 +24,11 @@ const (
 	PermDriversDriversView      UserPermissionEnum = "drivers.drivers.view"
 	PermDriversDriversEdit      UserPermissionEnum = "drivers.drivers.edit"
 
+	// PermDriversEmploymentTerminate lets the holder terminate and reactivate a
+	// driver (DEV-5488). Its own entity, not under drivers.drivers, so the
+	// Drivers page rights do not include it; the `drivers` module still does.
+	PermDriversEmploymentTerminate UserPermissionEnum = "drivers.employment.terminate"
+
 	// DEV-1466 compliance documents — ONE grantable vocabulary, hierarchical under
 	// the `settings` module so a `settings` grant implies both leaves (exactly like
 	// every other settings.* entity). These constants MUST equal the
@@ -952,6 +957,7 @@ var PermissionCatalog = []PermissionCatalogEntry{
 	{Code: "drivers.scheduled_payments", ParentCode: "drivers", Label: "Scheduled payments", Actions: []string{"view", "create", "edit", "delete"}},
 	{Code: "drivers.weekly_deductions", ParentCode: "drivers", Label: "Weekly deductions", Actions: []string{"view", "create", "edit", "delete"}},
 	{Code: "drivers.driver_absences", ParentCode: "drivers", Label: "Driver absences", Actions: []string{"view", "create", "edit", "delete"}},
+	{Code: "drivers.employment", ParentCode: "drivers", Label: "Terminate driver", Actions: []string{"terminate"}},
 
 	// === teams entities ===
 	{Code: "teams.teams", ParentCode: "teams", Label: "Teams", Actions: []string{"view", "edit"}},
@@ -1669,6 +1675,17 @@ func DefaultRolePermissions() map[UserRoleEnum][]string {
 		out[role] = withoutDriverTariffEdit(out[role])
 	}
 
+	// DEV-5488 / BL-4 §4.11: only admin, manager and hr terminate or reactivate
+	// a driver. The `drivers` module passes drivers.employment.terminate by
+	// prefix, so accounting swaps it for the drivers entities minus
+	// employment, and the DEV-4978 swap above leaves employment out on every
+	// other office role; manager and hr get the leaf back. Runs before the
+	// track_and_trace derivation below, so that role does not inherit it.
+	out[UserRoleAccounting] = withoutDriverEmployment(out[UserRoleAccounting])
+	for _, role := range []UserRoleEnum{UserRoleManager, UserRoleHr} {
+		out[role] = append(out[role], string(PermDriversEmploymentTerminate))
+	}
+
 	// DEV-1824 / BL-4 §4.17: Track & Trace is defined as "whatever dispatcher
 	// gets". Deriving it from the dispatcher entry instead of repeating the
 	// literal means the two sets can never drift — a perm added to dispatcher
@@ -1855,15 +1872,36 @@ const DriversModuleCode = "drivers"
 const driverTariffEntity = "drivers.tariff_assignment"
 
 // DriversEntitiesWithoutTariff lists the drivers module's entities except
-// drivers.tariff_assignment, in catalog order (DEV-4978).
+// drivers.tariff_assignment and drivers.employment, in catalog order
+// (DEV-4978, DEV-5488).
 func DriversEntitiesWithoutTariff() []string {
 	var out []string
-	for _, ent := range permIndex.moduleEntities[DriversModuleCode] {
+	for _, ent := range DriversEntitiesWithoutEmployment() {
 		if ent != driverTariffEntity {
 			out = append(out, ent)
 		}
 	}
 	return out
+}
+
+const driverEmploymentEntity = "drivers.employment"
+
+// DriversEntitiesWithoutEmployment lists the drivers module's entities except
+// drivers.employment, in catalog order (DEV-5488).
+func DriversEntitiesWithoutEmployment() []string {
+	var out []string
+	for _, ent := range permIndex.moduleEntities[DriversModuleCode] {
+		if ent != driverEmploymentEntity {
+			out = append(out, ent)
+		}
+	}
+	return out
+}
+
+// withoutDriverEmployment replaces the `drivers` module in codes with
+// DriversEntitiesWithoutEmployment.
+func withoutDriverEmployment(codes []string) []string {
+	return replaceModule(codes, DriversModuleCode, DriversEntitiesWithoutEmployment(), nil)
 }
 
 // withoutDriverTariffEdit replaces the `drivers` module in codes with

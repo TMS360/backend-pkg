@@ -170,7 +170,11 @@ func CaptureWarningWithCtx(ctx context.Context, err error) {
 // request_id and actor identity, sets the given severity level, and sends it.
 // Keeping both public helpers on one path guarantees warnings and errors carry
 // identical enrichment.
-func captureWithLevel(ctx context.Context, err error, level sentry.Level) {
+//
+// decorate runs last, after the shared enrichment, for a caller that needs its
+// own grouping or tags on top of it (ReportLostHistory). Ordinary captures pass
+// none.
+func captureWithLevel(ctx context.Context, err error, level sentry.Level, decorate ...func(*sentry.Scope)) {
 	if !enabled || err == nil {
 		return
 	}
@@ -193,6 +197,9 @@ func captureWithLevel(ctx context.Context, err error, level sentry.Level) {
 			scope.SetTag("request_id", rid)
 		}
 		setActorOnScope(ctx, scope)
+		for _, d := range decorate {
+			d(scope)
+		}
 		hub.CaptureException(err)
 	})
 }

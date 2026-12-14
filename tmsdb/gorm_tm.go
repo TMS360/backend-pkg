@@ -3,6 +3,7 @@ package tmsdb
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"reflect"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/TMS360/backend-pkg/eventlog/events"
 	"github.com/TMS360/backend-pkg/middleware"
+	"github.com/TMS360/backend-pkg/observability"
 	"github.com/TMS360/backend-pkg/tmsdb/model"
 	"github.com/TMS360/backend-pkg/utils"
 	"github.com/google/uuid"
@@ -79,12 +81,20 @@ func (m *GormTransactionManager) Event(aggType, evtType string, aggID uuid.UUID)
 // process, so the HTTP server never stayed up and Apollo could not introspect the
 // subgraph. Both returns are nil-able on purpose: an event emitted by a system
 // actor legitimately has no company.
+//
+// A system actor stamps NO actor id (DEV-5501). Its id is the zero uuid, and the
+// Activity page reads a row as "System" only when the actor id is empty — a
+// stored zero uuid reads there as a person nobody can name. A company-scoped
+// system actor (middleware.WithCompanySystemActor) therefore writes a row with
+// the company and no actor, which is what a scheduled job or a Kafka message is.
 func actorIdentity(ctx context.Context) (actorID, companyID *uuid.UUID) {
 	actor, _ := middleware.GetActor(ctx)
 	if actor == nil {
 		return nil, nil
 	}
-	actorID = utils.Pointer(actor.ID)
+	if !actor.IsSystem && actor.ID != uuid.Nil {
+		actorID = utils.Pointer(actor.ID)
+	}
 	// GetCompanyID is the nil-safe accessor (same guard notify.go uses); never
 	// reach through Claims here.
 	if cid := actor.GetCompanyID(); cid != nil {
@@ -92,6 +102,11 @@ func actorIdentity(ctx context.Context) (actorID, companyID *uuid.UUID) {
 	}
 	return actorID, companyID
 }
+
+// errNoCompanyOnActor is the reason a history event is reported lost when the
+// run carries no user and no company — a scheduler tick or a Kafka handler that
+// never wrapped its context with middleware.WithCompanySystemActor.
+var errNoCompanyOnActor = errors.New("no company")
 
 func (m *GormTransactionManager) writeEvent(ctx context.Context, b *EventBuilder) error {
 	actorID, companyID := actorIdentity(ctx)
@@ -188,6 +203,16 @@ func (m *GormTransactionManager) writeEvent(ctx context.Context, b *EventBuilder
 		CreatedAt:  time.Now(),
 	}
 
+	// A run with neither a user nor a company writes a row that no tenant read
+	// ever returns: the Activity page of every company skips it, so the history
+	// is lost even though the insert succeeds. It used to happen in silence —
+	// now it is reported like any other lost row, and the caller still saves
+	// (DEV-5501). A real user is never reported here, company or not: their id
+	// is stamped and the row is theirs to find.
+	if actorID == nil && companyID == nil {
+		observability.ReportLostHistory(ctx, b.aggType, b.evtType, b.aggID, errNoCompanyOnActor)
+	}
+
 	db := m.GetDB(ctx)
 
 	// Savepoint возможен только внутри explicit-транзакции. Если publish вызван
@@ -218,9 +243,9 @@ func (m *GormTransactionManager) writeEvent(ctx context.Context, b *EventBuilder
 		_ = db.Exec("RELEASE SAVEPOINT " + sp).Error // чистим, чтобы имя не шэдоуило при след. publish в этой же txn
 
 		// Non-fatal by design: лог + nil, каллер коммитит бизнес-данные.
-		// Trade-off: этот domain-event теряется.
-		log.Printf("outbox publish skipped (non-fatal) entity=%s/%s action=%s: %v",
-			event.EntityType, event.EntityID, event.EventType, createErr)
+		// Trade-off: этот domain-event теряется — и теперь эта потеря видна
+		// в логе И в Sentry, с видом записи, действием и id (DEV-5501).
+		observability.ReportLostHistory(ctx, event.EntityType, event.EventType, event.EntityID, createErr)
 		return nil
 	}
 

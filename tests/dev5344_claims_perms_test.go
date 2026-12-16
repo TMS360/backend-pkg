@@ -8,29 +8,34 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// DEV-5344 — tasks.claims.view / tasks.claims.manage: grantable leaves of the
-// tasks module (the incident details and the claim record use them).
+// DEV-5344 — claims_view / claims_manage: flat rights (PM 2026-12-17), held by
+// admin and manager only. No module or dotted code implies them.
 
-func TestDEV5344_ClaimsPerms_AreCatalogLeaves(t *testing.T) {
-	assert.Equal(t, "tasks.claims.view", string(enums.PermTaskClaimsView))
-	assert.Equal(t, "tasks.claims.manage", string(enums.PermTaskClaimsManage))
-	for _, code := range []string{string(enums.PermTaskClaimsView), string(enums.PermTaskClaimsManage), "tasks.claims"} {
+func TestDEV5344_ClaimsPerms_AreFlatCatalogCodes(t *testing.T) {
+	assert.Equal(t, "claims_view", string(enums.PermClaimsView))
+	assert.Equal(t, "claims_manage", string(enums.PermClaimsManage))
+	for _, code := range []string{"claims_view", "claims_manage"} {
 		assert.Truef(t, enums.IsValidPermissionCode(code), "%s must be a valid code", code)
+		assert.Contains(t, enums.AllUserPermissions(), code)
 	}
-	all := enums.AllUserPermissions()
-	assert.Contains(t, all, string(enums.PermTaskClaimsView))
-	assert.Contains(t, all, string(enums.PermTaskClaimsManage))
+	// The old dotted codes are gone from the catalog.
+	assert.False(t, enums.IsValidPermissionCode("tasks.claims"))
+	assert.NotContains(t, enums.AllUserPermissions(), "tasks.claims.view")
 }
 
-// The admin role keeps every permission: it holds both through the tasks module.
-func TestDEV5344_ClaimsPerms_AdminHoldsThem(t *testing.T) {
-	admin := enums.DefaultRolePermissions()[enums.UserRoleAdmin]
-	assert.True(t, middleware.HasPermission(admin, string(enums.PermTaskClaimsView)))
-	assert.True(t, middleware.HasPermission(admin, string(enums.PermTaskClaimsManage)))
+func TestDEV5344_ClaimsPerms_OnlyAdminAndManagerHoldThem(t *testing.T) {
+	defaults := enums.DefaultRolePermissions()
+	for role, perms := range defaults {
+		want := role == enums.UserRoleAdmin || role == enums.UserRoleManager
+		for _, code := range []enums.UserPermissionEnum{enums.PermClaimsView, enums.PermClaimsManage} {
+			assert.Equalf(t, want, middleware.HasPermission(perms, string(code)), "role %s, %s", role, code)
+		}
+	}
 }
 
-// view does not imply manage; a sibling never grants the other.
-func TestDEV5344_ClaimsPerms_ViewIsNotManage(t *testing.T) {
-	assert.False(t, middleware.HasPermission([]string{string(enums.PermTaskClaimsView)}, string(enums.PermTaskClaimsManage)))
-	assert.True(t, middleware.HasPermission([]string{"tasks.claims"}, string(enums.PermTaskClaimsManage)))
+func TestDEV5344_ClaimsPerms_NoModuleOrSiblingImpliesThem(t *testing.T) {
+	for _, held := range [][]string{{"tasks"}, {"tasks.tasks.view"}, {"drivers.balance.view"}, {"accounting"}, {string(enums.PermClaimsView)}} {
+		assert.Falsef(t, middleware.HasPermission(held, string(enums.PermClaimsManage)), "%v", held)
+	}
+	assert.False(t, middleware.HasPermission([]string{"tasks"}, string(enums.PermClaimsView)))
 }

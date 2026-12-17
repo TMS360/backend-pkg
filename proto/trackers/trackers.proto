@@ -126,6 +126,25 @@ service VehiclePositionService {
   // available = false when the truck has no Samsara link or Samsara failed;
   // the caller then uses the stored reading. Nothing is written (DEV-4313).
   rpc ReadTruckNow(ReadTruckNowRequest) returns (ReadTruckNowResponse);
+
+  // ListEldDriversAndUnits returns the company's driver list and truck list as
+  // the ELD (FiveELD) has them, for the driver match screen in backend-teams
+  // (DEV-5613). Service-to-service only; scoped by company_id.
+  rpc ListEldDriversAndUnits(ListEldDriversAndUnitsRequest) returns (ListEldDriversAndUnitsResponse);
+
+  // SetEldDriverLink stores teams' match "ELD driver X is TMS driver Y"; an
+  // empty tms_driver_id clears it. On a change the last 14 days of that ELD
+  // driver leave the old TMS driver and are read again under the new one.
+  rpc SetEldDriverLink(SetEldDriverLinkRequest) returns (SetEldDriverLinkResponse);
+
+  // PullEldDriverAgain queues a fresh read of one matched ELD driver's last
+  // 14 days.
+  rpc PullEldDriverAgain(PullEldDriverAgainRequest) returns (PullEldDriverAgainResponse);
+
+  // GetDutyLogs returns the duty-log rows of a set of TMS drivers that overlap
+  // [from, to), paged (at most 500 rows a page). Pass next_page_token back
+  // until it is empty. The pull status of each driver comes on the first page.
+  rpc GetDutyLogs(GetDutyLogsRequest) returns (GetDutyLogsResponse);
 }
 
 message ReadTruckNowRequest {
@@ -423,4 +442,82 @@ message DriverDutyStatus {
 
 message GetCurrentDutyStatusResponse {
   repeated DriverDutyStatus statuses = 1;
+}
+
+message ListEldDriversAndUnitsRequest {
+  string company_id = 1;
+}
+
+message EldDriver {
+  string eld_driver_id = 1;
+  string first_name = 2;
+  string last_name = 3;
+  bool active = 4;
+}
+
+message EldUnit {
+  string vin = 1;
+  string truck_number = 2;
+  string driver_eld_id = 3;
+  string driver_name = 4;
+  string codriver_eld_id = 5;
+  string codriver_name = 6;
+}
+
+message ListEldDriversAndUnitsResponse {
+  repeated EldDriver drivers = 1;
+  repeated EldUnit units = 2;
+}
+
+message SetEldDriverLinkRequest {
+  string company_id = 1;
+  string provider = 2;       // "fiveeld"
+  string eld_driver_id = 3;
+  string tms_driver_id = 4;  // empty = clear the match
+}
+
+message SetEldDriverLinkResponse {}
+
+message PullEldDriverAgainRequest {
+  string company_id = 1;
+  string eld_driver_id = 2;
+}
+
+message PullEldDriverAgainResponse {
+  google.protobuf.Timestamp queued_at = 1;
+}
+
+message GetDutyLogsRequest {
+  string company_id = 1;
+  repeated string tms_driver_ids = 2;
+  google.protobuf.Timestamp from = 3;
+  google.protobuf.Timestamp to = 4;
+  string page_token = 5;
+  int32 page_size = 6;       // 0 or above 500 = 500
+}
+
+message DutyLogRow {
+  string tms_driver_id = 1;
+  string eld_driver_id = 2;
+  string provider = 3;       // "samsara" | "fiveeld"
+  string status = 4;         // driving, on_duty, off_duty, sleeper_berth, yard_move, personal_conveyance, unknown
+  string status_raw = 5;     // the ELD's own "event_type/event_code"
+  google.protobuf.Timestamp start = 6;
+  google.protobuf.Timestamp end = 7;  // unset = open (runs on until the next row is read)
+  string location = 8;
+  string note = 9;
+}
+
+message DriverPullStatus {
+  string tms_driver_id = 1;  // empty = the company's own status (key refused, ...)
+  string eld_driver_id = 2;
+  google.protobuf.Timestamp last_ok = 3;
+  string last_error = 4;
+  int32 fails = 5;
+}
+
+message GetDutyLogsResponse {
+  repeated DutyLogRow rows = 1;
+  string next_page_token = 2;
+  repeated DriverPullStatus status = 3;
 }

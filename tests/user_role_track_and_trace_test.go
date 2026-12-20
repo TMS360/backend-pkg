@@ -38,23 +38,24 @@ func TestUserRoleTrackAndTrace_IsValid(t *testing.T) {
 	assert.True(t, enums.UserRoleEnum("track_and_trace").IsValid())
 }
 
-// AC4 support: same band as dispatcher. Hierarchy drives the strictly-below
-// check in createUser and assignPermissionsTo*, so a different band would make
-// the two roles behave differently for the same person.
+// AC4 support: same band as dispatcher (band 4 since DEV-5775). Hierarchy
+// drives the strictly-below check in createUser and assignPermissionsTo*, so a
+// different band would make the two roles behave differently for the same person.
 func TestUserRoleTrackAndTrace_SharesTheDispatcherBand(t *testing.T) {
 	h, ok := enums.UserRoleHierarchy[enums.UserRoleTrackAndTrace]
-	require.True(t, ok, "absent from the hierarchy means the seeder falls back to band 4")
+	require.True(t, ok, "absent from the hierarchy means the seeder falls back to the schema default")
 
-	assert.EqualValues(t, 3, h)
+	assert.EqualValues(t, 4, h)
 	assert.Equal(t, enums.UserRoleHierarchy[enums.UserRoleDispatcher], h, "peer with dispatcher")
+	assert.Greater(t, h, enums.UserRoleHierarchy[enums.UserRoleAccounting], "below accounting")
 	assert.Greater(t, h, enums.UserRoleHierarchy[enums.UserRoleManager], "below manager")
 }
 
 // AC4: a user holding BOTH roles keeps the dispatcher's authority — holding
 // track_and_trace must never weaken anybody.
 func TestUserRoleTrackAndTrace_EffectiveHierarchyResolves(t *testing.T) {
-	assert.EqualValues(t, 3, enums.EffectiveHierarchy([]string{"track_and_trace"}))
-	assert.EqualValues(t, 3, enums.EffectiveHierarchy([]string{"track_and_trace", "dispatcher"}))
+	assert.EqualValues(t, 4, enums.EffectiveHierarchy([]string{"track_and_trace"}))
+	assert.EqualValues(t, 4, enums.EffectiveHierarchy([]string{"track_and_trace", "dispatcher"}))
 	assert.EqualValues(t, 1, enums.EffectiveHierarchy([]string{"track_and_trace", "admin"}))
 }
 
@@ -93,7 +94,7 @@ func TestUserRoleTrackAndTrace_DoesNotDisturbExistingRoles(t *testing.T) {
 	assert.EqualValues(t, 0, enums.UserRoleHierarchy[enums.UserRoleSuperAdmin])
 	assert.EqualValues(t, 1, enums.UserRoleHierarchy[enums.UserRoleAdmin])
 	assert.EqualValues(t, 2, enums.UserRoleHierarchy[enums.UserRoleManager])
-	assert.EqualValues(t, 3, enums.UserRoleHierarchy[enums.UserRoleDispatcher])
+	assert.EqualValues(t, 4, enums.UserRoleHierarchy[enums.UserRoleDispatcher])
 
 	defaults := enums.DefaultRolePermissions()
 	_, ok := defaults[enums.UserRoleSuperAdmin]

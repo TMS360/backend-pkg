@@ -62,6 +62,13 @@ service CouriersService {
   // exists for the settlement paths (DEV-1815).
   rpc GetDriverTypesAt(GetDriverTypesAtRequest) returns (GetDriverTypesAtResponse);
 
+  // GetDriverTypesAtDates resolves each driver's employment model AS OF each
+  // requested calendar day in one round trip (DEV-5101).
+  //
+  // Like GetDriverTypesAt, drivers with no period covering a day are ABSENT
+  // from that day's map rather than present as 0.
+  rpc GetDriverTypesAtDates(GetDriverTypesAtDatesRequest) returns (GetDriverTypesAtDatesResponse);
+
   // GetUsersByRoles returns the user_ids in a tenant that hold ANY of role_ids.
   //
   // Like ListCompanyAdmins this is a plain identity question ("who is in
@@ -195,6 +202,23 @@ message GetDriverTypesAtResponse {
   // know this driver's type that day" and "the type is unset" price
   // differently, and collapsing them would silently charge someone.
   map<string, int32> driver_types = 1;
+}
+
+message GetDriverTypesAtDatesRequest {
+  repeated string user_ids = 1;
+  // Calendar days the types are asked about, each "YYYY-MM-DD".
+  repeated string dates = 2;
+}
+
+message DriverTypesForDate {
+  // user_id -> enums.DriverOwnership code (1..6). Drivers with no period
+  // covering the day are absent from the map.
+  map<string, int32> driver_types = 1;
+}
+
+message GetDriverTypesAtDatesResponse {
+  // "YYYY-MM-DD" -> driver types in force on that calendar day.
+  map<string, DriverTypesForDate> by_date = 1;
 }
 
 message ListOfficeUsersRequest {

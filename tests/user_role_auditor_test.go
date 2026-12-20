@@ -32,10 +32,9 @@ func TestUserRoleAuditor_IsValid(t *testing.T) {
 	assert.True(t, enums.UserRoleEnum("auditor").IsValid())
 }
 
-// Band 3 — the specialist band, alongside accounting / hr / fleet / safety /
-// dispatcher. The auditor's authority is over records, not over people, so it
-// must not sit above them: hierarchy drives the strictly-below check in
-// createUser and assignPermissionsTo*.
+// Band 3 — peer of accounting (DEV-5775), below manager and above the band-4
+// office roles (dispatcher, track_and_trace, hr, fleet, safety). Neither
+// accounting nor auditor can manage the other.
 func TestUserRoleAuditor_SitsInTheSpecialistBand(t *testing.T) {
 	h, ok := enums.UserRoleHierarchy[enums.UserRoleAuditor]
 	require.True(t, ok, "auditor must be in the office hierarchy, else it falls back to the schema default")
@@ -44,6 +43,7 @@ func TestUserRoleAuditor_SitsInTheSpecialistBand(t *testing.T) {
 	assert.Equal(t, enums.UserRoleHierarchy[enums.UserRoleAccounting], h, "peer with accounting")
 	assert.Greater(t, h, enums.UserRoleHierarchy[enums.UserRoleAdmin], "below admin")
 	assert.Greater(t, h, enums.UserRoleHierarchy[enums.UserRoleManager], "below manager")
+	assert.Less(t, h, enums.UserRoleHierarchy[enums.UserRoleDispatcher], "above dispatcher")
 }
 
 func TestUserRoleAuditor_EffectiveHierarchyResolves(t *testing.T) {

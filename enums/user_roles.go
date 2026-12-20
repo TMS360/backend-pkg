@@ -120,24 +120,21 @@ var UserRoleHierarchy = map[UserRoleEnum]int32{
 	UserRoleSuperAdmin: 0,
 	UserRoleAdmin:      1,
 	UserRoleManager:    2,
+	// DEV-5775: accounting and auditor sit at band 3, peers of each other and
+	// above the band-4 office roles (dispatcher, track_and_trace, hr, fleet,
+	// safety). Neither accounting nor auditor manages the other.
 	UserRoleAccounting: 3,
-	UserRoleHr:         3,
-	UserRoleFleet:      3,
-	UserRoleSafety:     3,
-	// The auditor's authority is governance over records (correcting a locked
-	// statement, voiding a revised invoice, reading the audit log), not authority
-	// over people — so it sits in the specialist band with its peers rather than
-	// above them. Band 3 cannot create or re-permission band-3 users, which is
-	// the separation of duties an auditor should have.
 	UserRoleAuditor:    3,
-	UserRoleDispatcher: 3,
-	// DEV-1824: Track & Trace has the dispatcher's authority, so it shares the
-	// dispatcher's band — anything else would make the two roles behave
-	// differently in the strictly-below check of createUser /
-	// assignPermissionsTo*.
-	UserRoleTrackAndTrace: 3,
-	UserRoleDriver:        4,
-	UserRoleOther:         4,
+	UserRoleDispatcher: 4,
+	// DEV-1824 / DEV-5775: Track & Trace shares the dispatcher's band (4) —
+	// anything else would make the two roles behave differently in the
+	// strictly-below check of createUser / assignPermissionsTo*.
+	UserRoleTrackAndTrace: 4,
+	UserRoleHr:            4,
+	UserRoleFleet:         4,
+	UserRoleSafety:        4,
+	UserRoleDriver:        5,
+	UserRoleOther:         5,
 }
 
 // EffectiveHierarchy returns min(hierarchy) across the given role names.

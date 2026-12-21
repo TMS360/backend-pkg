@@ -94,13 +94,28 @@ func isParseFailed(err error) bool {
 	return code == errcode.ParseFailed
 }
 
+// isDeadlineExceeded reports whether err or ctx hit a server-side deadline.
+func isDeadlineExceeded(ctx context.Context, err error) bool {
+	if errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+	type grpcStatuser interface{ GRPCStatus() *status.Status }
+	var gs grpcStatuser
+	if errors.As(err, &gs) && gs.GRPCStatus().Code() == codes.DeadlineExceeded {
+		return true
+	}
+	return ctx != nil && errors.Is(ctx.Err(), context.DeadlineExceeded)
+}
+
 // captureFunc / captureWarningFunc report to Sentry at Error / Warning level.
 // Indirected through package vars so tests can assert which severity each path
 // uses: server faults (5xx) capture as errors, user rejections (4xx) as
 // warnings.
 var (
-	captureFunc        = observability.CaptureWithCtx
-	captureWarningFunc = observability.CaptureWarningWithCtx
+	captureFunc            = observability.CaptureWithCtx
+	captureWarningFunc     = observability.CaptureWarningWithCtx
+	captureTagsFunc        = observability.CaptureWithTags
+	captureWarningTagsFunc = observability.CaptureWarningWithTags
 )
 
 // NewErrorPresenter creates a consistent error formatter for all services.
@@ -134,6 +149,42 @@ func NewErrorPresenter(isDebug bool) graphql.ErrorPresenterFunc {
 		}
 
 		gqlErr := graphql.DefaultErrorPresenter(ctx, err)
+
+		// 1. Check caller-cancel and deadline BEFORE PublicError so a service
+		// that wraps a cancelled/timed-out call into a 500 PublicError still
+		// skips error-level Sentry alerts (DEV-5673).
+		if isClientCanceled(ctx, err) {
+			slog.Debug("GraphQL request canceled by client", "err", err, "path", gqlErr.Path, "request_id", requestID)
+			gqlErr.Message = "Request canceled"
+			gqlErr.Extensions = map[string]any{
+				"code":      "REQUEST_CANCELED",
+				"status":    statusClientClosedRequest,
+				"requestId": requestID,
+			}
+			if isDebug {
+				gqlErr.Extensions["technical"] = err.Error()
+			}
+			return gqlErr
+		}
+		if isDeadlineExceeded(ctx, err) {
+			slog.Warn("GraphQL request deadline exceeded", "err", err, "path", gqlErr.Path, "request_id", requestID)
+			captureWarning(ctx, err)
+			if !isDebug {
+				gqlErr.Message = "Request timed out"
+				gqlErr.Extensions = map[string]any{
+					"code":   "DEADLINE_EXCEEDED",
+					"status": http.StatusGatewayTimeout,
+				}
+			}
+			if gqlErr.Extensions == nil {
+				gqlErr.Extensions = make(map[string]any)
+			}
+			gqlErr.Extensions["requestId"] = requestID
+			if isDebug {
+				gqlErr.Extensions["technical"] = err.Error()
+			}
+			return gqlErr
+		}
 
 		// 2. Check for your custom "PublicError"
 		var customErr response.PublicError
@@ -184,11 +235,11 @@ func NewErrorPresenter(isDebug bool) graphql.ErrorPresenterFunc {
 			// never applies to 5xx — a server fault is always reported.
 			switch {
 			case customErr.ErrorStatus() >= http.StatusInternalServerError:
-				captureFunc(ctx, err)
+				captureError(ctx, err)
 			case response.IsUnreported(err):
 				// Deliberately silent: the construction line is already in the logs.
 			default:
-				captureWarningFunc(ctx, err)
+				captureWarning(ctx, err)
 			}
 		} else if msg, code, httpStatus, ok := grpcPublicError(err); ok {
 			// A gRPC status from a downstream subservice carrying a caller-facing
@@ -197,27 +248,7 @@ func NewErrorPresenter(isDebug bool) graphql.ErrorPresenterFunc {
 			// warning — user friction, never page.
 			gqlErr.Message = msg
 			gqlErr.Extensions = map[string]any{"code": code, "status": httpStatus}
-			captureWarningFunc(ctx, err)
-		} else if isClientCanceled(ctx, err) {
-			// The caller aborted the request (navigated away, router/client
-			// cancel). Not a server fault — never capture to Sentry.
-			slog.Debug("GraphQL request canceled by client", "err", err, "path", gqlErr.Path, "request_id", requestID)
-			gqlErr.Message = "Request canceled"
-			gqlErr.Extensions = map[string]any{
-				"code":   "REQUEST_CANCELED",
-				"status": statusClientClosedRequest,
-			}
-		} else if errors.Is(err, context.DeadlineExceeded) {
-			// A timeout is worth seeing, but should not page — capture as warning.
-			slog.Warn("GraphQL request deadline exceeded", "err", err, "path", gqlErr.Path, "request_id", requestID)
-			captureWarningFunc(ctx, err)
-			if !isDebug {
-				gqlErr.Message = "Request timed out"
-				gqlErr.Extensions = map[string]any{
-					"code":   "DEADLINE_EXCEEDED",
-					"status": http.StatusGatewayTimeout,
-				}
-			}
+			captureWarning(ctx, err)
 		} else if isParseFailed(err) {
 			// Unreadable query text is a caller mistake (DEV-5020). Keep the
 			// parser's own message ("Unexpected Name ...") so the caller sees the
@@ -228,11 +259,11 @@ func NewErrorPresenter(isDebug bool) graphql.ErrorPresenterFunc {
 				"code":   errcode.ParseFailed,
 				"status": http.StatusBadRequest,
 			}
-			captureWarningFunc(ctx, err)
+			captureWarning(ctx, err)
 		} else {
 			// 3. Unexpected errors — always treat as 500-class.
 			slog.Error("GraphQL Internal Error", "err", err, "path", gqlErr.Path, "request_id", requestID)
-			captureFunc(ctx, err)
+			captureError(ctx, err)
 
 			if !isDebug {
 				gqlErr.Message = "Internal Server Error"

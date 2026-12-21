@@ -22,6 +22,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	CompanyService_ResolveIDs_FullMethodName        = "/companies.CompanyService/ResolveIDs"
 	CompanyService_GetCompaniesByIDs_FullMethodName = "/companies.CompanyService/GetCompaniesByIDs"
+	CompanyService_IsDemoCompany_FullMethodName     = "/companies.CompanyService/IsDemoCompany"
 )
 
 // CompanyServiceClient is the client API for CompanyService service.
@@ -36,6 +37,11 @@ type CompanyServiceClient interface {
 	// populate the carrier block on Invoice PDF and the company header on
 	// Driver Pay Statement / Report PDFs — i.e. "who is invoicing / paying".
 	GetCompaniesByIDs(ctx context.Context, in *GetCompaniesByIDsRequest, opts ...grpc.CallOption) (*GetCompaniesByIDsResponse, error)
+	// IsDemoCompany reports whether company_id is a platform-managed demo
+	// company and, when it is, returns the linked real company's name. Used by
+	// services without Redis access (such as backend-mail) to block outbound
+	// emails from demo companies.
+	IsDemoCompany(ctx context.Context, in *IsDemoCompanyRequest, opts ...grpc.CallOption) (*IsDemoCompanyResponse, error)
 }
 
 type companyServiceClient struct {
@@ -66,6 +72,16 @@ func (c *companyServiceClient) GetCompaniesByIDs(ctx context.Context, in *GetCom
 	return out, nil
 }
 
+func (c *companyServiceClient) IsDemoCompany(ctx context.Context, in *IsDemoCompanyRequest, opts ...grpc.CallOption) (*IsDemoCompanyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(IsDemoCompanyResponse)
+	err := c.cc.Invoke(ctx, CompanyService_IsDemoCompany_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CompanyServiceServer is the server API for CompanyService service.
 // All implementations must embed UnimplementedCompanyServiceServer
 // for forward compatibility.
@@ -78,6 +94,11 @@ type CompanyServiceServer interface {
 	// populate the carrier block on Invoice PDF and the company header on
 	// Driver Pay Statement / Report PDFs — i.e. "who is invoicing / paying".
 	GetCompaniesByIDs(context.Context, *GetCompaniesByIDsRequest) (*GetCompaniesByIDsResponse, error)
+	// IsDemoCompany reports whether company_id is a platform-managed demo
+	// company and, when it is, returns the linked real company's name. Used by
+	// services without Redis access (such as backend-mail) to block outbound
+	// emails from demo companies.
+	IsDemoCompany(context.Context, *IsDemoCompanyRequest) (*IsDemoCompanyResponse, error)
 	mustEmbedUnimplementedCompanyServiceServer()
 }
 
@@ -93,6 +114,9 @@ func (UnimplementedCompanyServiceServer) ResolveIDs(context.Context, *CompanyFil
 }
 func (UnimplementedCompanyServiceServer) GetCompaniesByIDs(context.Context, *GetCompaniesByIDsRequest) (*GetCompaniesByIDsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCompaniesByIDs not implemented")
+}
+func (UnimplementedCompanyServiceServer) IsDemoCompany(context.Context, *IsDemoCompanyRequest) (*IsDemoCompanyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method IsDemoCompany not implemented")
 }
 func (UnimplementedCompanyServiceServer) mustEmbedUnimplementedCompanyServiceServer() {}
 func (UnimplementedCompanyServiceServer) testEmbeddedByValue()                        {}
@@ -151,6 +175,24 @@ func _CompanyService_GetCompaniesByIDs_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CompanyService_IsDemoCompany_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(IsDemoCompanyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CompanyServiceServer).IsDemoCompany(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CompanyService_IsDemoCompany_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CompanyServiceServer).IsDemoCompany(ctx, req.(*IsDemoCompanyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CompanyService_ServiceDesc is the grpc.ServiceDesc for CompanyService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -165,6 +207,10 @@ var CompanyService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetCompaniesByIDs",
 			Handler:    _CompanyService_GetCompaniesByIDs_Handler,
+		},
+		{
+			MethodName: "IsDemoCompany",
+			Handler:    _CompanyService_IsDemoCompany_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

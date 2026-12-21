@@ -16,6 +16,21 @@ service CompanyService {
   // populate the carrier block on Invoice PDF and the company header on
   // Driver Pay Statement / Report PDFs — i.e. "who is invoicing / paying".
   rpc GetCompaniesByIDs(GetCompaniesByIDsRequest) returns (GetCompaniesByIDsResponse);
+
+  // IsDemoCompany reports whether company_id is a platform-managed demo
+  // company and, when it is, returns the linked real company's name. Used by
+  // services without Redis access (such as backend-mail) to block outbound
+  // emails from demo companies.
+  rpc IsDemoCompany(IsDemoCompanyRequest) returns (IsDemoCompanyResponse);
+}
+
+message IsDemoCompanyRequest {
+  string company_id = 1;
+}
+
+message IsDemoCompanyResponse {
+  bool is_demo = 1;
+  string real_company_name = 2;
 }
 
 message CompanyFilter {

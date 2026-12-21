@@ -22,6 +22,102 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type IsDemoCompanyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId     string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IsDemoCompanyRequest) Reset() {
+	*x = IsDemoCompanyRequest{}
+	mi := &file_companies_companies_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IsDemoCompanyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IsDemoCompanyRequest) ProtoMessage() {}
+
+func (x *IsDemoCompanyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_companies_companies_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IsDemoCompanyRequest.ProtoReflect.Descriptor instead.
+func (*IsDemoCompanyRequest) Descriptor() ([]byte, []int) {
+	return file_companies_companies_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *IsDemoCompanyRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+type IsDemoCompanyResponse struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	IsDemo          bool                   `protobuf:"varint,1,opt,name=is_demo,json=isDemo,proto3" json:"is_demo,omitempty"`
+	RealCompanyName string                 `protobuf:"bytes,2,opt,name=real_company_name,json=realCompanyName,proto3" json:"real_company_name,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *IsDemoCompanyResponse) Reset() {
+	*x = IsDemoCompanyResponse{}
+	mi := &file_companies_companies_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IsDemoCompanyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IsDemoCompanyResponse) ProtoMessage() {}
+
+func (x *IsDemoCompanyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_companies_companies_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IsDemoCompanyResponse.ProtoReflect.Descriptor instead.
+func (*IsDemoCompanyResponse) Descriptor() ([]byte, []int) {
+	return file_companies_companies_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *IsDemoCompanyResponse) GetIsDemo() bool {
+	if x != nil {
+		return x.IsDemo
+	}
+	return false
+}
+
+func (x *IsDemoCompanyResponse) GetRealCompanyName() string {
+	if x != nil {
+		return x.RealCompanyName
+	}
+	return ""
+}
+
 type CompanyFilter struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Name            *filters.StringFilter  `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -38,7 +134,7 @@ type CompanyFilter struct {
 
 func (x *CompanyFilter) Reset() {
 	*x = CompanyFilter{}
-	mi := &file_companies_companies_proto_msgTypes[0]
+	mi := &file_companies_companies_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -50,7 +146,7 @@ func (x *CompanyFilter) String() string {
 func (*CompanyFilter) ProtoMessage() {}
 
 func (x *CompanyFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_companies_companies_proto_msgTypes[0]
+	mi := &file_companies_companies_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -63,7 +159,7 @@ func (x *CompanyFilter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompanyFilter.ProtoReflect.Descriptor instead.
 func (*CompanyFilter) Descriptor() ([]byte, []int) {
-	return file_companies_companies_proto_rawDescGZIP(), []int{0}
+	return file_companies_companies_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *CompanyFilter) GetName() *filters.StringFilter {
@@ -131,7 +227,7 @@ type GetCompaniesByIDsRequest struct {
 
 func (x *GetCompaniesByIDsRequest) Reset() {
 	*x = GetCompaniesByIDsRequest{}
-	mi := &file_companies_companies_proto_msgTypes[1]
+	mi := &file_companies_companies_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -143,7 +239,7 @@ func (x *GetCompaniesByIDsRequest) String() string {
 func (*GetCompaniesByIDsRequest) ProtoMessage() {}
 
 func (x *GetCompaniesByIDsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_companies_companies_proto_msgTypes[1]
+	mi := &file_companies_companies_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -156,7 +252,7 @@ func (x *GetCompaniesByIDsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCompaniesByIDsRequest.ProtoReflect.Descriptor instead.
 func (*GetCompaniesByIDsRequest) Descriptor() ([]byte, []int) {
-	return file_companies_companies_proto_rawDescGZIP(), []int{1}
+	return file_companies_companies_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *GetCompaniesByIDsRequest) GetCompanyIds() []string {
@@ -175,7 +271,7 @@ type GetCompaniesByIDsResponse struct {
 
 func (x *GetCompaniesByIDsResponse) Reset() {
 	*x = GetCompaniesByIDsResponse{}
-	mi := &file_companies_companies_proto_msgTypes[2]
+	mi := &file_companies_companies_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -187,7 +283,7 @@ func (x *GetCompaniesByIDsResponse) String() string {
 func (*GetCompaniesByIDsResponse) ProtoMessage() {}
 
 func (x *GetCompaniesByIDsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_companies_companies_proto_msgTypes[2]
+	mi := &file_companies_companies_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -200,7 +296,7 @@ func (x *GetCompaniesByIDsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCompaniesByIDsResponse.ProtoReflect.Descriptor instead.
 func (*GetCompaniesByIDsResponse) Descriptor() ([]byte, []int) {
-	return file_companies_companies_proto_rawDescGZIP(), []int{2}
+	return file_companies_companies_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetCompaniesByIDsResponse) GetCompanies() []*Company {
@@ -263,7 +359,7 @@ type Company struct {
 
 func (x *Company) Reset() {
 	*x = Company{}
-	mi := &file_companies_companies_proto_msgTypes[3]
+	mi := &file_companies_companies_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -275,7 +371,7 @@ func (x *Company) String() string {
 func (*Company) ProtoMessage() {}
 
 func (x *Company) ProtoReflect() protoreflect.Message {
-	mi := &file_companies_companies_proto_msgTypes[3]
+	mi := &file_companies_companies_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -288,7 +384,7 @@ func (x *Company) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Company.ProtoReflect.Descriptor instead.
 func (*Company) Descriptor() ([]byte, []int) {
-	return file_companies_companies_proto_rawDescGZIP(), []int{3}
+	return file_companies_companies_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Company) GetId() string {
@@ -449,7 +545,13 @@ var File_companies_companies_proto protoreflect.FileDescriptor
 
 const file_companies_companies_proto_rawDesc = "" +
 	"\n" +
-	"\x19companies/companies.proto\x12\tcompanies\x1a\x15filters/filters.proto\"\x9a\x03\n" +
+	"\x19companies/companies.proto\x12\tcompanies\x1a\x15filters/filters.proto\"5\n" +
+	"\x14IsDemoCompanyRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\"\\\n" +
+	"\x15IsDemoCompanyResponse\x12\x17\n" +
+	"\ais_demo\x18\x01 \x01(\bR\x06isDemo\x12*\n" +
+	"\x11real_company_name\x18\x02 \x01(\tR\x0frealCompanyName\"\x9a\x03\n" +
 	"\rCompanyFilter\x12)\n" +
 	"\x04name\x18\x01 \x01(\v2\x15.filters.StringFilterR\x04name\x122\n" +
 	"\tmc_number\x18\x02 \x01(\v2\x15.filters.StringFilterR\bmcNumber\x12+\n" +
@@ -493,11 +595,12 @@ const file_companies_companies_proto_rawDesc = "" +
 	"\rbilling_email\x18\x14 \x01(\tR\fbillingEmail\x12\x17\n" +
 	"\x04logo\x18\x15 \x01(\tH\x00R\x04logo\x88\x01\x01\x12\x16\n" +
 	"\x06status\x18\x16 \x01(\tR\x06statusB\a\n" +
-	"\x05_logo2\xae\x01\n" +
+	"\x05_logo2\x82\x02\n" +
 	"\x0eCompanyService\x12<\n" +
 	"\n" +
 	"ResolveIDs\x12\x18.companies.CompanyFilter\x1a\x14.filters.IDsResponse\x12^\n" +
-	"\x11GetCompaniesByIDs\x12#.companies.GetCompaniesByIDsRequest\x1a$.companies.GetCompaniesByIDsResponseB/Z-github.com/TMS360/backend-pkg/proto/companiesb\x06proto3"
+	"\x11GetCompaniesByIDs\x12#.companies.GetCompaniesByIDsRequest\x1a$.companies.GetCompaniesByIDsResponse\x12R\n" +
+	"\rIsDemoCompany\x12\x1f.companies.IsDemoCompanyRequest\x1a .companies.IsDemoCompanyResponseB/Z-github.com/TMS360/backend-pkg/proto/companiesb\x06proto3"
 
 var (
 	file_companies_companies_proto_rawDescOnce sync.Once
@@ -511,30 +614,34 @@ func file_companies_companies_proto_rawDescGZIP() []byte {
 	return file_companies_companies_proto_rawDescData
 }
 
-var file_companies_companies_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_companies_companies_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_companies_companies_proto_goTypes = []any{
-	(*CompanyFilter)(nil),             // 0: companies.CompanyFilter
-	(*GetCompaniesByIDsRequest)(nil),  // 1: companies.GetCompaniesByIDsRequest
-	(*GetCompaniesByIDsResponse)(nil), // 2: companies.GetCompaniesByIDsResponse
-	(*Company)(nil),                   // 3: companies.Company
-	(*filters.StringFilter)(nil),      // 4: filters.StringFilter
-	(*filters.IDsResponse)(nil),       // 5: filters.IDsResponse
+	(*IsDemoCompanyRequest)(nil),      // 0: companies.IsDemoCompanyRequest
+	(*IsDemoCompanyResponse)(nil),     // 1: companies.IsDemoCompanyResponse
+	(*CompanyFilter)(nil),             // 2: companies.CompanyFilter
+	(*GetCompaniesByIDsRequest)(nil),  // 3: companies.GetCompaniesByIDsRequest
+	(*GetCompaniesByIDsResponse)(nil), // 4: companies.GetCompaniesByIDsResponse
+	(*Company)(nil),                   // 5: companies.Company
+	(*filters.StringFilter)(nil),      // 6: filters.StringFilter
+	(*filters.IDsResponse)(nil),       // 7: filters.IDsResponse
 }
 var file_companies_companies_proto_depIdxs = []int32{
-	4,  // 0: companies.CompanyFilter.name:type_name -> filters.StringFilter
-	4,  // 1: companies.CompanyFilter.mc_number:type_name -> filters.StringFilter
-	4,  // 2: companies.CompanyFilter.email:type_name -> filters.StringFilter
-	4,  // 3: companies.CompanyFilter.legal_name:type_name -> filters.StringFilter
-	4,  // 4: companies.CompanyFilter.dba_name:type_name -> filters.StringFilter
-	4,  // 5: companies.CompanyFilter.usdot:type_name -> filters.StringFilter
-	4,  // 6: companies.CompanyFilter.operating_status:type_name -> filters.StringFilter
-	3,  // 7: companies.GetCompaniesByIDsResponse.companies:type_name -> companies.Company
-	0,  // 8: companies.CompanyService.ResolveIDs:input_type -> companies.CompanyFilter
-	1,  // 9: companies.CompanyService.GetCompaniesByIDs:input_type -> companies.GetCompaniesByIDsRequest
-	5,  // 10: companies.CompanyService.ResolveIDs:output_type -> filters.IDsResponse
-	2,  // 11: companies.CompanyService.GetCompaniesByIDs:output_type -> companies.GetCompaniesByIDsResponse
-	10, // [10:12] is the sub-list for method output_type
-	8,  // [8:10] is the sub-list for method input_type
+	6,  // 0: companies.CompanyFilter.name:type_name -> filters.StringFilter
+	6,  // 1: companies.CompanyFilter.mc_number:type_name -> filters.StringFilter
+	6,  // 2: companies.CompanyFilter.email:type_name -> filters.StringFilter
+	6,  // 3: companies.CompanyFilter.legal_name:type_name -> filters.StringFilter
+	6,  // 4: companies.CompanyFilter.dba_name:type_name -> filters.StringFilter
+	6,  // 5: companies.CompanyFilter.usdot:type_name -> filters.StringFilter
+	6,  // 6: companies.CompanyFilter.operating_status:type_name -> filters.StringFilter
+	5,  // 7: companies.GetCompaniesByIDsResponse.companies:type_name -> companies.Company
+	2,  // 8: companies.CompanyService.ResolveIDs:input_type -> companies.CompanyFilter
+	3,  // 9: companies.CompanyService.GetCompaniesByIDs:input_type -> companies.GetCompaniesByIDsRequest
+	0,  // 10: companies.CompanyService.IsDemoCompany:input_type -> companies.IsDemoCompanyRequest
+	7,  // 11: companies.CompanyService.ResolveIDs:output_type -> filters.IDsResponse
+	4,  // 12: companies.CompanyService.GetCompaniesByIDs:output_type -> companies.GetCompaniesByIDsResponse
+	1,  // 13: companies.CompanyService.IsDemoCompany:output_type -> companies.IsDemoCompanyResponse
+	11, // [11:14] is the sub-list for method output_type
+	8,  // [8:11] is the sub-list for method input_type
 	8,  // [8:8] is the sub-list for extension type_name
 	8,  // [8:8] is the sub-list for extension extendee
 	0,  // [0:8] is the sub-list for field type_name
@@ -545,15 +652,15 @@ func file_companies_companies_proto_init() {
 	if File_companies_companies_proto != nil {
 		return
 	}
-	file_companies_companies_proto_msgTypes[0].OneofWrappers = []any{}
-	file_companies_companies_proto_msgTypes[3].OneofWrappers = []any{}
+	file_companies_companies_proto_msgTypes[2].OneofWrappers = []any{}
+	file_companies_companies_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_companies_companies_proto_rawDesc), len(file_companies_companies_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -21,6 +21,9 @@ func NewHandler(es graphql.ExecutableSchema, isDebug bool) *handler.Server {
 	// Rule warnings of the whole operation ride in extensions.ruleWarnings.
 	srv.AroundOperations(collectRuleWarnings)
 	srv.AroundResponses(attachRuleWarnings)
+	// Per-operation Sentry error deduplication for batched reads (DEV-5673).
+	srv.AroundOperations(collectOperationErrors)
+	srv.AroundResponses(flushOperationErrors)
 
 	// Standard Transports
 	srv.AddTransport(transport.Options{})

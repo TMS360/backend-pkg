@@ -151,6 +151,30 @@ func CaptureWarningWithCtx(ctx context.Context, err error) {
 	captureWithLevel(ctx, err, sentry.LevelWarning)
 }
 
+// CaptureWithTags sends err to Sentry at Error level with extra scope tags
+// (such as affected_rows when a batched GraphQL read fails across many rows).
+func CaptureWithTags(ctx context.Context, err error, tags map[string]string) {
+	if code, ok := transientPGError(err); ok {
+		slog.Warn("transient Postgres connection dropped — self-healing, not sent to Sentry",
+			"sqlstate", code, "err", err)
+		return
+	}
+	captureWithLevel(ctx, err, sentry.LevelError, applyScopeTags(tags))
+}
+
+// CaptureWarningWithTags sends err to Sentry at Warning level with extra scope tags.
+func CaptureWarningWithTags(ctx context.Context, err error, tags map[string]string) {
+	captureWithLevel(ctx, err, sentry.LevelWarning, applyScopeTags(tags))
+}
+
+func applyScopeTags(tags map[string]string) func(*sentry.Scope) {
+	return func(scope *sentry.Scope) {
+		for k, v := range tags {
+			scope.SetTag(k, v)
+		}
+	}
+}
+
 // captureWithLevel is the shared capture path: it tags the event with the
 // request_id and actor identity, sets the given severity level, and sends it.
 // Keeping both public helpers on one path guarantees warnings and errors carry

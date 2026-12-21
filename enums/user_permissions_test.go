@@ -302,3 +302,15 @@ func TestTruckVINCorrect_AdminOnlyAndFlat(t *testing.T) {
 		assert.Falsef(t, middleware.HasPermission([]string{m}, code), "module %q must not imply %q", m, code)
 	}
 }
+
+// DEV-4553: customers.brokers.edit gates bulk customer status updates. As a
+// dotted action under the customers module, every holder of `customers` keeps
+// it through prefix matching and custom roles can grant it directly.
+func TestCustomersBrokersEdit_IsCatalogued(t *testing.T) {
+	const code = "customers.brokers.edit"
+	assert.True(t, enums.IsValidPermissionCode(code))
+	assert.True(t, middleware.HasPermission([]string{"customers"}, code))
+	assert.True(t, middleware.HasPermission([]string{code}, code))
+	assert.False(t, middleware.HasPermission([]string{"customers.brokers.view"}, code))
+	assert.False(t, middleware.HasPermission([]string{"customers.brokers.create"}, code))
+}

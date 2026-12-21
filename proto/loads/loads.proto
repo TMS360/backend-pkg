@@ -1010,10 +1010,11 @@ message GetShipmentFilesRequest {
 }
 
 message ShipmentFile {
-  string file_id       = 1;  // UUID in backend-files
-  string document_type = 2;  // "POD" | "RC" | "BOL" | "INVOICE" | "OTHER" (canonical SystemDocTypeCode)
-  string entity_type   = 3;  // "SHIPMENT" | "TRIP" | "TRIP_STOP"
-  string entity_id     = 4;  // UUID of the parent entity (for diagnostics)
+  string file_id                       = 1;  // UUID in backend-files
+  string document_type                 = 2;  // "POD" | "RC" | "BOL" | "INVOICE" | "OTHER" (canonical SystemDocTypeCode)
+  string entity_type                   = 3;  // "SHIPMENT" | "TRIP" | "TRIP_STOP"
+  string entity_id                     = 4;  // UUID of the parent entity (for diagnostics)
+  google.protobuf.Timestamp created_at = 5;  // order_files.created_at (upload/attach time)
 }
 
 message GetShipmentFilesResponse {

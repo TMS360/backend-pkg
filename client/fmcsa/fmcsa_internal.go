@@ -64,7 +64,17 @@ func (c *client) CheckCompanyByMC(ctx context.Context, mcNumber, entityType stri
 	if err != nil || fmcsaData == nil {
 		return nil, fmcsa_errors.NewMCVerificationError(400, mcNumber, err)
 	}
-	return c.VerifyCompany(ctx, strconv.Itoa(fmcsaData.DotNumber), entityType)
+	company, err := c.VerifyCompany(ctx, strconv.Itoa(fmcsaData.DotNumber), entityType)
+	if err != nil {
+		return nil, err
+	}
+	// Preserve the matched second/third MC returned by SearchByMC instead of
+	// letting GetCompany(dotNumber) overwrite it with the stored primary MC
+	// (DEV-5751).
+	if fmcsaData.McNumber != "" {
+		company.McNumber = fmcsaData.McNumber
+	}
+	return company, nil
 }
 
 func (c *client) CheckCompanyByDOT(ctx context.Context, dotNumber, entityType string) (*Result, error) {

@@ -98,7 +98,7 @@ func TestDefaultRolePermissions_PersonChargeBags(t *testing.T) {
 		enums.UserRoleTrackAndTrace: {pcView, pcApplyDispatch},
 		enums.UserRoleManager:       {pcView, pcVoid, pcApplyDispatch, pcApplyBonus},
 		enums.UserRoleFleet:         {pcView, pcApplyFleet},
-		enums.UserRoleAccounting:    {pcView, pcVoid, pcManage, pcApplyAccounting, pcApplyBonus},
+		enums.UserRoleAccounting:    {pcView, pcVoid, pcManage, pcApplyAccounting, pcApplyBonus, pcApplyDispatch},
 		enums.UserRoleSafety:        {pcView, pcApplyDriver},
 		enums.UserRoleHr:            nil,
 		enums.UserRoleAuditor:       nil,

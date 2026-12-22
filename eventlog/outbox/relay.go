@@ -17,18 +17,55 @@ type Publisher interface {
 	WriteMessages(ctx context.Context, msgs ...kafkaGo.Message) error
 }
 
+type outboxCommitNotifier interface {
+	SetOnOutboxCommit(func())
+}
+
 type Relay struct {
-	tm          tmsdb.TransactionManager
-	repository  Repository
-	kafkaWriter Publisher
+	tm           tmsdb.TransactionManager
+	repository   Repository
+	kafkaWriter  Publisher
+	pollInterval time.Duration
+	// wakeCh lets a committed transaction wake an idle relay immediately
+	// instead of waiting out the poll timer.
+	wakeCh chan struct{}
 }
 
 func NewRelay(tm tmsdb.TransactionManager, kafkaWriter Publisher) *Relay {
-	repository := NewOutboxEventRepository(tm)
-	return &Relay{
-		tm:          tm,
-		repository:  repository,
-		kafkaWriter: kafkaWriter,
+	return NewRelayWithRepository(tm, NewOutboxEventRepository(tm), kafkaWriter)
+}
+
+// NewRelayWithRepository builds a relay on an explicit repository.
+// Used by tests to run Start/ProcessBatch without a DB.
+func NewRelayWithRepository(tm tmsdb.TransactionManager, repository Repository, kafkaWriter Publisher) *Relay {
+	r := &Relay{
+		tm:           tm,
+		repository:   repository,
+		kafkaWriter:  kafkaWriter,
+		pollInterval: 500 * time.Millisecond,
+		wakeCh:       make(chan struct{}, 1),
+	}
+	if n, ok := tm.(outboxCommitNotifier); ok {
+		n.SetOnOutboxCommit(r.Wake)
+	}
+	return r
+}
+
+// WithPollInterval overrides the poll interval. Used by tests.
+func (r *Relay) WithPollInterval(d time.Duration) *Relay {
+	if d > 0 {
+		r.pollInterval = d
+	}
+	return r
+}
+
+// Wake signals Start to poll immediately instead of waiting out the poll timer.
+// Non-blocking: concurrent commits collapse into one queued wake-up so callers
+// never stall.
+func (r *Relay) Wake() {
+	select {
+	case r.wakeCh <- struct{}{}:
+	default:
 	}
 }
 
@@ -36,20 +73,31 @@ func NewRelay(tm tmsdb.TransactionManager, kafkaWriter Publisher) *Relay {
 func (r *Relay) Start(ctx context.Context) {
 	defer observability.RecoverGoroutine(ctx)
 
-	ticker := time.NewTicker(500 * time.Millisecond)
+	interval := r.pollInterval
+	if interval <= 0 {
+		interval = 500 * time.Millisecond
+	}
+	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 
 	batchSize := 50
 
+	runBatch := func() {
+		batchCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		if err := r.ProcessBatch(batchCtx, batchSize); err != nil {
+			slog.Error("outbox batch failed", "error", err)
+			observability.CaptureWithCtx(batchCtx, err)
+		}
+		cancel() // Always clean up context
+	}
+
 	for {
 		select {
 		case <-ticker.C:
-			batchCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-			if err := r.ProcessBatch(batchCtx, batchSize); err != nil {
-				slog.Error("outbox batch failed", "error", err)
-				observability.CaptureWithCtx(batchCtx, err)
-			}
-			cancel() // Always clean up context
+			runBatch()
+		case <-r.wakeCh:
+			ticker.Reset(interval)
+			runBatch()
 		case <-ctx.Done():
 			return // Exit cleanly
 		}

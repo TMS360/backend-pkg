@@ -1010,7 +1010,7 @@ var PermissionCatalog = []PermissionCatalogEntry{
 	{Code: "accounting.report_configs", ParentCode: "accounting", Label: "Report setups", Actions: []string{"edit"}},
 
 	// === customers entities ===
-	{Code: "customers.brokers", ParentCode: "customers", Label: "Brokers", Actions: []string{"view", "create"}},
+	{Code: "customers.brokers", ParentCode: "customers", Label: "Brokers", Actions: []string{"view", "create", "edit"}},
 
 	// === settings entities ===
 	{Code: "settings.files", ParentCode: "settings", Label: "Company files", Actions: []string{"view"}},

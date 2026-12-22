@@ -43,6 +43,10 @@ const (
 	MaxPollInterval = 5 * time.Second
 )
 
+type outboxCommitNotifier interface {
+	SetOnOutboxCommit(func())
+}
+
 type Relay struct {
 	tm          tmsdb.TransactionManager
 	repository  Repository
@@ -52,6 +56,9 @@ type Relay struct {
 	// minPoll / maxPoll bound the wait between polls. Tests shorten them.
 	minPoll time.Duration
 	maxPoll time.Duration
+	// wakeCh lets a committed transaction wake an idle relay immediately
+	// instead of waiting out the idle backoff timer.
+	wakeCh chan struct{}
 }
 
 func NewRelay(tm tmsdb.TransactionManager, kafkaWriter Publisher) *Relay {
@@ -64,13 +71,28 @@ func NewRelayWithRepository(tm tmsdb.TransactionManager, repository Repository, 
 	if alert == nil {
 		alert = observability.CaptureWithCtx
 	}
-	return &Relay{
+	r := &Relay{
 		tm:          tm,
 		repository:  repository,
 		kafkaWriter: kafkaWriter,
 		alert:       alert,
 		minPoll:     MinPollInterval,
 		maxPoll:     MaxPollInterval,
+		wakeCh:      make(chan struct{}, 1),
+	}
+	if n, ok := tm.(outboxCommitNotifier); ok {
+		n.SetOnOutboxCommit(r.Wake)
+	}
+	return r
+}
+
+// Wake signals Start to poll immediately instead of waiting out the idle
+// backoff timer. Non-blocking: concurrent commits collapse into one queued
+// wake-up so callers never stall.
+func (r *Relay) Wake() {
+	select {
+	case r.wakeCh <- struct{}{}:
+	default:
 	}
 }
 
@@ -105,18 +127,30 @@ func (r *Relay) Start(ctx context.Context) {
 	timer := time.NewTimer(wait)
 	defer timer.Stop()
 
+	runBatch := func() {
+		batchCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		found, err := r.processBatch(batchCtx, batchSize)
+		if err != nil {
+			slog.Error("outbox batch failed", "error", err)
+			observability.CaptureWithCtx(batchCtx, err)
+		}
+		cancel() // Always clean up context
+		wait = NextPollInterval(wait, r.minPoll, r.maxPoll, found)
+		timer.Reset(wait)
+	}
+
 	for {
 		select {
 		case <-timer.C:
-			batchCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-			found, err := r.processBatch(batchCtx, batchSize)
-			if err != nil {
-				slog.Error("outbox batch failed", "error", err)
-				observability.CaptureWithCtx(batchCtx, err)
+			runBatch()
+		case <-r.wakeCh:
+			if !timer.Stop() {
+				select {
+				case <-timer.C:
+				default:
+				}
 			}
-			cancel() // Always clean up context
-			wait = NextPollInterval(wait, r.minPoll, r.maxPoll, found)
-			timer.Reset(wait)
+			runBatch()
 		case <-ctx.Done():
 			return // Exit cleanly
 		}

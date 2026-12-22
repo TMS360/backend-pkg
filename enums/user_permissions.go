@@ -547,10 +547,11 @@ const (
 	PermMigrationSignoff  UserPermissionEnum = "migration_signoff"
 
 	// PermComplianceRestrictedView gates opening a document whose type is marked
-	// restricted — SSN card, drug test (DEV-3433, BL §17). A reader without it
-	// still sees the row, labelled "Restricted", but never the file. FLAT for the
-	// same reason as PermAssetOutOfServiceOverride above. Held by default by
-	// admin and safety (the compliance desk).
+	// restricted — drug test and company-defined restricted types (DEV-3433,
+	// DEV-5902, BL §17). SSN cards use PermPrivateDataView instead. A reader
+	// without the required permission still sees the row, labelled "Restricted",
+	// never the file. FLAT for the same reason as PermAssetOutOfServiceOverride
+	// above. Held by default by admin, safety and hr.
 	PermComplianceRestrictedView UserPermissionEnum = "compliance_restricted_view"
 
 	// PermPrivateDataView gates the full value of a private record detail — SSN,
@@ -1117,7 +1118,7 @@ var CustomPermissionCatalog = []CustomPermissionEntry{
 	{Code: string(PermGrossCarryoverEdit), Label: "Gross carry-over: edit"},
 	{Code: string(PermLatenessExcuse), Label: "Mark a late stop as not the driver's fault"},
 	{Code: string(PermLatenessExcuseApprove), Label: "Approve or reject \"not the driver's fault\" marks"},
-	{Code: string(PermComplianceRestrictedView), Label: "Open restricted documents (SSN card, drug test)"},
+	{Code: string(PermComplianceRestrictedView), Label: "Open restricted documents (drug test)"},
 	{Code: string(PermPrivateDataView), Label: "See private data (SSN, bank, birth date, emergency contact)"},
 	{Code: string(PermLoadLayoutsManage), Label: "Manage company Load page layouts"},
 	{Code: string(PermComplianceReceiveAlerts), Label: "Compliance: receive customer document alerts"},
@@ -1583,7 +1584,7 @@ func DefaultRolePermissions() map[UserRoleEnum][]string {
 		UserRoleAccounting: withExtra(string(PermTripFinancialsEdit), string(PermReportsRun), string(PermShipmentBillingApprove), string(PermGeneralLedgerView), string(PermJournalEntryManage), string(PermVendorBillApproveLevel1), string(PermExpenseApprove), string(PermInvoiceRecordPayment), string(PermStatementReviewResolve), string(PermComplianceCustomerOverride), string(PermPrivateDataView), string(PermComplianceReceiveAlerts), string(PermGrossCarryoverView), string(PermGrossCarryoverEdit), string(PermCaseApprove), string(PermTruckMoneyDetailsView), string(PermTruckMoneyDetailsEdit), string(PermTruckPnlView), string(PermCallsView), string(PermCallsPlay), string(PermSmsView), string(PermSmsSend), string(PermLatenessExcuse)),
 		UserRoleFleet:      withExtra(),
 		UserRoleSafety:     withExtra(string(PermComplianceDispatchOverride), string(PermComplianceRestrictedView)),
-		UserRoleHr:         withExtra(string(PermDriverCalendarStatusEdit), string(PermPrivateDataView), string(PermChatRoomsCreateSecret), string(PermChatRoomsAudit), string(PermOrgChartEdit), string(PermProbationManage), string(PermAcknowledgmentAdd)),
+		UserRoleHr:         withExtra(string(PermDriverCalendarStatusEdit), string(PermComplianceRestrictedView), string(PermPrivateDataView), string(PermChatRoomsCreateSecret), string(PermChatRoomsAudit), string(PermOrgChartEdit), string(PermProbationManage), string(PermAcknowledgmentAdd)),
 		// DEV-1409: the auditor gets the same module baseline as its peers. Most of
 		// its governed powers (locked-statement corrections, revised-invoice voids,
 		// reading the tenant audit log) are gated by role, not by a permission code.

@@ -9,6 +9,7 @@ import (
 
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/TMS360/backend-pkg/consts"
+	"github.com/TMS360/backend-pkg/eventlog/permissiondenied"
 	"github.com/TMS360/backend-pkg/middleware"
 	"github.com/TMS360/backend-pkg/response"
 )
@@ -150,6 +151,7 @@ func HasPermDirective(ctx context.Context, obj interface{}, next graphql.Resolve
 	// to ask the company admin for. The prefix is unchanged, so callers that
 	// match on it keep working.
 	missing := "access denied: missing permission: " + strings.Join(perms, " or ")
+	permissiondenied.Record(ctx, actor.ID, actor.GetCompanyID(), missing, http.StatusForbidden)
 	return nil, response.NewForbidden(missing, missing)
 }
 

@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/TMS360/backend-pkg/consts"
+	"github.com/TMS360/backend-pkg/eventlog/permissiondenied"
 	"github.com/TMS360/backend-pkg/utils"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
@@ -119,7 +120,9 @@ func RequirePerms(perms ...string) gin.HandlerFunc {
 			}
 		}
 
-		ctx.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "Forbidden: missing permission"})
+		const msg = "Forbidden: missing permission"
+		permissiondenied.Record(reqCtx, actor.ID, actor.GetCompanyID(), msg, http.StatusForbidden)
+		ctx.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": msg})
 	}
 }
 

@@ -8,6 +8,8 @@ import (
 	"log"
 	"reflect"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/TMS360/backend-pkg/eventlog/events"
@@ -20,15 +22,37 @@ import (
 )
 
 type ctxTransactionKey struct{}
+type ctxOutboxDirtyKey struct{}
 
 // GormTransactionManager TransactionManager implementation for GORM
 type GormTransactionManager struct {
-	db            *gorm.DB
-	sourceService string
+	db             *gorm.DB
+	sourceService  string
+	wakeMu         sync.RWMutex
+	onOutboxCommit func()
 }
 
 func NewGormTransactionManager(db *gorm.DB, sourceService string) TransactionManager {
-	return &GormTransactionManager{db, sourceService}
+	return &GormTransactionManager{db: db, sourceService: sourceService}
+}
+
+// SetOnOutboxCommit registers a non-blocking callback invoked right after a
+// transaction that wrote at least one outbox row commits (or after an
+// auto-commit outbox insert). Outbox relays register Wake here so new events
+// leave immediately instead of waiting out the idle poll backoff.
+func (m *GormTransactionManager) SetOnOutboxCommit(fn func()) {
+	m.wakeMu.Lock()
+	m.onOutboxCommit = fn
+	m.wakeMu.Unlock()
+}
+
+func (m *GormTransactionManager) notifyOutboxCommit() {
+	m.wakeMu.RLock()
+	fn := m.onOutboxCommit
+	m.wakeMu.RUnlock()
+	if fn != nil {
+		fn()
+	}
 }
 
 // WithTransaction implement interface service.TransactionManager
@@ -42,10 +66,16 @@ func (m *GormTransactionManager) WithTransaction(ctx context.Context, fn func(ct
 	if _, ok := ctx.Value(ctxTransactionKey{}).(*gorm.DB); ok {
 		return fn(ctx)
 	}
-	return m.db.Transaction(func(tx *gorm.DB) error {
+	var outboxDirty atomic.Bool
+	err := m.db.Transaction(func(tx *gorm.DB) error {
 		txCtx := context.WithValue(ctx, ctxTransactionKey{}, tx)
+		txCtx = context.WithValue(txCtx, ctxOutboxDirtyKey{}, &outboxDirty)
 		return fn(txCtx)
 	})
+	if err == nil && outboxDirty.Load() {
+		m.notifyOutboxCommit()
+	}
+	return err
 }
 
 // GetDB извлекает транзакцию или возвращает fallback DB.
@@ -224,7 +254,11 @@ func (m *GormTransactionManager) writeEvent(ctx context.Context, b *EventBuilder
 		_, inTx = db.Statement.ConnPool.(gorm.TxCommitter)
 	}
 	if !inTx {
-		return db.Create(event).Error
+		if err := db.Create(event).Error; err != nil {
+			return err
+		}
+		m.notifyOutboxCommit()
+		return nil
 	}
 
 	const sp = "publish_sp"
@@ -252,6 +286,10 @@ func (m *GormTransactionManager) writeEvent(ctx context.Context, b *EventBuilder
 	if err := db.Exec("RELEASE SAVEPOINT " + sp).Error; err != nil {
 		// INSERT уже прошёл; невыпущенный savepoint просто доживёт до COMMIT. Не валим каллера.
 		log.Printf("outbox: release savepoint after successful insert: %v", err)
+	}
+
+	if dirty, ok := ctx.Value(ctxOutboxDirtyKey{}).(*atomic.Bool); ok && dirty != nil {
+		dirty.Store(true)
 	}
 
 	return nil

@@ -41,3 +41,17 @@ func TestDEV4240_CallsViewHidden_AdminOnlyByDefault(t *testing.T) {
 			"%s must not see hidden calls by default (BL §8.96)", role)
 	}
 }
+
+// DEV-5906: the permission label in Settings -> Roles makes clear it covers
+// hiding and unhiding as well as seeing hidden calls.
+func TestDEV5906_CallsViewHidden_LabelCoversHiding(t *testing.T) {
+	var found bool
+	for _, entry := range enums.CustomPermissionCatalog {
+		if entry.Code == string(enums.PermCallsViewHidden) {
+			found = true
+			assert.Equal(t, "Hide calls and see hidden calls", entry.Label)
+			break
+		}
+	}
+	assert.True(t, found, "calls_view_hidden must be in CustomPermissionCatalog")
+}

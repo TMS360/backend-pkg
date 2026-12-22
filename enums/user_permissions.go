@@ -369,12 +369,13 @@ const (
 	PermCallsView UserPermissionEnum = "calls_view"
 	PermCallsPlay UserPermissionEnum = "calls_play"
 
-	// PermCallsViewHidden lets a role see hidden calls: list them
-	// (includeHidden), open one, play its recording and read its transcript
-	// (DEV-4240). Hiding a call keeps it from "other office users" (BL §8.96),
-	// so calls_view — held by dispatcher, manager and track_and_trace — must not
-	// be enough. Admin holds it by default; a tenant can give it to a custom role
-	// without the admin role. FLAT for the calls_view reason above.
+	// PermCallsViewHidden lets a role hide and unhide calls (DEV-5906) and see
+	// hidden calls: list them (includeHidden), open one, play its recording and
+	// read its transcript (DEV-4240). Hiding a call keeps it from "other office
+	// users" (BL §8.96), so calls_view — held by dispatcher, manager and
+	// track_and_trace — must not be enough. Admin holds it by default; a tenant
+	// can give it to a custom role without the admin role. FLAT for the
+	// calls_view reason above.
 	PermCallsViewHidden UserPermissionEnum = "calls_view_hidden"
 
 	// PermProbationManage lets a role set, replace and lift a probation on a
@@ -1031,7 +1032,7 @@ var CustomPermissionCatalog = []CustomPermissionEntry{
 	{Code: string(PermMailEdit), Label: "Manage mail (labels, folders, sending identity)"},
 	{Code: string(PermCallsView), Label: "View the call log"},
 	{Code: string(PermCallsPlay), Label: "Play call recordings"},
-	{Code: string(PermCallsViewHidden), Label: "See hidden calls"},
+	{Code: string(PermCallsViewHidden), Label: "Hide calls and see hidden calls"},
 	{Code: string(PermProbationManage), Label: "Manage driver probation"},
 	{Code: string(PermAcknowledgmentAdd), Label: "Add driver acknowledgment"},
 	{Code: string(PermOrgChartEdit), Label: "Edit company hierarchy"},

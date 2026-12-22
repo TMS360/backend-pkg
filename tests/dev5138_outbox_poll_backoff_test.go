@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/TMS360/backend-pkg/eventlog/outbox"
+	"github.com/TMS360/backend-pkg/tmsdb"
 	"github.com/TMS360/backend-pkg/tmsdb/model"
 	"github.com/google/uuid"
 	kafkaGo "github.com/segmentio/kafka-go"
@@ -73,6 +74,12 @@ func (r *pollRepo) pollCount() int {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return len(r.polls)
+}
+
+type fakeTM struct{ tmsdb.TransactionManager }
+
+func (fakeTM) WithTransaction(ctx context.Context, fn func(ctx context.Context) error) error {
+	return fn(ctx)
 }
 
 type okWriter struct{}

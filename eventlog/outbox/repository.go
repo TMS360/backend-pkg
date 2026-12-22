@@ -8,6 +8,8 @@ import (
 	"gorm.io/gorm/clause"
 )
 
+const StatusPending = "PENDING"
+
 type Repository interface {
 	// FetchPendingBatch locks and returns the next batch of events.
 	FetchPendingBatch(ctx context.Context, limit int) ([]*model.OutboxEvent, error)

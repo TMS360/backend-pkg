@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/errcode"
@@ -13,6 +14,7 @@ import (
 	"github.com/TMS360/backend-pkg/observability"
 	"github.com/TMS360/backend-pkg/response"
 	"github.com/TMS360/backend-pkg/validate"
+	"github.com/google/uuid"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -92,6 +94,25 @@ func isParseFailed(err error) bool {
 	}
 	code, _ := gqlErr.Extensions["code"].(string)
 	return code == errcode.ParseFailed
+}
+
+// isInvalidUUID reports whether err came from unmarshaling a malformed or empty
+// UUID scalar (graphql.UnmarshalUUID / uuid.Parse). Unwraps the error chain so
+// errors wrapped by gqlgen's graphql.ErrorOnPath match reliably without
+// matching resolver/DB errors or GraphQL validation failures.
+func isInvalidUUID(err error) bool {
+	for cur := err; cur != nil; cur = errors.Unwrap(cur) {
+		if uuid.IsInvalidLengthError(cur) {
+			return true
+		}
+		msg := cur.Error()
+		if msg == "invalid UUID format" ||
+			strings.HasPrefix(msg, "invalid urn prefix: ") ||
+			strings.HasSuffix(msg, " is not a uuid") {
+			return true
+		}
+	}
+	return false
 }
 
 // isDeadlineExceeded reports whether err or ctx hit a server-side deadline.
@@ -257,6 +278,18 @@ func NewErrorPresenter(isDebug bool) graphql.ErrorPresenterFunc {
 			slog.Warn("GraphQL query parse failed", "err", err, "request_id", requestID)
 			gqlErr.Extensions = map[string]any{
 				"code":   errcode.ParseFailed,
+				"status": http.StatusBadRequest,
+			}
+			captureWarning(ctx, err)
+		} else if isInvalidUUID(err) {
+			// A broken or empty UUID argument/input is a caller input error,
+			// never a server fault. Return BAD_USER_INPUT (400) with a clear
+			// message naming the invalid ID, and capture as a Sentry warning
+			// rather than an error.
+			slog.Warn("GraphQL invalid UUID input", "err", err, "path", gqlErr.Path, "request_id", requestID)
+			gqlErr.Message = "Invalid ID format: expected a valid UUID"
+			gqlErr.Extensions = map[string]any{
+				"code":   "BAD_USER_INPUT",
 				"status": http.StatusBadRequest,
 			}
 			captureWarning(ctx, err)

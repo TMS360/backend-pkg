@@ -92,6 +92,12 @@ service TeamsService {
   // answers codes.InvalidArgument when it is empty or not a UUID and never
   // runs the read unscoped.
   rpc GetDriverDispatchFacts(GetDriverDispatchFactsRequest) returns (GetDriverDispatchFactsResponse);
+
+  // DEV-5665: returns the company's Audit rules layover settings from Settings > General
+  // (audit_layover_enabled and audit_layover_amount). Used by backend-accounting
+  // when retrying a waiting layover charge or resolving a fallback layover amount.
+  // company_id is required: empty or invalid UUID returns codes.InvalidArgument.
+  rpc GetCompanyLayoverSettings(GetCompanyLayoverSettingsRequest) returns (GetCompanyLayoverSettingsResponse);
 }
 
 message DriverCrewFilter {
@@ -454,4 +460,13 @@ message DriverDispatchFacts {
 
 message GetDriverDispatchFactsResponse {
   repeated DriverDispatchFacts data = 1;
+}
+
+message GetCompanyLayoverSettingsRequest {
+  string company_id = 1; // tenant UUID (required)
+}
+
+message GetCompanyLayoverSettingsResponse {
+  bool audit_layover_enabled = 1;
+  double layover_amount = 2;
 }

@@ -62,8 +62,9 @@ const (
 	SystemDocCustomerW9                     SystemDocTypeCode = "CUSTOMER_W9"
 	SystemDocCustomerCertificateOfInsurance SystemDocTypeCode = "CUSTOMER_CERTIFICATE_OF_INSURANCE"
 
-	// Restricted DRIVER papers (DEV-3433) — very private, opened only with
-	// compliance_restricted_view. Neither expires nor is required.
+	// Restricted DRIVER papers (DEV-3433, DEV-5902) — very private: SSN card
+	// opens with private_data_view, drug test with compliance_restricted_view.
+	// Neither expires nor is required.
 	SystemDocDriverSSNCard  SystemDocTypeCode = "DRIVER_SSN_CARD"
 	SystemDocDriverDrugTest SystemDocTypeCode = "DRIVER_DRUG_TEST"
 

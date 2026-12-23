@@ -145,6 +145,15 @@ service VehiclePositionService {
   // [from, to), paged (at most 500 rows a page). Pass next_page_token back
   // until it is empty. The pull status of each driver comes on the first page.
   rpc GetDutyLogs(GetDutyLogsRequest) returns (GetDutyLogsResponse);
+
+  // GetDriversHOSClocks returns cached live HOS remaining clocks for a batch of
+  // TMS driver UUIDs within a company (DEV-5942). Unmatched drivers are omitted
+  // so callers never confuse missing data with 0ms.
+  rpc GetDriversHOSClocks(GetDriversHOSClocksRequest) returns (GetDriversHOSClocksResponse);
+
+  // RefreshCompanyHOSClocks triggers an immediate Samsara HOS clocks fetch for
+  // a company, rate-limited to at most once every 2 minutes per company (DEV-5942).
+  rpc RefreshCompanyHOSClocks(RefreshCompanyHOSClocksRequest) returns (RefreshCompanyHOSClocksResponse);
 }
 
 message ReadTruckNowRequest {
@@ -520,4 +529,37 @@ message GetDutyLogsResponse {
   repeated DutyLogRow rows = 1;
   string next_page_token = 2;
   repeated DriverPullStatus status = 3;
+}
+
+message DriverHOSClock {
+  string driver_id = 1;
+  string provider = 2;             // "samsara" (future: "fiveeld", "motive")
+  string duty_status = 3;          // driving, on_duty, off_duty, sleeper_berth, yard_move, personal_conveyance
+  int64 drive_remaining_ms = 4;    // negative when in violation (overrun ms)
+  int64 shift_remaining_ms = 5;    // negative when in violation (overrun ms)
+  int64 break_remaining_ms = 6;    // negative when in violation (overrun ms)
+  int64 cycle_remaining_ms = 7;    // negative when in violation (overrun ms)
+  bool is_violation = 8;
+  bool is_estimated = 9;
+  google.protobuf.Timestamp synced_at = 10;
+}
+
+message GetDriversHOSClocksRequest {
+  string company_id = 1;
+  repeated string driver_ids = 2;
+}
+
+message GetDriversHOSClocksResponse {
+  repeated DriverHOSClock clocks = 1;
+}
+
+message RefreshCompanyHOSClocksRequest {
+  string company_id = 1;
+}
+
+message RefreshCompanyHOSClocksResponse {
+  bool refreshed = 1;
+  bool rate_limited = 2;
+  int32 retry_after_seconds = 3;
+  google.protobuf.Timestamp synced_at = 4;
 }

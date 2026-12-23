@@ -8,7 +8,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/TMS360/backend-pkg/consts"
 	"github.com/TMS360/backend-pkg/middleware"
+	"github.com/TMS360/backend-pkg/response"
 	"github.com/TMS360/backend-pkg/tmsdb/model"
 	"github.com/google/uuid"
 )
@@ -68,25 +70,52 @@ func (s *Service) Count(ctx context.Context, entityType string, filter json.RawM
 
 func (s *Service) Create(ctx context.Context, input CreateInput) (*SavedFilter, error) {
 	actor, err := middleware.GetActor(ctx)
-	if err != nil {
+	if err != nil || actor == nil || actor.Claims == nil {
 		return nil, ErrAccessDenied
 	}
 
-	count, err := s.repo.CountByUserAndEntity(ctx, actor.Claims.UserID, input.Entity)
-	if err != nil {
-		return nil, err
-	}
-	if count >= maxFiltersPerUser {
-		return nil, ErrMaxFiltersReached
+	isCompanyDefault := input.IsCompanyDefault != nil && *input.IsCompanyDefault
+	if isCompanyDefault {
+		if !isAdminActor(actor) {
+			return nil, response.NewForbidden(
+				"savedfilter: admin role required to create company default",
+				"Only admins can create a company default view",
+			)
+		}
+	} else {
+		count, err := s.repo.CountByUserAndEntity(ctx, actor.Claims.UserID, input.Entity)
+		if err != nil {
+			return nil, err
+		}
+		if count >= maxFiltersPerUser {
+			return nil, ErrMaxFiltersReached
+		}
 	}
 
 	filter := &SavedFilter{
-		UserID: actor.Claims.UserID,
-		Entity: input.Entity,
-		Name:   input.Name,
-		Filter: model.JSONRaw(input.Filter),
-		View:   model.JSONRaw(input.View),
-		Pinned: true,
+		UserID:           actor.Claims.UserID,
+		Entity:           input.Entity,
+		Name:             input.Name,
+		Filter:           model.JSONRaw(input.Filter),
+		View:             model.JSONRaw(input.View),
+		Pinned:           true,
+		IsCompanyDefault: isCompanyDefault,
+	}
+	if actor.Claims.CompanyID != nil {
+		filter.CompanyID = *actor.Claims.CompanyID
+	}
+
+	if isCompanyDefault {
+		err = s.runInTx(ctx, func(txCtx context.Context) error {
+			if err := s.repo.ClearCompanyDefault(txCtx, input.Entity); err != nil {
+				return err
+			}
+			return s.repo.Create(txCtx, filter)
+		})
+		if err != nil {
+			return nil, err
+		}
+		return filter, nil
 	}
 
 	if err := s.repo.Create(ctx, filter); err != nil {
@@ -101,10 +130,33 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, input UpdateInput) (
 		return nil, err
 	}
 
-	if err := s.checkOwnership(ctx, filter); err != nil {
+	if err := s.checkWriteAccess(ctx, filter, input.IsCompanyDefault); err != nil {
 		return nil, err
 	}
 
+	promotingToDefault := input.IsCompanyDefault != nil && *input.IsCompanyDefault && !filter.IsCompanyDefault
+	applyUpdateFields(filter, input)
+
+	if promotingToDefault {
+		err = s.runInTx(ctx, func(txCtx context.Context) error {
+			if err := s.repo.ClearCompanyDefault(txCtx, filter.Entity); err != nil {
+				return err
+			}
+			return s.repo.Update(txCtx, filter)
+		})
+		if err != nil {
+			return nil, err
+		}
+		return filter, nil
+	}
+
+	if err := s.repo.Update(ctx, filter); err != nil {
+		return nil, err
+	}
+	return filter, nil
+}
+
+func applyUpdateFields(filter *SavedFilter, input UpdateInput) {
 	if input.Name != nil {
 		filter.Name = *input.Name
 	}
@@ -117,13 +169,10 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, input UpdateInput) (
 	if input.Pinned != nil {
 		filter.Pinned = *input.Pinned
 	}
-
-	filter.UpdatedAt = time.Now()
-
-	if err := s.repo.Update(ctx, filter); err != nil {
-		return nil, err
+	if input.IsCompanyDefault != nil {
+		filter.IsCompanyDefault = *input.IsCompanyDefault
 	}
-	return filter, nil
+	filter.UpdatedAt = time.Now()
 }
 
 func (s *Service) SetPinned(ctx context.Context, id uuid.UUID, pinned bool) (*SavedFilter, error) {
@@ -132,7 +181,7 @@ func (s *Service) SetPinned(ctx context.Context, id uuid.UUID, pinned bool) (*Sa
 		return nil, err
 	}
 
-	if err := s.checkOwnership(ctx, filter); err != nil {
+	if err := s.checkWriteAccess(ctx, filter, nil); err != nil {
 		return nil, err
 	}
 
@@ -155,7 +204,7 @@ func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 
-	if err := s.checkOwnership(ctx, filter); err != nil {
+	if err := s.checkWriteAccess(ctx, filter, nil); err != nil {
 		return err
 	}
 
@@ -164,7 +213,7 @@ func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
 
 func (s *Service) List(ctx context.Context, entityType string) ([]*SavedFilterWithCount, error) {
 	actor, err := middleware.GetActor(ctx)
-	if err != nil {
+	if err != nil || actor == nil || actor.Claims == nil {
 		return nil, ErrAccessDenied
 	}
 
@@ -199,7 +248,7 @@ func (s *Service) GetByID(ctx context.Context, id uuid.UUID) (*SavedFilterWithCo
 		return nil, err
 	}
 
-	if err := s.checkOwnership(ctx, filter); err != nil {
+	if err := s.checkReadAccess(ctx, filter); err != nil {
 		return nil, err
 	}
 
@@ -217,13 +266,58 @@ func (s *Service) GetByID(ctx context.Context, id uuid.UUID) (*SavedFilterWithCo
 	}, nil
 }
 
-func (s *Service) checkOwnership(ctx context.Context, filter *SavedFilter) error {
+func (s *Service) runInTx(ctx context.Context, fn func(context.Context) error) error {
+	if tm := s.repo.TM(); tm != nil {
+		return tm.WithTransaction(ctx, fn)
+	}
+	return fn(ctx)
+}
+
+func (s *Service) checkReadAccess(ctx context.Context, filter *SavedFilter) error {
 	actor, err := middleware.GetActor(ctx)
-	if err != nil {
+	if err != nil || actor == nil || actor.Claims == nil {
 		return ErrAccessDenied
+	}
+	if filter.IsCompanyDefault {
+		if actor.IsSuperAdmin() {
+			return nil
+		}
+		companyID := actor.GetCompanyID()
+		if companyID == nil || filter.CompanyID != *companyID {
+			return ErrAccessDenied
+		}
+		return nil
 	}
 	if filter.UserID != actor.Claims.UserID {
 		return ErrAccessDenied
 	}
 	return nil
+}
+
+func (s *Service) checkWriteAccess(ctx context.Context, filter *SavedFilter, requestedDefault *bool) error {
+	actor, err := middleware.GetActor(ctx)
+	if err != nil || actor == nil || actor.Claims == nil {
+		return ErrAccessDenied
+	}
+	touchesCompanyDefault := filter.IsCompanyDefault || (requestedDefault != nil && *requestedDefault)
+	if touchesCompanyDefault {
+		if !isAdminActor(actor) {
+			return response.NewForbidden(
+				"savedfilter: admin role required to modify company default",
+				"Only admins can modify a company default view",
+			)
+		}
+		if !filter.IsCompanyDefault && filter.UserID != actor.Claims.UserID {
+			return ErrAccessDenied
+		}
+		return nil
+	}
+	if filter.UserID != actor.Claims.UserID {
+		return ErrAccessDenied
+	}
+	return nil
+}
+
+func isAdminActor(actor *consts.Actor) bool {
+	return actor != nil && (actor.IsAdmin() || actor.IsSuperAdmin())
 }

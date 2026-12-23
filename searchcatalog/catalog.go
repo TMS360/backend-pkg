@@ -302,6 +302,18 @@ var Catalog = []Entity{
 	},
 
 	// =====================================================================
+	// TRUCK_OWNER — tms-loads (DEV-4665). Truck owners (owner-operators and
+	// leasing companies), found by name.
+	// =====================================================================
+	{
+		Code: EntityTruckOwner, Label: "Truck owners",
+		Service: ServiceLoads, Permission: "fleet.trucks.view",
+		Fields: []Field{
+			{Path: "truckOwner.name", Label: "Name", Kind: KindText},
+		},
+	},
+
+	// =====================================================================
 	// TRUCK_OWNER_STATEMENT — backend-accounting (DEV-4664). A truck owner's
 	// settlement, found by its TO- number. Same money right as the driver
 	// statement; never the money on it. Finding the owner by name lives in

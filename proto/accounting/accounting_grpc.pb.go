@@ -28,6 +28,7 @@ const (
 	AccountingService_CreateVendorBillFromTask_FullMethodName   = "/accounting.AccountingService/CreateVendorBillFromTask"
 	AccountingService_RequestAdjustmentFromTask_FullMethodName  = "/accounting.AccountingService/RequestAdjustmentFromTask"
 	AccountingService_GetDriverFuelCardStates_FullMethodName    = "/accounting.AccountingService/GetDriverFuelCardStates"
+	AccountingService_ListExplorerStatements_FullMethodName     = "/accounting.AccountingService/ListExplorerStatements"
 )
 
 // AccountingServiceClient is the client API for AccountingService service.
@@ -126,6 +127,10 @@ type AccountingServiceClient interface {
 	// drivers in the company (provider + sync status). A driver with no row is
 	// absent from the answer. Read-only.
 	GetDriverFuelCardStates(ctx context.Context, in *GetDriverFuelCardStatesRequest, opts ...grpc.CallOption) (*GetDriverFuelCardStatesResponse, error)
+	// ListExplorerStatements returns live driver or truck-owner pay statements
+	// matching optional statement/trip/subject/period filters for Context Explorer
+	// (DEV-4665). Live = not deleted and not superseded. Read-only.
+	ListExplorerStatements(ctx context.Context, in *ListExplorerStatementsRequest, opts ...grpc.CallOption) (*ListExplorerStatementsResponse, error)
 }
 
 type accountingServiceClient struct {
@@ -200,6 +205,16 @@ func (c *accountingServiceClient) GetDriverFuelCardStates(ctx context.Context, i
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetDriverFuelCardStatesResponse)
 	err := c.cc.Invoke(ctx, AccountingService_GetDriverFuelCardStates_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountingServiceClient) ListExplorerStatements(ctx context.Context, in *ListExplorerStatementsRequest, opts ...grpc.CallOption) (*ListExplorerStatementsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListExplorerStatementsResponse)
+	err := c.cc.Invoke(ctx, AccountingService_ListExplorerStatements_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -302,6 +317,10 @@ type AccountingServiceServer interface {
 	// drivers in the company (provider + sync status). A driver with no row is
 	// absent from the answer. Read-only.
 	GetDriverFuelCardStates(context.Context, *GetDriverFuelCardStatesRequest) (*GetDriverFuelCardStatesResponse, error)
+	// ListExplorerStatements returns live driver or truck-owner pay statements
+	// matching optional statement/trip/subject/period filters for Context Explorer
+	// (DEV-4665). Live = not deleted and not superseded. Read-only.
+	ListExplorerStatements(context.Context, *ListExplorerStatementsRequest) (*ListExplorerStatementsResponse, error)
 	mustEmbedUnimplementedAccountingServiceServer()
 }
 
@@ -332,6 +351,9 @@ func (UnimplementedAccountingServiceServer) RequestAdjustmentFromTask(context.Co
 }
 func (UnimplementedAccountingServiceServer) GetDriverFuelCardStates(context.Context, *GetDriverFuelCardStatesRequest) (*GetDriverFuelCardStatesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetDriverFuelCardStates not implemented")
+}
+func (UnimplementedAccountingServiceServer) ListExplorerStatements(context.Context, *ListExplorerStatementsRequest) (*ListExplorerStatementsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListExplorerStatements not implemented")
 }
 func (UnimplementedAccountingServiceServer) mustEmbedUnimplementedAccountingServiceServer() {}
 func (UnimplementedAccountingServiceServer) testEmbeddedByValue()                           {}
@@ -480,6 +502,24 @@ func _AccountingService_GetDriverFuelCardStates_Handler(srv interface{}, ctx con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AccountingService_ListExplorerStatements_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListExplorerStatementsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountingServiceServer).ListExplorerStatements(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountingService_ListExplorerStatements_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountingServiceServer).ListExplorerStatements(ctx, req.(*ListExplorerStatementsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AccountingService_ServiceDesc is the grpc.ServiceDesc for AccountingService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -514,6 +554,10 @@ var AccountingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetDriverFuelCardStates",
 			Handler:    _AccountingService_GetDriverFuelCardStates_Handler,
+		},
+		{
+			MethodName: "ListExplorerStatements",
+			Handler:    _AccountingService_ListExplorerStatements_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

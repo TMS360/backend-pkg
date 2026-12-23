@@ -5015,7 +5015,10 @@ type GetCustomerLoadStatsResponse struct {
 	// Trailing-8-month loads count for this customer, bucketed by pickup month.
 	// Server returns only months that have data; accounting zero-fills to 8 and
 	// merges in per-month revenue.
-	MonthlyTrend  []*MonthlyLoads `protobuf:"bytes,6,rep,name=monthly_trend,json=monthlyTrend,proto3" json:"monthly_trend,omitempty"`
+	MonthlyTrend []*MonthlyLoads `protobuf:"bytes,6,rep,name=monthly_trend,json=monthlyTrend,proto3" json:"monthly_trend,omitempty"`
+	// Customer-scoped count of completed/billed loads only:
+	// COMPLETED, READY_FOR_BILLING, INVOICED, PAID (excludes DELIVERED and TONU).
+	Completed     int64 `protobuf:"varint,7,opt,name=completed,proto3" json:"completed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5090,6 +5093,13 @@ func (x *GetCustomerLoadStatsResponse) GetMonthlyTrend() []*MonthlyLoads {
 		return x.MonthlyTrend
 	}
 	return nil
+}
+
+func (x *GetCustomerLoadStatsResponse) GetCompleted() int64 {
+	if x != nil {
+		return x.Completed
+	}
+	return 0
 }
 
 type MonthlyLoads struct {
@@ -9335,14 +9345,15 @@ const file_loads_loads_proto_rawDesc = "" +
 	"trend_from\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\ttrendFromB\x0e\n" +
 	"\f_period_fromB\f\n" +
 	"\n" +
-	"_period_to\"\x8b\x02\n" +
+	"_period_to\"\xa9\x02\n" +
 	"\x1cGetCustomerLoadStatsResponse\x12\x1b\n" +
 	"\tdoing_now\x18\x01 \x01(\x03R\bdoingNow\x12\x10\n" +
 	"\x03did\x18\x02 \x01(\x03R\x03did\x12\x1c\n" +
 	"\tcancelled\x18\x03 \x01(\x03R\tcancelled\x122\n" +
 	"\x15customer_active_loads\x18\x04 \x01(\x03R\x13customerActiveLoads\x120\n" +
 	"\x14company_active_loads\x18\x05 \x01(\x03R\x12companyActiveLoads\x128\n" +
-	"\rmonthly_trend\x18\x06 \x03(\v2\x13.loads.MonthlyLoadsR\fmonthlyTrend\"E\n" +
+	"\rmonthly_trend\x18\x06 \x03(\v2\x13.loads.MonthlyLoadsR\fmonthlyTrend\x12\x1c\n" +
+	"\tcompleted\x18\a \x01(\x03R\tcompleted\"E\n" +
 	"\fMonthlyLoads\x12\x14\n" +
 	"\x05month\x18\x01 \x01(\tR\x05month\x12\x1f\n" +
 	"\vloads_count\x18\x02 \x01(\x03R\n" +

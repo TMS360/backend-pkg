@@ -1060,6 +1060,10 @@ message GetCustomerLoadStatsResponse {
   // Server returns only months that have data; accounting zero-fills to 8 and
   // merges in per-month revenue.
   repeated MonthlyLoads monthly_trend = 6;
+
+  // Customer-scoped count of completed/billed loads only:
+  // COMPLETED, READY_FOR_BILLING, INVOICED, PAID (excludes DELIVERED and TONU).
+  int64 completed = 7;
 }
 
 message MonthlyLoads {

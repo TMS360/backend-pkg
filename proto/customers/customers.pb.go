@@ -309,8 +309,13 @@ type Customer struct {
 	// broker starts as high-value. Read by backend-load at create only; false
 	// for a broker that was never marked.
 	DefaultHighValue bool `protobuf:"varint,11,opt,name=default_high_value,json=defaultHighValue,proto3" json:"default_high_value,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// CourierCustomer.status as the enums.CompanyStatus string
+	// (ACTIVE / INACTIVE / BLOCKED) (DEV-6003). Used by backend-load (Load Lanes)
+	// to check whether the customer is still ACTIVE when spawning recurring loads.
+	// Empty string only for an older server that does not populate it yet.
+	Status        string `protobuf:"bytes,12,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Customer) Reset() {
@@ -418,6 +423,13 @@ func (x *Customer) GetDefaultHighValue() bool {
 		return x.DefaultHighValue
 	}
 	return false
+}
+
+func (x *Customer) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
 }
 
 type Factoring struct {
@@ -839,7 +851,7 @@ const file_customers_customers_proto_rawDesc = "" +
 	"\x13GetCustomersRequest\x12!\n" +
 	"\fcustomer_ids\x18\x01 \x03(\tR\vcustomerIds\"I\n" +
 	"\x14GetCustomersResponse\x121\n" +
-	"\tcustomers\x18\x01 \x03(\v2\x13.customers.CustomerR\tcustomers\"\xbb\x03\n" +
+	"\tcustomers\x18\x01 \x03(\v2\x13.customers.CustomerR\tcustomers\"\xd3\x03\n" +
 	"\bCustomer\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\fcompany_name\x18\x02 \x01(\tR\vcompanyName\x12\x1b\n" +
@@ -853,7 +865,8 @@ const file_customers_customers_proto_rawDesc = "" +
 	"company_id\x18\t \x01(\tR\tcompanyId\x12&\n" +
 	"\fbilling_type\x18\n" +
 	" \x01(\tH\x02R\vbillingType\x88\x01\x01\x12,\n" +
-	"\x12default_high_value\x18\v \x01(\bR\x10defaultHighValueB\f\n" +
+	"\x12default_high_value\x18\v \x01(\bR\x10defaultHighValue\x12\x16\n" +
+	"\x06status\x18\f \x01(\tR\x06statusB\f\n" +
 	"\n" +
 	"_factoringB\f\n" +
 	"\n" +

@@ -96,6 +96,11 @@ message Customer {
   // broker starts as high-value. Read by backend-load at create only; false
   // for a broker that was never marked.
   bool default_high_value = 11;
+  // CourierCustomer.status as the enums.CompanyStatus string
+  // (ACTIVE / INACTIVE / BLOCKED) (DEV-6003). Used by backend-load (Load Lanes)
+  // to check whether the customer is still ACTIVE when spawning recurring loads.
+  // Empty string only for an older server that does not populate it yet.
+  string status = 12;
 }
 
 message Factoring {

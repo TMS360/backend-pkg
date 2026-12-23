@@ -1,0 +1,103 @@
+package explorelinks
+
+import "testing"
+
+func TestCatalogCompleteness(t *testing.T) {
+	if len(AllRecordTypes) != len(Records) {
+		t.Fatalf("AllRecordTypes (%d) != Records (%d)", len(AllRecordTypes), len(Records))
+	}
+	for _, r := range AllRecordTypes {
+		meta, ok := Records[r]
+		if !ok {
+			t.Fatalf("missing Records entry for %s", r)
+		}
+		if meta.Service == "" || meta.Permission == "" {
+			t.Fatalf("incomplete Records entry for %s: %+v", r, meta)
+		}
+	}
+
+	// Every ordered pair of distinct record types must have a fixed path whose
+	// consecutive steps are backed by a declared edge.
+	for _, from := range AllRecordTypes {
+		for _, to := range AllRecordTypes {
+			p, ok := Path(from, to)
+			if !ok {
+				t.Fatalf("missing path %s -> %s", from, to)
+			}
+			if from == to {
+				if len(p) != 1 || p[0] != from {
+					t.Fatalf("identity path %s = %v", from, p)
+				}
+				continue
+			}
+			if len(p) < 2 || p[0] != from || p[len(p)-1] != to {
+				t.Fatalf("invalid path %s -> %s: %v", from, to, p)
+			}
+			for i := 0; i < len(p)-1; i++ {
+				e, found := FindEdge(p[i], p[i+1])
+				if !found {
+					t.Fatalf("path %s -> %s has undeclared hop %s -> %s", from, to, p[i], p[i+1])
+				}
+				if e.From != p[i] || e.To != p[i+1] || e.Hop == "" || e.Service == "" {
+					t.Fatalf("bad edge for hop %s -> %s: %+v", p[i], p[i+1], e)
+				}
+			}
+		}
+	}
+}
+
+func TestDatedEdges(t *testing.T) {
+	datedPairs := map[[2]RecordType]bool{
+		{RecordOwner, RecordTruck}:  true,
+		{RecordTruck, RecordOwner}:  true,
+		{RecordTruck, RecordDriver}: true,
+		{RecordDriver, RecordTruck}: true,
+	}
+	for _, e := range Edges {
+		want := datedPairs[[2]RecordType{e.From, e.To}]
+		if e.Dated != want {
+			t.Errorf("edge %s -> %s Dated=%v, want %v", e.From, e.To, e.Dated, want)
+		}
+	}
+}
+
+func TestPathForViewerRespectsPermissions(t *testing.T) {
+	// User without accounting.pay_statements.view cannot reach statement types
+	// and never walks through them, while Owner/Truck/Driver/Trip still work.
+	noAccounting := func(r RecordType) bool {
+		return Permission(r) != "accounting.pay_statements.view"
+	}
+
+	visible := VisibleTypes(noAccounting)
+	if len(visible) != 4 {
+		t.Fatalf("visible without accounting = %v, want 4 types", visible)
+	}
+	for _, r := range visible {
+		if r == RecordDriverStatement || r == RecordOwnerStatement {
+			t.Fatalf("statement type %s leaked into VisibleTypes", r)
+		}
+	}
+
+	if _, ok := PathForViewer(RecordOwner, RecordDriverStatement, noAccounting); ok {
+		t.Fatal("expected no path to DRIVER_STATEMENT without accounting permission")
+	}
+	if p, ok := PathForViewer(RecordOwner, RecordTrip, noAccounting); !ok || len(p) != 3 {
+		t.Fatalf("expected OWNER -> TRUCK -> TRIP, got %v (ok=%v)", p, ok)
+	}
+
+	// User without trips cannot walk OWNER -> TRUCK -> TRIP -> DRIVER_STATEMENT,
+	// nor can they walk through TRIP to get from TRUCK to DRIVER_STATEMENT if
+	// DRIVER is readable: BFS finds TRUCK -> DRIVER -> DRIVER_STATEMENT.
+	noTrips := func(r RecordType) bool {
+		return r != RecordTrip
+	}
+	p, ok := PathForViewer(RecordTruck, RecordDriverStatement, noTrips)
+	if !ok {
+		t.Fatal("expected fallback path avoiding unreadable TRIP")
+	}
+	for _, step := range p {
+		if step == RecordTrip {
+			t.Fatalf("path %v stepped through unreadable TRIP", p)
+		}
+	}
+}

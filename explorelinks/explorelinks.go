@@ -1,0 +1,279 @@
+// Package explorelinks is the shared, code-defined graph of links between
+// TMS360 record types (DEV-4665).
+//
+// It sits next to fieldcatalog so Context Explorer (backend-load) and later
+// Board Builder (backend-workspaces) share one source of truth for how record
+// types connect, which service owns each hop, whether a hop is dated, and which
+// permission gates each record type and hop.
+//
+// Like fieldcatalog, this package carries only the semantic contract (no SQL,
+// no gRPC clients). Adding a new record type or link is a reviewed code change
+// with a test.
+package explorelinks
+
+// RecordType is the uppercase record class vocabulary shared with fieldcatalog
+// and Context Explorer's GraphQL enum.
+type RecordType string
+
+const (
+	// RecordOwner is a truck owner (owner-operator or leasing company) in tms-loads.
+	RecordOwner RecordType = "OWNER"
+	// RecordTruck is a truck in tms-loads.
+	RecordTruck RecordType = "TRUCK"
+	// RecordDriver is a driver in tms-auth.
+	RecordDriver RecordType = "DRIVER"
+	// RecordTrip is a trip in tms-loads.
+	RecordTrip RecordType = "TRIP"
+	// RecordDriverStatement is a driver pay statement (ST-) in backend-accounting.
+	RecordDriverStatement RecordType = "DRIVER_STATEMENT"
+	// RecordOwnerStatement is a truck owner settlement (TO-) in backend-accounting.
+	RecordOwnerStatement RecordType = "OWNER_STATEMENT"
+)
+
+// Owning service names matching searchcatalog.
+const (
+	ServiceLoads      = "tms-loads"
+	ServiceTeams      = "tms-teams"
+	ServiceAuth       = "tms-auth"
+	ServiceAccounting = "backend-accounting"
+)
+
+// Hop identifiers used by walkers to dispatch each link to its owning service.
+const (
+	HopOwnershipPeriods         = "ownership_periods"
+	HopCrewHistory              = "crew_history"
+	HopTripsByTruck             = "trips_by_truck"
+	HopTripsByDriver            = "trips_by_driver"
+	HopDriverStatementsByTrip   = "driver_statements_by_trip"
+	HopOwnerStatementsByTrip    = "owner_statements_by_trip"
+	HopDriverStatementsByDriver = "driver_statements_by_driver"
+	HopOwnerStatementsByOwner   = "owner_statements_by_owner"
+)
+
+// AllRecordTypes lists every record type in canonical display order.
+var AllRecordTypes = []RecordType{
+	RecordOwner,
+	RecordTruck,
+	RecordDriver,
+	RecordTrip,
+	RecordDriverStatement,
+	RecordOwnerStatement,
+}
+
+// RecordMeta describes one record type: who owns its rows and which permission
+// gates reading it.
+type RecordMeta struct {
+	Type       RecordType
+	Service    string
+	Permission string
+}
+
+// Records maps each RecordType to its owning service and view permission.
+var Records = map[RecordType]RecordMeta{
+	RecordOwner:           {Type: RecordOwner, Service: ServiceLoads, Permission: "fleet.trucks.view"},
+	RecordTruck:           {Type: RecordTruck, Service: ServiceLoads, Permission: "fleet.trucks.view"},
+	RecordDriver:          {Type: RecordDriver, Service: ServiceAuth, Permission: "drivers.drivers.view"},
+	RecordTrip:            {Type: RecordTrip, Service: ServiceLoads, Permission: "shipments.trips.view"},
+	RecordDriverStatement: {Type: RecordDriverStatement, Service: ServiceAccounting, Permission: "accounting.pay_statements.view"},
+	RecordOwnerStatement:  {Type: RecordOwnerStatement, Service: ServiceAccounting, Permission: "accounting.pay_statements.view"},
+}
+
+// IsValid reports whether r is a declared record type.
+func (r RecordType) IsValid() bool {
+	_, ok := Records[r]
+	return ok
+}
+
+// Permission returns the view permission required to read record type r.
+func Permission(r RecordType) string {
+	return Records[r].Permission
+}
+
+// Edge describes one undirected link between two record types (DEV-4665).
+// Walkers may traverse an edge in either direction via FindEdge.
+type Edge struct {
+	From       RecordType
+	To         RecordType
+	Hop        string
+	Service    string
+	Dated      bool
+	Permission string
+}
+
+// Edges is the canonical list of links between record types.
+var Edges = []Edge{
+	{From: RecordOwner, To: RecordTruck, Hop: HopOwnershipPeriods, Service: ServiceLoads, Dated: true, Permission: "fleet.trucks.view"},
+	{From: RecordTruck, To: RecordDriver, Hop: HopCrewHistory, Service: ServiceTeams, Dated: true, Permission: "drivers.drivers.view"},
+	{From: RecordTruck, To: RecordTrip, Hop: HopTripsByTruck, Service: ServiceLoads, Dated: false, Permission: "shipments.trips.view"},
+	{From: RecordDriver, To: RecordTrip, Hop: HopTripsByDriver, Service: ServiceLoads, Dated: false, Permission: "shipments.trips.view"},
+	{From: RecordTrip, To: RecordDriverStatement, Hop: HopDriverStatementsByTrip, Service: ServiceAccounting, Dated: false, Permission: "accounting.pay_statements.view"},
+	{From: RecordTrip, To: RecordOwnerStatement, Hop: HopOwnerStatementsByTrip, Service: ServiceAccounting, Dated: false, Permission: "accounting.pay_statements.view"},
+	{From: RecordDriver, To: RecordDriverStatement, Hop: HopDriverStatementsByDriver, Service: ServiceAccounting, Dated: false, Permission: "accounting.pay_statements.view"},
+	{From: RecordOwner, To: RecordOwnerStatement, Hop: HopOwnerStatementsByOwner, Service: ServiceAccounting, Dated: false, Permission: "accounting.pay_statements.view"},
+}
+
+// Paths holds the fixed walk path for every ordered pair of distinct record
+// types. Statement paths from cross-entity chips walk through TRIP so per-trip
+// intersection can be enforced cleanly.
+var Paths = map[[2]RecordType][]RecordType{
+	// From OWNER
+	{RecordOwner, RecordTruck}:           {RecordOwner, RecordTruck},
+	{RecordOwner, RecordDriver}:          {RecordOwner, RecordTruck, RecordDriver},
+	{RecordOwner, RecordTrip}:            {RecordOwner, RecordTruck, RecordTrip},
+	{RecordOwner, RecordOwnerStatement}:  {RecordOwner, RecordOwnerStatement},
+	{RecordOwner, RecordDriverStatement}: {RecordOwner, RecordTruck, RecordTrip, RecordDriverStatement},
+
+	// From TRUCK
+	{RecordTruck, RecordOwner}:           {RecordTruck, RecordOwner},
+	{RecordTruck, RecordDriver}:          {RecordTruck, RecordDriver},
+	{RecordTruck, RecordTrip}:            {RecordTruck, RecordTrip},
+	{RecordTruck, RecordDriverStatement}: {RecordTruck, RecordTrip, RecordDriverStatement},
+	{RecordTruck, RecordOwnerStatement}:  {RecordTruck, RecordTrip, RecordOwnerStatement},
+
+	// From DRIVER
+	{RecordDriver, RecordTruck}:           {RecordDriver, RecordTruck},
+	{RecordDriver, RecordOwner}:           {RecordDriver, RecordTruck, RecordOwner},
+	{RecordDriver, RecordTrip}:            {RecordDriver, RecordTrip},
+	{RecordDriver, RecordDriverStatement}: {RecordDriver, RecordDriverStatement},
+	{RecordDriver, RecordOwnerStatement}:  {RecordDriver, RecordTrip, RecordOwnerStatement},
+
+	// From TRIP
+	{RecordTrip, RecordTruck}:           {RecordTrip, RecordTruck},
+	{RecordTrip, RecordOwner}:           {RecordTrip, RecordTruck, RecordOwner},
+	{RecordTrip, RecordDriver}:          {RecordTrip, RecordDriver},
+	{RecordTrip, RecordDriverStatement}: {RecordTrip, RecordDriverStatement},
+	{RecordTrip, RecordOwnerStatement}:  {RecordTrip, RecordOwnerStatement},
+
+	// From DRIVER_STATEMENT
+	{RecordDriverStatement, RecordDriver}:         {RecordDriverStatement, RecordDriver},
+	{RecordDriverStatement, RecordTrip}:           {RecordDriverStatement, RecordTrip},
+	{RecordDriverStatement, RecordTruck}:          {RecordDriverStatement, RecordTrip, RecordTruck},
+	{RecordDriverStatement, RecordOwner}:          {RecordDriverStatement, RecordTrip, RecordTruck, RecordOwner},
+	{RecordDriverStatement, RecordOwnerStatement}: {RecordDriverStatement, RecordTrip, RecordOwnerStatement},
+
+	// From OWNER_STATEMENT
+	{RecordOwnerStatement, RecordOwner}:           {RecordOwnerStatement, RecordOwner},
+	{RecordOwnerStatement, RecordTrip}:            {RecordOwnerStatement, RecordTrip},
+	{RecordOwnerStatement, RecordTruck}:           {RecordOwnerStatement, RecordTrip, RecordTruck},
+	{RecordOwnerStatement, RecordDriver}:          {RecordOwnerStatement, RecordTrip, RecordDriver},
+	{RecordOwnerStatement, RecordDriverStatement}: {RecordOwnerStatement, RecordTrip, RecordDriverStatement},
+}
+
+// FindEdge returns the link between from and to oriented from -> to.
+// When traversed in reverse of the canonical Edges entry, From and To are
+// swapped and Permission reflects the target type's view permission.
+func FindEdge(from, to RecordType) (Edge, bool) {
+	for _, e := range Edges {
+		if e.From == from && e.To == to {
+			return e, true
+		}
+		if e.From == to && e.To == from {
+			return Edge{
+				From:       from,
+				To:         to,
+				Hop:        e.Hop,
+				Service:    e.Service,
+				Dated:      e.Dated,
+				Permission: Permission(to),
+			}, true
+		}
+	}
+	return Edge{}, false
+}
+
+// Path returns a copy of the fixed path from `from` to `to`.
+// When from == to, it returns a single-element slice [from].
+func Path(from, to RecordType) ([]RecordType, bool) {
+	if !from.IsValid() || !to.IsValid() {
+		return nil, false
+	}
+	if from == to {
+		return []RecordType{from}, true
+	}
+	p, ok := Paths[[2]RecordType{from, to}]
+	if !ok {
+		return nil, false
+	}
+	out := make([]RecordType, len(p))
+	copy(out, p)
+	return out, true
+}
+
+// PathForViewer returns a path from `from` to `to` using only record types the
+// viewer may read. If the fixed path is fully readable it is returned directly;
+// otherwise BFS finds the shortest readable path, never stepping through an
+// unreadable type.
+func PathForViewer(from, to RecordType, canRead func(RecordType) bool) ([]RecordType, bool) {
+	if !from.IsValid() || !to.IsValid() || canRead == nil {
+		return nil, false
+	}
+	if !canRead(from) || !canRead(to) {
+		return nil, false
+	}
+	if from == to {
+		return []RecordType{from}, true
+	}
+	if fixed, ok := Path(from, to); ok && allReadable(fixed, canRead) {
+		return fixed, true
+	}
+	return bfsReadablePath(from, to, canRead)
+}
+
+func allReadable(path []RecordType, canRead func(RecordType) bool) bool {
+	for _, r := range path {
+		if !canRead(r) {
+			return false
+		}
+	}
+	return true
+}
+
+func bfsReadablePath(from, to RecordType, canRead func(RecordType) bool) ([]RecordType, bool) {
+	visited := map[RecordType]bool{from: true}
+	queue := [][]RecordType{{from}}
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+		last := cur[len(cur)-1]
+		for _, next := range neighbors(last) {
+			if visited[next] || !canRead(next) {
+				continue
+			}
+			nextPath := make([]RecordType, len(cur)+1)
+			copy(nextPath, cur)
+			nextPath[len(cur)] = next
+			if next == to {
+				return nextPath, true
+			}
+			visited[next] = true
+			queue = append(queue, nextPath)
+		}
+	}
+	return nil, false
+}
+
+func neighbors(r RecordType) []RecordType {
+	var out []RecordType
+	for _, e := range Edges {
+		if e.From == r {
+			out = append(out, e.To)
+		} else if e.To == r {
+			out = append(out, e.From)
+		}
+	}
+	return out
+}
+
+// VisibleTypes returns all record types in canonical order that pass canRead.
+func VisibleTypes(canRead func(RecordType) bool) []RecordType {
+	if canRead == nil {
+		return nil
+	}
+	out := make([]RecordType, 0, len(AllRecordTypes))
+	for _, r := range AllRecordTypes {
+		if canRead(r) {
+			out = append(out, r)
+		}
+	}
+	return out
+}

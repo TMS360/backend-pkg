@@ -105,6 +105,11 @@ service AccountingService {
   // drivers in the company (provider + sync status). A driver with no row is
   // absent from the answer. Read-only.
   rpc GetDriverFuelCardStates(GetDriverFuelCardStatesRequest) returns (GetDriverFuelCardStatesResponse);
+
+  // ListExplorerStatements returns live driver or truck-owner pay statements
+  // matching optional statement/trip/subject/period filters for Context Explorer
+  // (DEV-4665). Live = not deleted and not superseded. Read-only.
+  rpc ListExplorerStatements(ListExplorerStatementsRequest) returns (ListExplorerStatementsResponse);
 }
 
 message GetDriverFuelCardStatesRequest {
@@ -347,4 +352,47 @@ message RequestAdjustmentFromTaskResponse {
   string status = 3;
   // True when the adjustment was there before this call (a retry).
   bool already_existed = 4;
+}
+
+// ExplorerStatementKind selects driver vs truck-owner settlements for Context
+// Explorer reads (DEV-4665).
+enum ExplorerStatementKind {
+  EXPLORER_STATEMENT_KIND_UNSPECIFIED = 0;
+  EXPLORER_STATEMENT_KIND_DRIVER = 1;
+  EXPLORER_STATEMENT_KIND_OWNER = 2;
+}
+
+message ListExplorerStatementsRequest {
+  string company_id = 1;
+  ExplorerStatementKind kind = 2;
+  // Optional filters; non-empty lists restrict to matching records.
+  repeated string statement_ids = 3;
+  repeated string trip_ids = 4;
+  // driver_id for DRIVER, truck_owner_id for OWNER.
+  repeated string subject_ids = 5;
+  // Optional period overlap filter: statement overlaps [period_from, period_to].
+  google.protobuf.Timestamp period_from = 6;
+  google.protobuf.Timestamp period_to = 7;
+  // Maximum rows to return (server caps at 501 so callers detect >500).
+  int32 limit = 8;
+}
+
+message ExplorerStatementRow {
+  string statement_id = 1;
+  // Human number: "ST-000123" for driver, "TO-000123" for owner.
+  string display_number = 2;
+  // driver_id for DRIVER, truck_owner_id for OWNER.
+  string subject_id = 3;
+  string status = 4;
+  google.protobuf.Timestamp period_start = 5;
+  google.protobuf.Timestamp period_end = 6;
+  double net_pay = 7;
+  // Trip IDs attached to this statement (used for per-trip intersection and
+  // statement -> trip traversal).
+  repeated string trip_ids = 8;
+}
+
+message ListExplorerStatementsResponse {
+  repeated ExplorerStatementRow rows = 1;
+  bool over_cap = 2;
 }

@@ -10,17 +10,19 @@ import (
 type CountFunc func(ctx context.Context, filter json.RawMessage) (int64, error)
 
 type CreateInput struct {
-	Name   string
-	Entity string
-	Filter json.RawMessage
-	View   json.RawMessage
+	Name             string
+	Entity           string
+	Filter           json.RawMessage
+	View             json.RawMessage
+	IsCompanyDefault *bool
 }
 
 type UpdateInput struct {
-	Name   *string
-	Filter *json.RawMessage
-	View   *json.RawMessage
-	Pinned *bool
+	Name             *string
+	Filter           *json.RawMessage
+	View             *json.RawMessage
+	Pinned           *bool
+	IsCompanyDefault *bool
 }
 
 type SavedFilterWithCount struct {

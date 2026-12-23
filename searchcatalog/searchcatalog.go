@@ -63,6 +63,8 @@ const (
 	EntityFile         = "FILE"
 	EntityInvoice      = "INVOICE"
 	EntityPayStatement = "PAY_STATEMENT"
+	// EntityTruckOwner is a truck owner (owner-operator or leasing company) in tms-loads (DEV-4665).
+	EntityTruckOwner = "TRUCK_OWNER"
 	// EntityTruckOwnerStatement is a truck owner (TO-) settlement (DEV-4664).
 	EntityTruckOwnerStatement = "TRUCK_OWNER_STATEMENT"
 )

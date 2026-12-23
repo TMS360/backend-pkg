@@ -239,6 +239,57 @@ func (VendorBillSourceKind) EnumDescriptor() ([]byte, []int) {
 	return file_accounting_accounting_proto_rawDescGZIP(), []int{3}
 }
 
+// ExplorerStatementKind selects driver vs truck-owner settlements for Context
+// Explorer reads (DEV-4665).
+type ExplorerStatementKind int32
+
+const (
+	ExplorerStatementKind_EXPLORER_STATEMENT_KIND_UNSPECIFIED ExplorerStatementKind = 0
+	ExplorerStatementKind_EXPLORER_STATEMENT_KIND_DRIVER      ExplorerStatementKind = 1
+	ExplorerStatementKind_EXPLORER_STATEMENT_KIND_OWNER       ExplorerStatementKind = 2
+)
+
+// Enum value maps for ExplorerStatementKind.
+var (
+	ExplorerStatementKind_name = map[int32]string{
+		0: "EXPLORER_STATEMENT_KIND_UNSPECIFIED",
+		1: "EXPLORER_STATEMENT_KIND_DRIVER",
+		2: "EXPLORER_STATEMENT_KIND_OWNER",
+	}
+	ExplorerStatementKind_value = map[string]int32{
+		"EXPLORER_STATEMENT_KIND_UNSPECIFIED": 0,
+		"EXPLORER_STATEMENT_KIND_DRIVER":      1,
+		"EXPLORER_STATEMENT_KIND_OWNER":       2,
+	}
+)
+
+func (x ExplorerStatementKind) Enum() *ExplorerStatementKind {
+	p := new(ExplorerStatementKind)
+	*p = x
+	return p
+}
+
+func (x ExplorerStatementKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ExplorerStatementKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_accounting_accounting_proto_enumTypes[4].Descriptor()
+}
+
+func (ExplorerStatementKind) Type() protoreflect.EnumType {
+	return &file_accounting_accounting_proto_enumTypes[4]
+}
+
+func (x ExplorerStatementKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ExplorerStatementKind.Descriptor instead.
+func (ExplorerStatementKind) EnumDescriptor() ([]byte, []int) {
+	return file_accounting_accounting_proto_rawDescGZIP(), []int{4}
+}
+
 type GetDriverFuelCardStatesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CompanyId     string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
@@ -1454,6 +1505,266 @@ func (x *RequestAdjustmentFromTaskResponse) GetAlreadyExisted() bool {
 	return false
 }
 
+type ListExplorerStatementsRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	Kind      ExplorerStatementKind  `protobuf:"varint,2,opt,name=kind,proto3,enum=accounting.ExplorerStatementKind" json:"kind,omitempty"`
+	// Optional filters; non-empty lists restrict to matching records.
+	StatementIds []string `protobuf:"bytes,3,rep,name=statement_ids,json=statementIds,proto3" json:"statement_ids,omitempty"`
+	TripIds      []string `protobuf:"bytes,4,rep,name=trip_ids,json=tripIds,proto3" json:"trip_ids,omitempty"`
+	// driver_id for DRIVER, truck_owner_id for OWNER.
+	SubjectIds []string `protobuf:"bytes,5,rep,name=subject_ids,json=subjectIds,proto3" json:"subject_ids,omitempty"`
+	// Optional period overlap filter: statement overlaps [period_from, period_to].
+	PeriodFrom *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=period_from,json=periodFrom,proto3" json:"period_from,omitempty"`
+	PeriodTo   *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=period_to,json=periodTo,proto3" json:"period_to,omitempty"`
+	// Maximum rows to return (server caps at 501 so callers detect >500).
+	Limit         int32 `protobuf:"varint,8,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListExplorerStatementsRequest) Reset() {
+	*x = ListExplorerStatementsRequest{}
+	mi := &file_accounting_accounting_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListExplorerStatementsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListExplorerStatementsRequest) ProtoMessage() {}
+
+func (x *ListExplorerStatementsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_accounting_accounting_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListExplorerStatementsRequest.ProtoReflect.Descriptor instead.
+func (*ListExplorerStatementsRequest) Descriptor() ([]byte, []int) {
+	return file_accounting_accounting_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ListExplorerStatementsRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *ListExplorerStatementsRequest) GetKind() ExplorerStatementKind {
+	if x != nil {
+		return x.Kind
+	}
+	return ExplorerStatementKind_EXPLORER_STATEMENT_KIND_UNSPECIFIED
+}
+
+func (x *ListExplorerStatementsRequest) GetStatementIds() []string {
+	if x != nil {
+		return x.StatementIds
+	}
+	return nil
+}
+
+func (x *ListExplorerStatementsRequest) GetTripIds() []string {
+	if x != nil {
+		return x.TripIds
+	}
+	return nil
+}
+
+func (x *ListExplorerStatementsRequest) GetSubjectIds() []string {
+	if x != nil {
+		return x.SubjectIds
+	}
+	return nil
+}
+
+func (x *ListExplorerStatementsRequest) GetPeriodFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PeriodFrom
+	}
+	return nil
+}
+
+func (x *ListExplorerStatementsRequest) GetPeriodTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PeriodTo
+	}
+	return nil
+}
+
+func (x *ListExplorerStatementsRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type ExplorerStatementRow struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	StatementId string                 `protobuf:"bytes,1,opt,name=statement_id,json=statementId,proto3" json:"statement_id,omitempty"`
+	// Human number: "ST-000123" for driver, "TO-000123" for owner.
+	DisplayNumber string `protobuf:"bytes,2,opt,name=display_number,json=displayNumber,proto3" json:"display_number,omitempty"`
+	// driver_id for DRIVER, truck_owner_id for OWNER.
+	SubjectId   string                 `protobuf:"bytes,3,opt,name=subject_id,json=subjectId,proto3" json:"subject_id,omitempty"`
+	Status      string                 `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
+	PeriodStart *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=period_start,json=periodStart,proto3" json:"period_start,omitempty"`
+	PeriodEnd   *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=period_end,json=periodEnd,proto3" json:"period_end,omitempty"`
+	NetPay      float64                `protobuf:"fixed64,7,opt,name=net_pay,json=netPay,proto3" json:"net_pay,omitempty"`
+	// Trip IDs attached to this statement (used for per-trip intersection and
+	// statement -> trip traversal).
+	TripIds       []string `protobuf:"bytes,8,rep,name=trip_ids,json=tripIds,proto3" json:"trip_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExplorerStatementRow) Reset() {
+	*x = ExplorerStatementRow{}
+	mi := &file_accounting_accounting_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExplorerStatementRow) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExplorerStatementRow) ProtoMessage() {}
+
+func (x *ExplorerStatementRow) ProtoReflect() protoreflect.Message {
+	mi := &file_accounting_accounting_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExplorerStatementRow.ProtoReflect.Descriptor instead.
+func (*ExplorerStatementRow) Descriptor() ([]byte, []int) {
+	return file_accounting_accounting_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ExplorerStatementRow) GetStatementId() string {
+	if x != nil {
+		return x.StatementId
+	}
+	return ""
+}
+
+func (x *ExplorerStatementRow) GetDisplayNumber() string {
+	if x != nil {
+		return x.DisplayNumber
+	}
+	return ""
+}
+
+func (x *ExplorerStatementRow) GetSubjectId() string {
+	if x != nil {
+		return x.SubjectId
+	}
+	return ""
+}
+
+func (x *ExplorerStatementRow) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *ExplorerStatementRow) GetPeriodStart() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PeriodStart
+	}
+	return nil
+}
+
+func (x *ExplorerStatementRow) GetPeriodEnd() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PeriodEnd
+	}
+	return nil
+}
+
+func (x *ExplorerStatementRow) GetNetPay() float64 {
+	if x != nil {
+		return x.NetPay
+	}
+	return 0
+}
+
+func (x *ExplorerStatementRow) GetTripIds() []string {
+	if x != nil {
+		return x.TripIds
+	}
+	return nil
+}
+
+type ListExplorerStatementsResponse struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Rows          []*ExplorerStatementRow `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
+	OverCap       bool                    `protobuf:"varint,2,opt,name=over_cap,json=overCap,proto3" json:"over_cap,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListExplorerStatementsResponse) Reset() {
+	*x = ListExplorerStatementsResponse{}
+	mi := &file_accounting_accounting_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListExplorerStatementsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListExplorerStatementsResponse) ProtoMessage() {}
+
+func (x *ListExplorerStatementsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_accounting_accounting_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListExplorerStatementsResponse.ProtoReflect.Descriptor instead.
+func (*ListExplorerStatementsResponse) Descriptor() ([]byte, []int) {
+	return file_accounting_accounting_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ListExplorerStatementsResponse) GetRows() []*ExplorerStatementRow {
+	if x != nil {
+		return x.Rows
+	}
+	return nil
+}
+
+func (x *ListExplorerStatementsResponse) GetOverCap() bool {
+	if x != nil {
+		return x.OverCap
+	}
+	return false
+}
+
 var File_accounting_accounting_proto protoreflect.FileDescriptor
 
 const file_accounting_accounting_proto_rawDesc = "" +
@@ -1569,7 +1880,33 @@ const file_accounting_accounting_proto_rawDesc = "" +
 	"\radjustment_id\x18\x01 \x01(\tR\fadjustmentId\x12%\n" +
 	"\x0edisplay_number\x18\x02 \x01(\tR\rdisplayNumber\x12\x16\n" +
 	"\x06status\x18\x03 \x01(\tR\x06status\x12'\n" +
-	"\x0falready_existed\x18\x04 \x01(\bR\x0ealreadyExisted*U\n" +
+	"\x0falready_existed\x18\x04 \x01(\bR\x0ealreadyExisted\"\xe2\x02\n" +
+	"\x1dListExplorerStatementsRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x125\n" +
+	"\x04kind\x18\x02 \x01(\x0e2!.accounting.ExplorerStatementKindR\x04kind\x12#\n" +
+	"\rstatement_ids\x18\x03 \x03(\tR\fstatementIds\x12\x19\n" +
+	"\btrip_ids\x18\x04 \x03(\tR\atripIds\x12\x1f\n" +
+	"\vsubject_ids\x18\x05 \x03(\tR\n" +
+	"subjectIds\x12;\n" +
+	"\vperiod_from\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"periodFrom\x127\n" +
+	"\tperiod_to\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\bperiodTo\x12\x14\n" +
+	"\x05limit\x18\b \x01(\x05R\x05limit\"\xc5\x02\n" +
+	"\x14ExplorerStatementRow\x12!\n" +
+	"\fstatement_id\x18\x01 \x01(\tR\vstatementId\x12%\n" +
+	"\x0edisplay_number\x18\x02 \x01(\tR\rdisplayNumber\x12\x1d\n" +
+	"\n" +
+	"subject_id\x18\x03 \x01(\tR\tsubjectId\x12\x16\n" +
+	"\x06status\x18\x04 \x01(\tR\x06status\x12=\n" +
+	"\fperiod_start\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\vperiodStart\x129\n" +
+	"\n" +
+	"period_end\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tperiodEnd\x12\x17\n" +
+	"\anet_pay\x18\a \x01(\x01R\x06netPay\x12\x19\n" +
+	"\btrip_ids\x18\b \x03(\tR\atripIds\"q\n" +
+	"\x1eListExplorerStatementsResponse\x124\n" +
+	"\x04rows\x18\x01 \x03(\v2 .accounting.ExplorerStatementRowR\x04rows\x12\x19\n" +
+	"\bover_cap\x18\x02 \x01(\bR\aoverCap*U\n" +
 	"\tAssetKind\x12\x1a\n" +
 	"\x16ASSET_KIND_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10ASSET_KIND_TRUCK\x10\x01\x12\x16\n" +
@@ -1589,14 +1926,19 @@ const file_accounting_accounting_proto_rawDesc = "" +
 	"\x14VendorBillSourceKind\x12'\n" +
 	"#VENDOR_BILL_SOURCE_KIND_UNSPECIFIED\x10\x00\x12&\n" +
 	"\"VENDOR_BILL_SOURCE_KIND_WORK_ORDER\x10\x01\x12'\n" +
-	"#VENDOR_BILL_SOURCE_KIND_SAFETY_CASE\x10\x022\xa4\x05\n" +
+	"#VENDOR_BILL_SOURCE_KIND_SAFETY_CASE\x10\x02*\x87\x01\n" +
+	"\x15ExplorerStatementKind\x12'\n" +
+	"#EXPLORER_STATEMENT_KIND_UNSPECIFIED\x10\x00\x12\"\n" +
+	"\x1eEXPLORER_STATEMENT_KIND_DRIVER\x10\x01\x12!\n" +
+	"\x1dEXPLORER_STATEMENT_KIND_OWNER\x10\x022\x95\x06\n" +
 	"\x11AccountingService\x12`\n" +
 	"\x11CreateAssetCharge\x12$.accounting.CreateAssetChargeRequest\x1a%.accounting.CreateAssetChargeResponse\x12c\n" +
 	"\x12ListTruckWeeklyPnL\x12%.accounting.ListTruckWeeklyPnLRequest\x1a&.accounting.ListTruckWeeklyPnLResponse\x12c\n" +
 	"\x12ListTripStatements\x12%.accounting.ListTripStatementsRequest\x1a&.accounting.ListTripStatementsResponse\x12u\n" +
 	"\x18CreateVendorBillFromTask\x12+.accounting.CreateVendorBillFromTaskRequest\x1a,.accounting.CreateVendorBillFromTaskResponse\x12x\n" +
 	"\x19RequestAdjustmentFromTask\x12,.accounting.RequestAdjustmentFromTaskRequest\x1a-.accounting.RequestAdjustmentFromTaskResponse\x12r\n" +
-	"\x17GetDriverFuelCardStates\x12*.accounting.GetDriverFuelCardStatesRequest\x1a+.accounting.GetDriverFuelCardStatesResponseB0Z.github.com/TMS360/backend-pkg/proto/accountingb\x06proto3"
+	"\x17GetDriverFuelCardStates\x12*.accounting.GetDriverFuelCardStatesRequest\x1a+.accounting.GetDriverFuelCardStatesResponse\x12o\n" +
+	"\x16ListExplorerStatements\x12).accounting.ListExplorerStatementsRequest\x1a*.accounting.ListExplorerStatementsResponseB0Z.github.com/TMS360/backend-pkg/proto/accountingb\x06proto3"
 
 var (
 	file_accounting_accounting_proto_rawDescOnce sync.Once
@@ -1610,63 +1952,75 @@ func file_accounting_accounting_proto_rawDescGZIP() []byte {
 	return file_accounting_accounting_proto_rawDescData
 }
 
-var file_accounting_accounting_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_accounting_accounting_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_accounting_accounting_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_accounting_accounting_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_accounting_accounting_proto_goTypes = []any{
 	(AssetKind)(0),                            // 0: accounting.AssetKind
 	(ChargeFault)(0),                          // 1: accounting.ChargeFault
 	(ChargeSourceKind)(0),                     // 2: accounting.ChargeSourceKind
 	(VendorBillSourceKind)(0),                 // 3: accounting.VendorBillSourceKind
-	(*GetDriverFuelCardStatesRequest)(nil),    // 4: accounting.GetDriverFuelCardStatesRequest
-	(*DriverFuelCardState)(nil),               // 5: accounting.DriverFuelCardState
-	(*GetDriverFuelCardStatesResponse)(nil),   // 6: accounting.GetDriverFuelCardStatesResponse
-	(*CreateAssetChargeRequest)(nil),          // 7: accounting.CreateAssetChargeRequest
-	(*CreateAssetChargeResponse)(nil),         // 8: accounting.CreateAssetChargeResponse
-	(*ListTruckWeeklyPnLRequest)(nil),         // 9: accounting.ListTruckWeeklyPnLRequest
-	(*TruckWeekPnL)(nil),                      // 10: accounting.TruckWeekPnL
-	(*ListTruckWeeklyPnLResponse)(nil),        // 11: accounting.ListTruckWeeklyPnLResponse
-	(*ListTripStatementsRequest)(nil),         // 12: accounting.ListTripStatementsRequest
-	(*TripStatement)(nil),                     // 13: accounting.TripStatement
-	(*ListTripStatementsResponse)(nil),        // 14: accounting.ListTripStatementsResponse
-	(*VendorBillLineInput)(nil),               // 15: accounting.VendorBillLineInput
-	(*CreateVendorBillFromTaskRequest)(nil),   // 16: accounting.CreateVendorBillFromTaskRequest
-	(*CreateVendorBillFromTaskResponse)(nil),  // 17: accounting.CreateVendorBillFromTaskResponse
-	(*RequestAdjustmentFromTaskRequest)(nil),  // 18: accounting.RequestAdjustmentFromTaskRequest
-	(*RequestAdjustmentFromTaskResponse)(nil), // 19: accounting.RequestAdjustmentFromTaskResponse
-	(*timestamppb.Timestamp)(nil),             // 20: google.protobuf.Timestamp
+	(ExplorerStatementKind)(0),                // 4: accounting.ExplorerStatementKind
+	(*GetDriverFuelCardStatesRequest)(nil),    // 5: accounting.GetDriverFuelCardStatesRequest
+	(*DriverFuelCardState)(nil),               // 6: accounting.DriverFuelCardState
+	(*GetDriverFuelCardStatesResponse)(nil),   // 7: accounting.GetDriverFuelCardStatesResponse
+	(*CreateAssetChargeRequest)(nil),          // 8: accounting.CreateAssetChargeRequest
+	(*CreateAssetChargeResponse)(nil),         // 9: accounting.CreateAssetChargeResponse
+	(*ListTruckWeeklyPnLRequest)(nil),         // 10: accounting.ListTruckWeeklyPnLRequest
+	(*TruckWeekPnL)(nil),                      // 11: accounting.TruckWeekPnL
+	(*ListTruckWeeklyPnLResponse)(nil),        // 12: accounting.ListTruckWeeklyPnLResponse
+	(*ListTripStatementsRequest)(nil),         // 13: accounting.ListTripStatementsRequest
+	(*TripStatement)(nil),                     // 14: accounting.TripStatement
+	(*ListTripStatementsResponse)(nil),        // 15: accounting.ListTripStatementsResponse
+	(*VendorBillLineInput)(nil),               // 16: accounting.VendorBillLineInput
+	(*CreateVendorBillFromTaskRequest)(nil),   // 17: accounting.CreateVendorBillFromTaskRequest
+	(*CreateVendorBillFromTaskResponse)(nil),  // 18: accounting.CreateVendorBillFromTaskResponse
+	(*RequestAdjustmentFromTaskRequest)(nil),  // 19: accounting.RequestAdjustmentFromTaskRequest
+	(*RequestAdjustmentFromTaskResponse)(nil), // 20: accounting.RequestAdjustmentFromTaskResponse
+	(*ListExplorerStatementsRequest)(nil),     // 21: accounting.ListExplorerStatementsRequest
+	(*ExplorerStatementRow)(nil),              // 22: accounting.ExplorerStatementRow
+	(*ListExplorerStatementsResponse)(nil),    // 23: accounting.ListExplorerStatementsResponse
+	(*timestamppb.Timestamp)(nil),             // 24: google.protobuf.Timestamp
 }
 var file_accounting_accounting_proto_depIdxs = []int32{
-	5,  // 0: accounting.GetDriverFuelCardStatesResponse.states:type_name -> accounting.DriverFuelCardState
+	6,  // 0: accounting.GetDriverFuelCardStatesResponse.states:type_name -> accounting.DriverFuelCardState
 	0,  // 1: accounting.CreateAssetChargeRequest.asset_type:type_name -> accounting.AssetKind
-	20, // 2: accounting.CreateAssetChargeRequest.charge_date:type_name -> google.protobuf.Timestamp
+	24, // 2: accounting.CreateAssetChargeRequest.charge_date:type_name -> google.protobuf.Timestamp
 	1,  // 3: accounting.CreateAssetChargeRequest.fault:type_name -> accounting.ChargeFault
 	2,  // 4: accounting.CreateAssetChargeRequest.source_kind:type_name -> accounting.ChargeSourceKind
-	20, // 5: accounting.ListTruckWeeklyPnLRequest.from:type_name -> google.protobuf.Timestamp
-	20, // 6: accounting.ListTruckWeeklyPnLRequest.to:type_name -> google.protobuf.Timestamp
-	20, // 7: accounting.TruckWeekPnL.week_start:type_name -> google.protobuf.Timestamp
-	10, // 8: accounting.ListTruckWeeklyPnLResponse.rows:type_name -> accounting.TruckWeekPnL
-	13, // 9: accounting.ListTripStatementsResponse.rows:type_name -> accounting.TripStatement
+	24, // 5: accounting.ListTruckWeeklyPnLRequest.from:type_name -> google.protobuf.Timestamp
+	24, // 6: accounting.ListTruckWeeklyPnLRequest.to:type_name -> google.protobuf.Timestamp
+	24, // 7: accounting.TruckWeekPnL.week_start:type_name -> google.protobuf.Timestamp
+	11, // 8: accounting.ListTruckWeeklyPnLResponse.rows:type_name -> accounting.TruckWeekPnL
+	14, // 9: accounting.ListTripStatementsResponse.rows:type_name -> accounting.TripStatement
 	3,  // 10: accounting.CreateVendorBillFromTaskRequest.source_kind:type_name -> accounting.VendorBillSourceKind
-	20, // 11: accounting.CreateVendorBillFromTaskRequest.bill_date:type_name -> google.protobuf.Timestamp
+	24, // 11: accounting.CreateVendorBillFromTaskRequest.bill_date:type_name -> google.protobuf.Timestamp
 	0,  // 12: accounting.CreateVendorBillFromTaskRequest.asset_type:type_name -> accounting.AssetKind
-	15, // 13: accounting.CreateVendorBillFromTaskRequest.lines:type_name -> accounting.VendorBillLineInput
-	7,  // 14: accounting.AccountingService.CreateAssetCharge:input_type -> accounting.CreateAssetChargeRequest
-	9,  // 15: accounting.AccountingService.ListTruckWeeklyPnL:input_type -> accounting.ListTruckWeeklyPnLRequest
-	12, // 16: accounting.AccountingService.ListTripStatements:input_type -> accounting.ListTripStatementsRequest
-	16, // 17: accounting.AccountingService.CreateVendorBillFromTask:input_type -> accounting.CreateVendorBillFromTaskRequest
-	18, // 18: accounting.AccountingService.RequestAdjustmentFromTask:input_type -> accounting.RequestAdjustmentFromTaskRequest
-	4,  // 19: accounting.AccountingService.GetDriverFuelCardStates:input_type -> accounting.GetDriverFuelCardStatesRequest
-	8,  // 20: accounting.AccountingService.CreateAssetCharge:output_type -> accounting.CreateAssetChargeResponse
-	11, // 21: accounting.AccountingService.ListTruckWeeklyPnL:output_type -> accounting.ListTruckWeeklyPnLResponse
-	14, // 22: accounting.AccountingService.ListTripStatements:output_type -> accounting.ListTripStatementsResponse
-	17, // 23: accounting.AccountingService.CreateVendorBillFromTask:output_type -> accounting.CreateVendorBillFromTaskResponse
-	19, // 24: accounting.AccountingService.RequestAdjustmentFromTask:output_type -> accounting.RequestAdjustmentFromTaskResponse
-	6,  // 25: accounting.AccountingService.GetDriverFuelCardStates:output_type -> accounting.GetDriverFuelCardStatesResponse
-	20, // [20:26] is the sub-list for method output_type
-	14, // [14:20] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	16, // 13: accounting.CreateVendorBillFromTaskRequest.lines:type_name -> accounting.VendorBillLineInput
+	4,  // 14: accounting.ListExplorerStatementsRequest.kind:type_name -> accounting.ExplorerStatementKind
+	24, // 15: accounting.ListExplorerStatementsRequest.period_from:type_name -> google.protobuf.Timestamp
+	24, // 16: accounting.ListExplorerStatementsRequest.period_to:type_name -> google.protobuf.Timestamp
+	24, // 17: accounting.ExplorerStatementRow.period_start:type_name -> google.protobuf.Timestamp
+	24, // 18: accounting.ExplorerStatementRow.period_end:type_name -> google.protobuf.Timestamp
+	22, // 19: accounting.ListExplorerStatementsResponse.rows:type_name -> accounting.ExplorerStatementRow
+	8,  // 20: accounting.AccountingService.CreateAssetCharge:input_type -> accounting.CreateAssetChargeRequest
+	10, // 21: accounting.AccountingService.ListTruckWeeklyPnL:input_type -> accounting.ListTruckWeeklyPnLRequest
+	13, // 22: accounting.AccountingService.ListTripStatements:input_type -> accounting.ListTripStatementsRequest
+	17, // 23: accounting.AccountingService.CreateVendorBillFromTask:input_type -> accounting.CreateVendorBillFromTaskRequest
+	19, // 24: accounting.AccountingService.RequestAdjustmentFromTask:input_type -> accounting.RequestAdjustmentFromTaskRequest
+	5,  // 25: accounting.AccountingService.GetDriverFuelCardStates:input_type -> accounting.GetDriverFuelCardStatesRequest
+	21, // 26: accounting.AccountingService.ListExplorerStatements:input_type -> accounting.ListExplorerStatementsRequest
+	9,  // 27: accounting.AccountingService.CreateAssetCharge:output_type -> accounting.CreateAssetChargeResponse
+	12, // 28: accounting.AccountingService.ListTruckWeeklyPnL:output_type -> accounting.ListTruckWeeklyPnLResponse
+	15, // 29: accounting.AccountingService.ListTripStatements:output_type -> accounting.ListTripStatementsResponse
+	18, // 30: accounting.AccountingService.CreateVendorBillFromTask:output_type -> accounting.CreateVendorBillFromTaskResponse
+	20, // 31: accounting.AccountingService.RequestAdjustmentFromTask:output_type -> accounting.RequestAdjustmentFromTaskResponse
+	7,  // 32: accounting.AccountingService.GetDriverFuelCardStates:output_type -> accounting.GetDriverFuelCardStatesResponse
+	23, // 33: accounting.AccountingService.ListExplorerStatements:output_type -> accounting.ListExplorerStatementsResponse
+	27, // [27:34] is the sub-list for method output_type
+	20, // [20:27] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_accounting_accounting_proto_init() }
@@ -1679,8 +2033,8 @@ func file_accounting_accounting_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_accounting_accounting_proto_rawDesc), len(file_accounting_accounting_proto_rawDesc)),
-			NumEnums:      4,
-			NumMessages:   16,
+			NumEnums:      5,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

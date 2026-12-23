@@ -128,6 +128,7 @@ func TestCatalog_Lookups(t *testing.T) {
 		[]string{
 			searchcatalog.EntityLoad, searchcatalog.EntityTrip,
 			searchcatalog.EntityTruck, searchcatalog.EntityTrailer,
+			searchcatalog.EntityTruckOwner,
 		},
 		codesOf(loads),
 		"tms-loads owns the shipment and fleet entities")

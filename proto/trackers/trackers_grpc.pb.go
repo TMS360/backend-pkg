@@ -351,19 +351,21 @@ var TrackersService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	VehiclePositionService_GetVehicleRoute_FullMethodName        = "/trackers.VehiclePositionService/GetVehicleRoute"
-	VehiclePositionService_GetVehicleRoutes_FullMethodName       = "/trackers.VehiclePositionService/GetVehicleRoutes"
-	VehiclePositionService_SaveEstimatedRoute_FullMethodName     = "/trackers.VehiclePositionService/SaveEstimatedRoute"
-	VehiclePositionService_GetEstimatedRoute_FullMethodName      = "/trackers.VehiclePositionService/GetEstimatedRoute"
-	VehiclePositionService_GetEstimatedRoutes_FullMethodName     = "/trackers.VehiclePositionService/GetEstimatedRoutes"
-	VehiclePositionService_LookupGeocodeCache_FullMethodName     = "/trackers.VehiclePositionService/LookupGeocodeCache"
-	VehiclePositionService_GetCurrentDutyStatus_FullMethodName   = "/trackers.VehiclePositionService/GetCurrentDutyStatus"
-	VehiclePositionService_GetLatestFuelLevels_FullMethodName    = "/trackers.VehiclePositionService/GetLatestFuelLevels"
-	VehiclePositionService_ReadTruckNow_FullMethodName           = "/trackers.VehiclePositionService/ReadTruckNow"
-	VehiclePositionService_ListEldDriversAndUnits_FullMethodName = "/trackers.VehiclePositionService/ListEldDriversAndUnits"
-	VehiclePositionService_SetEldDriverLink_FullMethodName       = "/trackers.VehiclePositionService/SetEldDriverLink"
-	VehiclePositionService_PullEldDriverAgain_FullMethodName     = "/trackers.VehiclePositionService/PullEldDriverAgain"
-	VehiclePositionService_GetDutyLogs_FullMethodName            = "/trackers.VehiclePositionService/GetDutyLogs"
+	VehiclePositionService_GetVehicleRoute_FullMethodName         = "/trackers.VehiclePositionService/GetVehicleRoute"
+	VehiclePositionService_GetVehicleRoutes_FullMethodName        = "/trackers.VehiclePositionService/GetVehicleRoutes"
+	VehiclePositionService_SaveEstimatedRoute_FullMethodName      = "/trackers.VehiclePositionService/SaveEstimatedRoute"
+	VehiclePositionService_GetEstimatedRoute_FullMethodName       = "/trackers.VehiclePositionService/GetEstimatedRoute"
+	VehiclePositionService_GetEstimatedRoutes_FullMethodName      = "/trackers.VehiclePositionService/GetEstimatedRoutes"
+	VehiclePositionService_LookupGeocodeCache_FullMethodName      = "/trackers.VehiclePositionService/LookupGeocodeCache"
+	VehiclePositionService_GetCurrentDutyStatus_FullMethodName    = "/trackers.VehiclePositionService/GetCurrentDutyStatus"
+	VehiclePositionService_GetLatestFuelLevels_FullMethodName     = "/trackers.VehiclePositionService/GetLatestFuelLevels"
+	VehiclePositionService_ReadTruckNow_FullMethodName            = "/trackers.VehiclePositionService/ReadTruckNow"
+	VehiclePositionService_ListEldDriversAndUnits_FullMethodName  = "/trackers.VehiclePositionService/ListEldDriversAndUnits"
+	VehiclePositionService_SetEldDriverLink_FullMethodName        = "/trackers.VehiclePositionService/SetEldDriverLink"
+	VehiclePositionService_PullEldDriverAgain_FullMethodName      = "/trackers.VehiclePositionService/PullEldDriverAgain"
+	VehiclePositionService_GetDutyLogs_FullMethodName             = "/trackers.VehiclePositionService/GetDutyLogs"
+	VehiclePositionService_GetDriversHOSClocks_FullMethodName     = "/trackers.VehiclePositionService/GetDriversHOSClocks"
+	VehiclePositionService_RefreshCompanyHOSClocks_FullMethodName = "/trackers.VehiclePositionService/RefreshCompanyHOSClocks"
 )
 
 // VehiclePositionServiceClient is the client API for VehiclePositionService service.
@@ -419,6 +421,13 @@ type VehiclePositionServiceClient interface {
 	// [from, to), paged (at most 500 rows a page). Pass next_page_token back
 	// until it is empty. The pull status of each driver comes on the first page.
 	GetDutyLogs(ctx context.Context, in *GetDutyLogsRequest, opts ...grpc.CallOption) (*GetDutyLogsResponse, error)
+	// GetDriversHOSClocks returns cached live HOS remaining clocks for a batch of
+	// TMS driver UUIDs within a company (DEV-5942). Unmatched drivers are omitted
+	// so callers never confuse missing data with 0ms.
+	GetDriversHOSClocks(ctx context.Context, in *GetDriversHOSClocksRequest, opts ...grpc.CallOption) (*GetDriversHOSClocksResponse, error)
+	// RefreshCompanyHOSClocks triggers an immediate Samsara HOS clocks fetch for
+	// a company, rate-limited to at most once every 2 minutes per company (DEV-5942).
+	RefreshCompanyHOSClocks(ctx context.Context, in *RefreshCompanyHOSClocksRequest, opts ...grpc.CallOption) (*RefreshCompanyHOSClocksResponse, error)
 }
 
 type vehiclePositionServiceClient struct {
@@ -559,6 +568,26 @@ func (c *vehiclePositionServiceClient) GetDutyLogs(ctx context.Context, in *GetD
 	return out, nil
 }
 
+func (c *vehiclePositionServiceClient) GetDriversHOSClocks(ctx context.Context, in *GetDriversHOSClocksRequest, opts ...grpc.CallOption) (*GetDriversHOSClocksResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetDriversHOSClocksResponse)
+	err := c.cc.Invoke(ctx, VehiclePositionService_GetDriversHOSClocks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *vehiclePositionServiceClient) RefreshCompanyHOSClocks(ctx context.Context, in *RefreshCompanyHOSClocksRequest, opts ...grpc.CallOption) (*RefreshCompanyHOSClocksResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RefreshCompanyHOSClocksResponse)
+	err := c.cc.Invoke(ctx, VehiclePositionService_RefreshCompanyHOSClocks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // VehiclePositionServiceServer is the server API for VehiclePositionService service.
 // All implementations must embed UnimplementedVehiclePositionServiceServer
 // for forward compatibility.
@@ -612,6 +641,13 @@ type VehiclePositionServiceServer interface {
 	// [from, to), paged (at most 500 rows a page). Pass next_page_token back
 	// until it is empty. The pull status of each driver comes on the first page.
 	GetDutyLogs(context.Context, *GetDutyLogsRequest) (*GetDutyLogsResponse, error)
+	// GetDriversHOSClocks returns cached live HOS remaining clocks for a batch of
+	// TMS driver UUIDs within a company (DEV-5942). Unmatched drivers are omitted
+	// so callers never confuse missing data with 0ms.
+	GetDriversHOSClocks(context.Context, *GetDriversHOSClocksRequest) (*GetDriversHOSClocksResponse, error)
+	// RefreshCompanyHOSClocks triggers an immediate Samsara HOS clocks fetch for
+	// a company, rate-limited to at most once every 2 minutes per company (DEV-5942).
+	RefreshCompanyHOSClocks(context.Context, *RefreshCompanyHOSClocksRequest) (*RefreshCompanyHOSClocksResponse, error)
 	mustEmbedUnimplementedVehiclePositionServiceServer()
 }
 
@@ -660,6 +696,12 @@ func (UnimplementedVehiclePositionServiceServer) PullEldDriverAgain(context.Cont
 }
 func (UnimplementedVehiclePositionServiceServer) GetDutyLogs(context.Context, *GetDutyLogsRequest) (*GetDutyLogsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetDutyLogs not implemented")
+}
+func (UnimplementedVehiclePositionServiceServer) GetDriversHOSClocks(context.Context, *GetDriversHOSClocksRequest) (*GetDriversHOSClocksResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetDriversHOSClocks not implemented")
+}
+func (UnimplementedVehiclePositionServiceServer) RefreshCompanyHOSClocks(context.Context, *RefreshCompanyHOSClocksRequest) (*RefreshCompanyHOSClocksResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RefreshCompanyHOSClocks not implemented")
 }
 func (UnimplementedVehiclePositionServiceServer) mustEmbedUnimplementedVehiclePositionServiceServer() {
 }
@@ -917,6 +959,42 @@ func _VehiclePositionService_GetDutyLogs_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _VehiclePositionService_GetDriversHOSClocks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetDriversHOSClocksRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VehiclePositionServiceServer).GetDriversHOSClocks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VehiclePositionService_GetDriversHOSClocks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VehiclePositionServiceServer).GetDriversHOSClocks(ctx, req.(*GetDriversHOSClocksRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _VehiclePositionService_RefreshCompanyHOSClocks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RefreshCompanyHOSClocksRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VehiclePositionServiceServer).RefreshCompanyHOSClocks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VehiclePositionService_RefreshCompanyHOSClocks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VehiclePositionServiceServer).RefreshCompanyHOSClocks(ctx, req.(*RefreshCompanyHOSClocksRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // VehiclePositionService_ServiceDesc is the grpc.ServiceDesc for VehiclePositionService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -975,6 +1053,14 @@ var VehiclePositionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetDutyLogs",
 			Handler:    _VehiclePositionService_GetDutyLogs_Handler,
+		},
+		{
+			MethodName: "GetDriversHOSClocks",
+			Handler:    _VehiclePositionService_GetDriversHOSClocks_Handler,
+		},
+		{
+			MethodName: "RefreshCompanyHOSClocks",
+			Handler:    _VehiclePositionService_RefreshCompanyHOSClocks_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

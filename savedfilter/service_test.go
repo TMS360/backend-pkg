@@ -122,15 +122,39 @@ func (r *fakeRepo) CountByUserAndEntity(ctx context.Context, userID uuid.UUID, e
 func (r *fakeRepo) ClearCompanyDefault(ctx context.Context, entityType string) error {
 	r.clearCalls++
 	actor, _ := ctx.Value(consts.ActorCtx).(*consts.Actor)
-	for _, f := range r.rows {
+	var toDelete []uuid.UUID
+	for id, f := range r.rows {
 		if actor != nil && actor.GetCompanyID() != nil && f.CompanyID != *actor.GetCompanyID() {
 			continue
 		}
-		if f.Entity == entityType && f.IsCompanyDefault {
-			f.IsCompanyDefault = false
+		if f.Entity != entityType || !f.IsCompanyDefault {
+			continue
 		}
+		if r.hasPersonalWithSameName(f) {
+			toDelete = append(toDelete, id)
+			continue
+		}
+		f.IsCompanyDefault = false
+	}
+	for _, id := range toDelete {
+		delete(r.rows, id)
 	}
 	return nil
+}
+
+func (r *fakeRepo) hasPersonalWithSameName(target *SavedFilter) bool {
+	for _, other := range r.rows {
+		if other.ID == target.ID || other.IsCompanyDefault {
+			continue
+		}
+		if other.UserID == target.UserID &&
+			other.CompanyID == target.CompanyID &&
+			other.Entity == target.Entity &&
+			other.Name == target.Name {
+			return true
+		}
+	}
+	return false
 }
 
 func actorCtx(userID, companyID uuid.UUID, role enums.UserRoleEnum) context.Context {
@@ -386,4 +410,71 @@ func TestCompanyDefault_CrossCompanyIsolation(t *testing.T) {
 
 	_, err = svc.GetByID(dispBCtx, defA.ID)
 	require.Error(t, err)
+}
+
+// AC 2 Edge Case E2: Admin owns both a personal view and a company default with the
+// same name on the same entity; replacing or promoting a new company default deletes
+// the colliding prior default rather than failing uq_saved_filter_name_personal.
+func TestCompanyDefault_ReplaceWhenSameNamePersonalExists(t *testing.T) {
+	repo := newFakeRepo()
+	svc := NewService(repo)
+
+	companyA := uuid.New()
+	adminID := uuid.New()
+	adminCtx := actorCtx(adminID, companyA, enums.UserRoleAdmin)
+	dispCtx := actorCtx(uuid.New(), companyA, enums.UserRoleDispatcher)
+
+	personal, err := svc.Create(adminCtx, CreateInput{
+		Entity: "planning_board",
+		Name:   "Collide",
+		Filter: json.RawMessage(`{"v":"personal"}`),
+		View:   json.RawMessage(`{}`),
+	})
+	require.NoError(t, err)
+
+	firstDef, err := svc.Create(adminCtx, CreateInput{
+		Entity:           "planning_board",
+		Name:             "Collide",
+		Filter:           json.RawMessage(`{"v":"default1"}`),
+		View:             json.RawMessage(`{}`),
+		IsCompanyDefault: boolPtr(true),
+	})
+	require.NoError(t, err)
+
+	secondDef, err := svc.Create(adminCtx, CreateInput{
+		Entity:           "planning_board",
+		Name:             "Collide v2",
+		Filter:           json.RawMessage(`{"v":"default2"}`),
+		View:             json.RawMessage(`{}`),
+		IsCompanyDefault: boolPtr(true),
+	})
+	require.NoError(t, err)
+	assert.True(t, secondDef.IsCompanyDefault)
+	assert.NotContains(t, repo.rows, firstDef.ID, "colliding prior default should be deleted")
+	assert.Contains(t, repo.rows, personal.ID, "admin personal view must be preserved")
+	assert.False(t, repo.rows[personal.ID].IsCompanyDefault)
+
+	dispList, err := svc.List(dispCtx, "planning_board")
+	require.NoError(t, err)
+	require.Len(t, dispList, 1)
+	assert.Equal(t, secondDef.ID, dispList[0].ID)
+
+	// Same-name promote: create another default with the same name as personal, then promote personal.
+	thirdDef, err := svc.Create(adminCtx, CreateInput{
+		Entity:           "planning_board",
+		Name:             "Collide",
+		Filter:           json.RawMessage(`{"v":"default3"}`),
+		View:             json.RawMessage(`{}`),
+		IsCompanyDefault: boolPtr(true),
+	})
+	require.NoError(t, err)
+	assert.Contains(t, repo.rows, secondDef.ID, "non-colliding prior default is demoted, not deleted")
+	assert.False(t, repo.rows[secondDef.ID].IsCompanyDefault)
+
+	promoted, err := svc.Update(adminCtx, personal.ID, UpdateInput{
+		IsCompanyDefault: boolPtr(true),
+	})
+	require.NoError(t, err)
+	assert.True(t, promoted.IsCompanyDefault)
+	assert.NotContains(t, repo.rows, thirdDef.ID, "colliding prior default deleted on promote")
 }

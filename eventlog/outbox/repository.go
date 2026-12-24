@@ -17,6 +17,12 @@ type Repository interface {
 	DeleteBatch(ctx context.Context, ids []string) error
 }
 
+// TopicFilteredRepository is an optional extension of Repository that skips
+// pending rows belonging to topics currently in failure cooldown.
+type TopicFilteredRepository interface {
+	FetchPendingBatchExcludingTopics(ctx context.Context, limit int, excludeTopics []string) ([]*model.OutboxEvent, error)
+}
+
 type repo struct {
 	tm tmsdb.TransactionManager
 }
@@ -27,12 +33,21 @@ func NewOutboxEventRepository(tm tmsdb.TransactionManager) Repository {
 
 // FetchPendingBatch locks and returns the next batch of events.
 func (r *repo) FetchPendingBatch(ctx context.Context, limit int) ([]*model.OutboxEvent, error) {
+	return r.FetchPendingBatchExcludingTopics(ctx, limit, nil)
+}
+
+// FetchPendingBatchExcludingTopics locks and returns the next batch of PENDING
+// events, skipping any effective topic listed in excludeTopics.
+func (r *repo) FetchPendingBatchExcludingTopics(ctx context.Context, limit int, excludeTopics []string) ([]*model.OutboxEvent, error) {
 	var eventsList []*model.OutboxEvent
 
-	err := r.tm.GetDB(ctx).
+	q := r.tm.GetDB(ctx).
 		Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"}).
-		Where("status = ?", "PENDING").
-		Order("created_at ASC").
+		Where("status = ?", StatusPending)
+	if len(excludeTopics) > 0 {
+		q = q.Where("COALESCE(NULLIF(topic, ''), entity_type) NOT IN ?", excludeTopics)
+	}
+	err := q.Order("created_at ASC").
 		Limit(limit).
 		Find(&eventsList).Error
 

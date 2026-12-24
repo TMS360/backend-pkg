@@ -18,6 +18,11 @@ import (
 	"github.com/segmentio/kafka-go"
 )
 
+// DefaultFetchMaxWait caps how long Kafka waits to fill MinBytes on a quiet
+// topic, keeping small event delivery well under a second instead of kafka-go's
+// 10-second default.
+const DefaultFetchMaxWait = 300 * time.Millisecond
+
 // SystemHandlerFunc is simpler than ActionFunc because it doesn't need DB config
 type SystemHandlerFunc func(ctx context.Context, event events.EventPayload) error
 
@@ -50,6 +55,7 @@ func NewConsumer(
 		GroupID:        groupID,
 		MinBytes:       10e3,
 		MaxBytes:       10e6,
+		MaxWait:        DefaultFetchMaxWait,
 		CommitInterval: 1 * time.Second,
 	})
 

@@ -67,6 +67,15 @@ const (
 	EntityTruckOwner = "TRUCK_OWNER"
 	// EntityTruckOwnerStatement is a truck owner (TO-) settlement (DEV-4664).
 	EntityTruckOwnerStatement = "TRUCK_OWNER_STATEMENT"
+	// Phase 5 Context Explorer / top search entities (DEV-6137).
+	EntityWorkOrder           = "WORK_ORDER"
+	EntityCase                = "CASE"
+	EntityClaim               = "CLAIM"
+	EntityVendor              = "VENDOR"
+	EntityVendorBill          = "VENDOR_BILL"
+	EntityExpense             = "EXPENSE"
+	EntityDispatchTeam        = "DISPATCH_TEAM"
+	EntityDispatcherStatement = "DISPATCHER_STATEMENT"
 )
 
 // FieldKind tells the query classifier whether a field is worth searching for

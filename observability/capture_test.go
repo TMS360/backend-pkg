@@ -3,12 +3,14 @@ package observability
 import (
 	"context"
 	"errors"
+	"reflect"
 	"testing"
 
 	"github.com/TMS360/backend-pkg/consts"
 	"github.com/TMS360/backend-pkg/middleware"
 	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // mockHubCtx wires a MockTransport-backed hub onto a context and flips the
@@ -108,4 +110,66 @@ func TestCapture_DisabledIsNoop(t *testing.T) {
 	// Must not panic despite a nil-actor, no-hub context.
 	CaptureWarningWithCtx(context.Background(), errors.New("x"))
 	CaptureWithCtx(context.Background(), errors.New("y"))
+	CaptureWithFingerprint(context.Background(), errors.New("z"), []string{"accounting-outbox-lag"}, map[string]string{"lag": "6m0s"})
+}
+
+// CaptureWithFingerprint must collapse dynamic error messages under one fixed
+// fingerprint while preserving each event's tags and message (DEV-6191).
+func TestCaptureWithFingerprint_GroupsDifferentMessagesAndSetsTags(t *testing.T) {
+	ctx, mt := mockHubCtx(t, context.Background())
+	fp := []string{"accounting-outbox-lag"}
+
+	CaptureWithFingerprint(ctx,
+		errors.New("accounting outbox lag 6m0s exceeds 5m0s threshold (pending_events=3)"),
+		fp,
+		map[string]string{"lag": "6m0s", "threshold": "5m0s", "pending_events": "3"},
+	)
+	CaptureWithFingerprint(ctx,
+		errors.New("accounting outbox lag 11h8m19s exceeds 5m0s threshold (pending_events=52)"),
+		fp,
+		map[string]string{"lag": "11h8m19s", "threshold": "5m0s", "pending_events": "52"},
+	)
+
+	events := mt.Events()
+	if len(events) != 2 {
+		t.Fatalf("got %d events, want 2", len(events))
+	}
+	for i, ev := range events {
+		if ev.Level != sentry.LevelError {
+			t.Errorf("event %d Level = %q, want %q", i, ev.Level, sentry.LevelError)
+		}
+		if !reflect.DeepEqual(ev.Fingerprint, fp) {
+			t.Errorf("event %d Fingerprint = %v, want %v", i, ev.Fingerprint, fp)
+		}
+	}
+	if events[0].Tags["lag"] != "6m0s" || events[0].Tags["threshold"] != "5m0s" || events[0].Tags["pending_events"] != "3" {
+		t.Errorf("event 0 tags = %v", events[0].Tags)
+	}
+	if events[1].Tags["lag"] != "11h8m19s" || events[1].Tags["threshold"] != "5m0s" || events[1].Tags["pending_events"] != "52" {
+		t.Errorf("event 1 tags = %v", events[1].Tags)
+	}
+	if len(events[0].Exception) == 0 || events[0].Exception[0].Value != "accounting outbox lag 6m0s exceeds 5m0s threshold (pending_events=3)" {
+		t.Errorf("event 0 exception = %+v", events[0].Exception)
+	}
+	if len(events[1].Exception) == 0 || events[1].Exception[0].Value != "accounting outbox lag 11h8m19s exceeds 5m0s threshold (pending_events=52)" {
+		t.Errorf("event 1 exception = %+v", events[1].Exception)
+	}
+}
+
+// Empty fingerprint keeps default grouping; nil error is a no-op; transient PG
+// errors are suppressed like CaptureWithCtx.
+func TestCaptureWithFingerprint_EdgeCases(t *testing.T) {
+	ctx, mt := mockHubCtx(t, context.Background())
+
+	CaptureWithFingerprint(ctx, nil, []string{"k"}, nil)
+	CaptureWithFingerprint(ctx, &pgconn.PgError{Code: "57P01"}, []string{"k"}, nil)
+	CaptureWithFingerprint(ctx, errors.New("default group"), nil, nil)
+
+	events := mt.Events()
+	if len(events) != 1 {
+		t.Fatalf("got %d events, want 1", len(events))
+	}
+	if len(events[0].Fingerprint) != 0 {
+		t.Errorf("Fingerprint = %v, want empty", events[0].Fingerprint)
+	}
 }

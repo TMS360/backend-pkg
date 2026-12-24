@@ -670,11 +670,14 @@ func (fb *FilterBuilder) OrderByDefault(defaultOrder string) *FilterBuilder {
 
 // ApplySort applies sorting from []*SortInput with allowed fields validation.
 // If no valid sorts are provided, defaults to "created_at DESC".
+// When the model has a single primary key and the query has no GROUP BY or
+// DISTINCT, a table-qualified primary key tie-breaker is appended last so
+// offset pagination stays deterministic across equal sort values.
 // allowedFields maps GraphQL field names (camelCase) to actual database column names.
 // Accepts both camelCase and snake_case input: "createdAt" and "created_at" both match.
 // Example: allowedFields = map[string]string{"createdAt": "created_at", "name": "name"}
 func (fb *FilterBuilder) ApplySort(sorts []*SortInput, allowedFields map[string]string) *FilterBuilder {
-	applied := false
+	appliedOrders := make([]string, 0, len(sorts)+1)
 	for _, s := range sorts {
 		if s == nil {
 			continue
@@ -691,15 +694,20 @@ func (fb *FilterBuilder) ApplySort(sorts []*SortInput, allowedFields map[string]
 		if s.Order == SortOrderDesc {
 			dir = "DESC"
 		}
-		fb.db = fb.db.Order(col + " " + dir)
-		applied = true
+		orderExpr := col + " " + dir
+		fb.db = fb.db.Order(orderExpr)
+		appliedOrders = append(appliedOrders, orderExpr)
 	}
-	if !applied {
+	if len(appliedOrders) == 0 {
 		fallback := fb.defaultOrder
 		if fallback == "" {
 			fallback = "created_at DESC"
 		}
 		fb.db = fb.db.Order(fallback)
+		appliedOrders = append(appliedOrders, fallback)
+	}
+	if tiebreak := fb.stableSortTiebreak(appliedOrders); tiebreak != "" {
+		fb.db = fb.db.Order(tiebreak)
 	}
 	return fb
 }

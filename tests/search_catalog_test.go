@@ -135,6 +135,32 @@ func TestCatalog_Lookups(t *testing.T) {
 
 	assert.Contains(t, searchcatalog.Services(), searchcatalog.ServiceMediator)
 	assert.Len(t, searchcatalog.Codes(), len(searchcatalog.Catalog))
+
+	tasks := searchcatalog.ForService(searchcatalog.ServiceTasks)
+	assert.ElementsMatch(t,
+		[]string{
+			searchcatalog.EntityTask, searchcatalog.EntityWorkOrder,
+			searchcatalog.EntityCase, searchcatalog.EntityClaim,
+		},
+		codesOf(tasks),
+		"backend-tasks owns tasks, work orders, cases and claims")
+
+	accounting := searchcatalog.ForService(searchcatalog.ServiceAccounting)
+	assert.ElementsMatch(t,
+		[]string{
+			searchcatalog.EntityInvoice, searchcatalog.EntityPayStatement,
+			searchcatalog.EntityTruckOwnerStatement, searchcatalog.EntityVendor,
+			searchcatalog.EntityVendorBill, searchcatalog.EntityExpense,
+			searchcatalog.EntityDispatcherStatement,
+		},
+		codesOf(accounting),
+		"backend-accounting owns invoices, statements, vendors, bills and expenses")
+
+	teams := searchcatalog.ForService(searchcatalog.ServiceTeams)
+	assert.ElementsMatch(t,
+		[]string{searchcatalog.EntityCrew, searchcatalog.EntityDispatchTeam},
+		codesOf(teams),
+		"tms-teams owns crews and dispatch teams")
 }
 
 func codesOf(in []searchcatalog.Entity) []string {

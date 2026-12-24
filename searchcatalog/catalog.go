@@ -326,4 +326,115 @@ var Catalog = []Entity{
 			{Path: "truckOwnerStatement.number", Label: "Statement #", Kind: KindNumber},
 		},
 	},
+
+	// =====================================================================
+	// WORK_ORDER — backend-tasks (DEV-6137). Maintenance work orders (WO-),
+	// found by number, title or shop vendor name; never cost.
+	// =====================================================================
+	{
+		Code: EntityWorkOrder, Label: "Work orders",
+		Service: ServiceTasks, Permission: "fleet.maintenance.view",
+		Fields: []Field{
+			{Path: "workOrder.number", Label: "Work order #", Kind: KindNumber},
+			{Path: "workOrder.title", Label: "Title", Kind: KindText},
+			{Path: "workOrder.vendorName", Label: "Vendor", Kind: KindText},
+		},
+	},
+
+	// =====================================================================
+	// CASE — backend-tasks (DEV-6137). Risk (RM-) and Safety (SFT-) cases,
+	// found by case number, title or subject.
+	// =====================================================================
+	{
+		Code: EntityCase, Label: "Cases",
+		Service: ServiceTasks, Permission: "tasks.tasks.view",
+		Fields: []Field{
+			{Path: "case.number", Label: "Case #", Kind: KindNumber},
+			{Path: "case.title", Label: "Title", Kind: KindText},
+			{Path: "case.description", Label: "Subject", Kind: KindText},
+		},
+	},
+
+	// =====================================================================
+	// CLAIM — backend-tasks (DEV-6137). Insurance claims (CLM-), gated by
+	// flat claims_view permission; never claimed/settled amounts.
+	// =====================================================================
+	{
+		Code: EntityClaim, Label: "Claims",
+		Service: ServiceTasks, Permission: "claims_view",
+		Fields: []Field{
+			{Path: "claim.number", Label: "Claim #", Kind: KindNumber},
+			{Path: "claim.coverage", Label: "Coverage", Kind: KindText},
+			{Path: "claim.insurerRef", Label: "Insurer ref", Kind: KindCode},
+		},
+	},
+
+	// =====================================================================
+	// VENDOR — backend-accounting (DEV-6137). Outside vendors (repair shops,
+	// insurers, lessors, utilities), found by name, phone or email.
+	// =====================================================================
+	{
+		Code: EntityVendor, Label: "Vendors",
+		Service: ServiceAccounting, Permission: "accounting.vendors.view",
+		Fields: []Field{
+			{Path: "vendor.name", Label: "Vendor", Kind: KindText},
+			{Path: "vendor.phone", Label: "Phone", Kind: KindPhone},
+			{Path: "vendor.email", Label: "Email", Kind: KindEmail},
+		},
+	},
+
+	// =====================================================================
+	// VENDOR_BILL — backend-accounting (DEV-6137). Vendor bills, found by
+	// bill number, source reference or vendor name; never totals or balances.
+	// =====================================================================
+	{
+		Code: EntityVendorBill, Label: "Vendor bills",
+		Service: ServiceAccounting, Permission: "accounting.vendor_bills.view",
+		Fields: []Field{
+			{Path: "vendorBill.billNumber", Label: "Bill #", Kind: KindNumber},
+			{Path: "vendorBill.sourceRef", Label: "Reference #", Kind: KindNumber},
+		},
+		Relations: []Relation{
+			{Path: "vendorBill.vendor.name", Label: "Vendor", Kind: KindText, Target: EntityVendor},
+		},
+	},
+
+	// =====================================================================
+	// EXPENSE — backend-accounting (DEV-6137). Company expenses, found by
+	// expense number, title/memo, merchant/vendor or category; never amount.
+	// =====================================================================
+	{
+		Code: EntityExpense, Label: "Expenses",
+		Service: ServiceAccounting, Permission: "accounting.expenses.view",
+		Fields: []Field{
+			{Path: "expense.number", Label: "Expense #", Kind: KindNumber},
+			{Path: "expense.memo", Label: "Title", Kind: KindText},
+			{Path: "expense.merchant", Label: "Vendor", Kind: KindText},
+			{Path: "expense.category", Label: "Category", Kind: KindText},
+		},
+	},
+
+	// =====================================================================
+	// DISPATCH_TEAM — tms-teams (DEV-6137). Dispatch teams, found by name.
+	// =====================================================================
+	{
+		Code: EntityDispatchTeam, Label: "Dispatch teams",
+		Service: ServiceTeams, Permission: "teams.teams.view",
+		Fields: []Field{
+			{Path: "dispatchTeam.name", Label: "Team", Kind: KindText},
+		},
+	},
+
+	// =====================================================================
+	// DISPATCHER_STATEMENT — backend-accounting (DEV-6137). Dispatcher pay
+	// statements, found by statement number or dispatcher name; never money.
+	// =====================================================================
+	{
+		Code: EntityDispatcherStatement, Label: "Dispatcher statements",
+		Service: ServiceAccounting, Permission: "accounting.pay_statements.view",
+		Fields: []Field{
+			{Path: "dispatcherStatement.number", Label: "Statement #", Kind: KindNumber},
+			{Path: "dispatcherStatement.dispatcherName", Label: "Dispatcher", Kind: KindText},
+		},
+	},
 }

@@ -9,6 +9,7 @@ import (
 
 	"github.com/TMS360/backend-pkg/observability"
 	"github.com/TMS360/backend-pkg/tmsdb"
+	"github.com/TMS360/backend-pkg/tmsdb/model"
 	kafkaGo "github.com/segmentio/kafka-go"
 )
 
@@ -53,6 +54,12 @@ type Relay struct {
 	kafkaWriter Publisher
 	// alert reports a parked event. Swappable in tests; Sentry in production.
 	alert func(ctx context.Context, err error)
+	// topicAlert reports a stuck topic once per outage. Swappable in tests; Sentry in production.
+	topicAlert func(ctx context.Context, err error)
+	// topicBackoff tracks failed topics so stuck rows do not starve healthy topics.
+	topicBackoff *topicBackoff
+	// now returns the current time. Swappable in tests.
+	now func() time.Time
 	// minPoll / maxPoll bound the wait between polls. Tests shorten them.
 	minPoll time.Duration
 	maxPoll time.Duration
@@ -72,13 +79,16 @@ func NewRelayWithRepository(tm tmsdb.TransactionManager, repository Repository, 
 		alert = observability.CaptureWithCtx
 	}
 	r := &Relay{
-		tm:          tm,
-		repository:  repository,
-		kafkaWriter: kafkaWriter,
-		alert:       alert,
-		minPoll:     MinPollInterval,
-		maxPoll:     MaxPollInterval,
-		wakeCh:      make(chan struct{}, 1),
+		tm:           tm,
+		repository:   repository,
+		kafkaWriter:  kafkaWriter,
+		alert:        alert,
+		topicAlert:   observability.CaptureWithCtx,
+		topicBackoff: newTopicBackoff(InitialTopicBackoff, MaxTopicBackoff),
+		now:          time.Now,
+		minPoll:      MinPollInterval,
+		maxPoll:      MaxPollInterval,
+		wakeCh:       make(chan struct{}, 1),
 	}
 	if n, ok := tm.(outboxCommitNotifier); ok {
 		n.SetOnOutboxCommit(r.Wake)
@@ -101,6 +111,28 @@ func (r *Relay) Wake() {
 func (r *Relay) WithPollIntervals(minPoll, maxPoll time.Duration) *Relay {
 	if minPoll > 0 && maxPoll >= minPoll {
 		r.minPoll, r.maxPoll = minPoll, maxPoll
+	}
+	return r
+}
+
+// WithTopicBackoff overrides the per-topic failure cooldown bounds (tests).
+func (r *Relay) WithTopicBackoff(initial, max time.Duration) *Relay {
+	r.topicBackoff.setBounds(initial, max)
+	return r
+}
+
+// WithTopicAlert overrides the alert sink for stuck topics (tests).
+func (r *Relay) WithTopicAlert(fn func(ctx context.Context, err error)) *Relay {
+	if fn != nil {
+		r.topicAlert = fn
+	}
+	return r
+}
+
+// WithClock overrides the relay clock (tests).
+func (r *Relay) WithClock(now func() time.Time) *Relay {
+	if now != nil {
+		r.now = now
 	}
 	return r
 }
@@ -163,18 +195,87 @@ func (r *Relay) ProcessBatch(ctx context.Context, limit int) error {
 	return err
 }
 
-// processBatch is ProcessBatch that also reports how many pending rows the
-// poll fetched, which drives the poll backoff in Start.
+// maxConsecutiveFailedBatches bounds how many full batches of failing topics
+// one processBatch call will skip past in search of healthy topics.
+const maxConsecutiveFailedBatches = 5
+
+type batchOutcome struct {
+	fetched   int
+	processed int
+	failed    int
+}
+
+// processBatch is ProcessBatch that also reports how many rows were processed
+// (published or parked), which drives the poll backoff in Start. If a full
+// batch consisted solely of failing topics that were just put on cooldown, it
+// immediately fetches the next batch excluding those topics so healthy topics
+// drain without waiting a poll cycle.
 func (r *Relay) processBatch(ctx context.Context, limit int) (int, error) {
-	found := 0
+	_, supportsFilter := r.repository.(TopicFilteredRepository)
+	for pass := 0; pass < maxConsecutiveFailedBatches; pass++ {
+		outcome, err := r.processSingleBatch(ctx, limit)
+		if err != nil {
+			return 0, err
+		}
+		if outcome.processed > 0 || !supportsFilter || outcome.fetched < limit || outcome.failed == 0 || ctx.Err() != nil {
+			return outcome.processed, nil
+		}
+	}
+	return 0, nil
+}
+
+func (r *Relay) fetchPendingBatch(ctx context.Context, limit int, excludeTopics []string) ([]*model.OutboxEvent, error) {
+	if len(excludeTopics) > 0 {
+		if fr, ok := r.repository.(TopicFilteredRepository); ok {
+			return fr.FetchPendingBatchExcludingTopics(ctx, limit, excludeTopics)
+		}
+	}
+	return r.repository.FetchPendingBatch(ctx, limit)
+}
+
+func (r *Relay) handleFailedTopics(ctx context.Context, failed map[string]error, now time.Time) {
+	for topic, pubErr := range failed {
+		// Not returned: returning here would roll back the deletes of the
+		// topics that did publish, so a single unpublishable topic would
+		// republish everything else forever. Alert once when a topic becomes
+		// stuck, not on every retry tick.
+		if r.topicBackoff.recordFailure(topic, now) {
+			slog.ErrorContext(ctx, "outbox topic not published", "topic", topic, "error", pubErr)
+			r.topicAlert(ctx, fmt.Errorf("outbox topic stuck: topic=%s: %w", topic, pubErr))
+		} else {
+			slog.WarnContext(ctx, "outbox topic still failing", "topic", topic, "error", pubErr)
+		}
+	}
+}
+
+func (r *Relay) clearSucceededTopics(msgs []kafkaGo.Message, parked map[int]struct{}, failed map[string]error) {
+	seen := make(map[string]struct{}, 4)
+	for i, msg := range msgs {
+		if _, isParked := parked[i]; isParked {
+			continue
+		}
+		if _, isFailed := failed[msg.Topic]; isFailed {
+			continue
+		}
+		if _, done := seen[msg.Topic]; done {
+			continue
+		}
+		seen[msg.Topic] = struct{}{}
+		r.topicBackoff.recordSuccess(msg.Topic)
+	}
+}
+
+func (r *Relay) processSingleBatch(ctx context.Context, limit int) (batchOutcome, error) {
+	var outcome batchOutcome
 	err := r.tm.WithTransaction(ctx, func(ctx context.Context) error {
+		now := r.now()
 		// 1. Fetch Pending Events with SKIP LOCKED. Only PENDING rows are read,
-		// so parked rows never take a place in the window.
-		eventsList, err := r.repository.FetchPendingBatch(ctx, limit)
+		// so parked rows and cooled-down failing topics never take a place in the window.
+		eventsList, err := r.fetchPendingBatch(ctx, limit, r.topicBackoff.excluded(now))
 		if err != nil {
 			return err
 		}
-		found = len(eventsList)
+		outcome.fetched = len(eventsList)
 
 		if len(eventsList) == 0 {
 			return nil
@@ -203,10 +304,11 @@ func (r *Relay) processBatch(ctx context.Context, limit int) (int, error) {
 
 		// 3. Publish to Kafka, one batch per topic
 		result := PublishByTopic(ctx, r.kafkaWriter, kafkaMessages)
+		outcome.failed = len(result.Failed)
 
 		// 4. Park what Kafka refused as too large, delete what reached Kafka.
-		// Anything else on a failed topic stays PENDING and is retried on the
-		// next tick — a Kafka outage or a missing topic never parks an event.
+		// Anything else on a failed topic stays PENDING and is retried after
+		// its topic cooldown — a Kafka outage or a missing topic never parks an event.
 		parked := make(map[int]struct{}, len(result.TooLarge))
 		parkedIDs := make([]string, 0, len(result.TooLarge))
 		for _, i := range result.TooLarge {
@@ -225,14 +327,7 @@ func (r *Relay) processBatch(ctx context.Context, limit int) (int, error) {
 			idsToDelete = append(idsToDelete, idByIndex[i])
 		}
 
-		for topic, err := range result.Failed {
-			// Not returned: returning here would roll back the deletes of the
-			// topics that did publish, so a single unpublishable topic would
-			// republish everything else forever. Loud in logs and Sentry, and
-			// the events themselves are still in the table.
-			slog.ErrorContext(ctx, "outbox topic not published", "topic", topic, "error", err)
-			observability.CaptureWithCtx(ctx, err)
-		}
+		r.handleFailedTopics(ctx, result.Failed, now)
 
 		if len(parkedIDs) > 0 {
 			if err := r.repository.MarkParked(ctx, parkedIDs, StatusParkedTooLarge); err != nil {
@@ -250,6 +345,7 @@ func (r *Relay) processBatch(ctx context.Context, limit int) (int, error) {
 			}
 		}
 
+		outcome.processed = len(idsToDelete) + len(parkedIDs)
 		if len(idsToDelete) == 0 {
 			return nil
 		}
@@ -258,9 +354,10 @@ func (r *Relay) processBatch(ctx context.Context, limit int) (int, error) {
 		if err := r.repository.DeleteBatch(ctx, idsToDelete); err != nil {
 			return err
 		}
+		r.clearSucceededTopics(kafkaMessages, parked, result.Failed)
 		return nil
 	})
-	return found, err
+	return outcome, err
 }
 
 // PublishResult is what PublishByTopic could not deliver.

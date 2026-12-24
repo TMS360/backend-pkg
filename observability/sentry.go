@@ -151,6 +151,35 @@ func CaptureWarningWithCtx(ctx context.Context, err error) {
 	captureWithLevel(ctx, err, sentry.LevelWarning)
 }
 
+// CaptureWithFingerprint sends err to Sentry at Error level with an explicit
+// grouping fingerprint and optional extra scope tags (DEV-6191). Use when
+// repeated alerts carry dynamic values in the error message (such as lag
+// durations or counts) that must collapse into one Sentry/Bugsink issue. Safe
+// to call when Sentry is disabled or err is nil — it becomes a no-op.
+func CaptureWithFingerprint(ctx context.Context, err error, fingerprint []string, tags map[string]string) {
+	if code, ok := transientPGError(err); ok {
+		slog.Warn("transient Postgres connection dropped — self-healing, not sent to Sentry",
+			"sqlstate", code, "err", err)
+		return
+	}
+	captureWithLevel(ctx, err, sentry.LevelError, applyScopeFingerprint(fingerprint), applyScopeTags(tags))
+}
+
+func applyScopeFingerprint(fingerprint []string) func(*sentry.Scope) {
+	return func(scope *sentry.Scope) {
+		if len(fingerprint) > 0 {
+			scope.SetFingerprint(append([]string(nil), fingerprint...))
+		}
+	}
+}
+
+func applyScopeTags(tags map[string]string) func(*sentry.Scope) {
+	return func(scope *sentry.Scope) {
+		for k, v := range tags {
+			scope.SetTag(k, v)
+		}
+	}
+}
 // captureWithLevel is the shared capture path: it tags the event with the
 // request_id and actor identity, sets the given severity level, and sends it.
 // Keeping both public helpers on one path guarantees warnings and errors carry

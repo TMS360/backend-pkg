@@ -64,10 +64,13 @@ func (m *GormTransactionManager) WithTransaction(ctx context.Context, fn func(ct
 	// for the inner call to return. Postgres can't detect it (outer is
 	// idle-in-transaction), so the request hangs to a gateway 504. See DEV-703.
 	if _, ok := ctx.Value(ctxTransactionKey{}).(*gorm.DB); ok {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		return fn(ctx)
 	}
 	var outboxDirty atomic.Bool
-	err := m.db.Transaction(func(tx *gorm.DB) error {
+	err := m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		txCtx := context.WithValue(ctx, ctxTransactionKey{}, tx)
 		txCtx = context.WithValue(txCtx, ctxOutboxDirtyKey{}, &outboxDirty)
 		return fn(txCtx)

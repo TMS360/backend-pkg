@@ -118,10 +118,13 @@ type Attachment struct {
 	MIMEType string     `json:"mime_type,omitempty"`
 }
 
-// MaxInlineAttachmentBytes bounds bytes carried inline through the Kafka
-// payload. Above this, upload to backend-files first and pass a FileID — Kafka
-// is a message bus, not a file transfer.
-const MaxInlineAttachmentBytes = 1 << 20
+// MaxInlineAttachmentBytes bounds raw bytes carried inline through the Kafka
+// payload (DEV-6119). JSON base64-encodes []byte (+33%), so 700 KiB raw becomes
+// ~933 KiB (~956 KB) on the wire, staying safely below the 1 MB Kafka message
+// limit with headroom for the envelope and HTML body. Above this, upload to
+// backend-files first and pass a FileID — Kafka is a message bus, not a file
+// transfer.
+const MaxInlineAttachmentBytes = 700 << 10
 
 // Message is one email to send.
 type Message struct {
@@ -277,6 +280,7 @@ func (m Message) validate() error {
 		}
 	}
 
+	var totalInline int
 	for _, a := range m.Attachments {
 		if a.Filename == "" {
 			return fmt.Errorf("mail: attachment filename is required")
@@ -290,6 +294,13 @@ func (m Message) validate() error {
 				a.Filename, len(a.Content), MaxInlineAttachmentBytes,
 			)
 		}
+		totalInline += len(a.Content)
+	}
+	if totalInline > MaxInlineAttachmentBytes {
+		return fmt.Errorf(
+			"mail: total inline attachments are %d bytes, over the %d limit — upload them to backend-files and pass file_id",
+			totalInline, MaxInlineAttachmentBytes,
+		)
 	}
 
 	return nil

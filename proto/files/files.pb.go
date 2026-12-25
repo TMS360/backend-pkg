@@ -110,20 +110,26 @@ func (x *GetFilesRequest) GetIds() []string {
 }
 
 type File struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	Id        string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Url       string                 `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
-	S3Key     string                 `protobuf:"bytes,3,opt,name=s3_key,json=s3Key,proto3" json:"s3_key,omitempty"`
-	Bucket    string                 `protobuf:"bytes,4,opt,name=bucket,proto3" json:"bucket,omitempty"`
-	Filename  string                 `protobuf:"bytes,5,opt,name=filename,proto3" json:"filename,omitempty"`
-	MimeType  string                 `protobuf:"bytes,6,opt,name=mime_type,json=mimeType,proto3" json:"mime_type,omitempty"`
-	SizeBytes int64                  `protobuf:"varint,7,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Download link. Empty, except for a BOARD_ATTACHMENT file read by a service
+	// caller (internal token): then a signed link valid for at most 5 minutes (DEV-4362).
+	Url       string `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
+	S3Key     string `protobuf:"bytes,3,opt,name=s3_key,json=s3Key,proto3" json:"s3_key,omitempty"`
+	Bucket    string `protobuf:"bytes,4,opt,name=bucket,proto3" json:"bucket,omitempty"`
+	Filename  string `protobuf:"bytes,5,opt,name=filename,proto3" json:"filename,omitempty"`
+	MimeType  string `protobuf:"bytes,6,opt,name=mime_type,json=mimeType,proto3" json:"mime_type,omitempty"`
+	SizeBytes int64  `protobuf:"varint,7,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`
 	// Document type name from tms-files (e.g. "POD", "BOL", "RC", "INVOICE"). Empty if not classified.
 	DocumentType string `protobuf:"bytes,8,opt,name=document_type,json=documentType,proto3" json:"document_type,omitempty"`
 	// Document type UUID. Empty if not classified.
 	DocumentTypeId string `protobuf:"bytes,9,opt,name=document_type_id,json=documentTypeId,proto3" json:"document_type_id,omitempty"`
 	// Document category (e.g. "SHIPMENT", "DRIVER"). Empty if not classified.
-	Category      string `protobuf:"bytes,10,opt,name=category,proto3" json:"category,omitempty"`
+	Category string `protobuf:"bytes,10,opt,name=category,proto3" json:"category,omitempty"`
+	// The user who uploaded the file. Set only for a BOARD_ATTACHMENT file (DEV-4362).
+	UploadedBy string `protobuf:"bytes,11,opt,name=uploaded_by,json=uploadedBy,proto3" json:"uploaded_by,omitempty"`
+	// The file's system purpose. Set only for a BOARD_ATTACHMENT file (DEV-4362).
+	Purpose       string `protobuf:"bytes,12,opt,name=purpose,proto3" json:"purpose,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -224,6 +230,20 @@ func (x *File) GetDocumentTypeId() string {
 func (x *File) GetCategory() string {
 	if x != nil {
 		return x.Category
+	}
+	return ""
+}
+
+func (x *File) GetUploadedBy() string {
+	if x != nil {
+		return x.UploadedBy
+	}
+	return ""
+}
+
+func (x *File) GetPurpose() string {
+	if x != nil {
+		return x.Purpose
 	}
 	return ""
 }
@@ -1320,6 +1340,259 @@ func (x *GetLatestComplianceDocsResponse) GetDocs() []*LatestComplianceDoc {
 	return nil
 }
 
+type GetComplianceFlagsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// DRIVER | TRUCK | TRAILER
+	EntityType    string   `protobuf:"bytes,1,opt,name=entity_type,json=entityType,proto3" json:"entity_type,omitempty"`
+	EntityIds     []string `protobuf:"bytes,2,rep,name=entity_ids,json=entityIds,proto3" json:"entity_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetComplianceFlagsRequest) Reset() {
+	*x = GetComplianceFlagsRequest{}
+	mi := &file_files_files_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetComplianceFlagsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetComplianceFlagsRequest) ProtoMessage() {}
+
+func (x *GetComplianceFlagsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_files_files_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetComplianceFlagsRequest.ProtoReflect.Descriptor instead.
+func (*GetComplianceFlagsRequest) Descriptor() ([]byte, []int) {
+	return file_files_files_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *GetComplianceFlagsRequest) GetEntityType() string {
+	if x != nil {
+		return x.EntityType
+	}
+	return ""
+}
+
+func (x *GetComplianceFlagsRequest) GetEntityIds() []string {
+	if x != nil {
+		return x.EntityIds
+	}
+	return nil
+}
+
+// ComplianceFlagReason is one problem document type: a name, a status and a
+// date only — never a file id or link.
+type ComplianceFlagReason struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	DocumentTypeName string                 `protobuf:"bytes,1,opt,name=document_type_name,json=documentTypeName,proto3" json:"document_type_name,omitempty"`
+	// MISSING | EXPIRING | EXPIRED
+	Status string `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
+	// Expiry date YYYY-MM-DD; empty for MISSING.
+	Date string `protobuf:"bytes,3,opt,name=date,proto3" json:"date,omitempty"`
+	// True when this type is one of the dispatch blockers.
+	BlocksDispatch bool `protobuf:"varint,4,opt,name=blocks_dispatch,json=blocksDispatch,proto3" json:"blocks_dispatch,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ComplianceFlagReason) Reset() {
+	*x = ComplianceFlagReason{}
+	mi := &file_files_files_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ComplianceFlagReason) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ComplianceFlagReason) ProtoMessage() {}
+
+func (x *ComplianceFlagReason) ProtoReflect() protoreflect.Message {
+	mi := &file_files_files_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ComplianceFlagReason.ProtoReflect.Descriptor instead.
+func (*ComplianceFlagReason) Descriptor() ([]byte, []int) {
+	return file_files_files_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *ComplianceFlagReason) GetDocumentTypeName() string {
+	if x != nil {
+		return x.DocumentTypeName
+	}
+	return ""
+}
+
+func (x *ComplianceFlagReason) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *ComplianceFlagReason) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+func (x *ComplianceFlagReason) GetBlocksDispatch() bool {
+	if x != nil {
+		return x.BlocksDispatch
+	}
+	return false
+}
+
+type EntityComplianceFlag struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	EntityId string                 `protobuf:"bytes,1,opt,name=entity_id,json=entityId,proto3" json:"entity_id,omitempty"`
+	// BLOCKED | WARNING | NONE | NOT_APPLICABLE. BLOCKED is exactly what
+	// CheckDispatchCompliance would block on.
+	Level string `protobuf:"bytes,2,opt,name=level,proto3" json:"level,omitempty"`
+	// The most urgent problem; unset when there is none.
+	Worst *ComplianceFlagReason `protobuf:"bytes,3,opt,name=worst,proto3" json:"worst,omitempty"`
+	// How many other problem types there are ("+2 more").
+	MoreCount int32 `protobuf:"varint,4,opt,name=more_count,json=moreCount,proto3" json:"more_count,omitempty"`
+	// Set when this one record could not be graded; the others still are.
+	Error         string `protobuf:"bytes,5,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EntityComplianceFlag) Reset() {
+	*x = EntityComplianceFlag{}
+	mi := &file_files_files_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EntityComplianceFlag) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EntityComplianceFlag) ProtoMessage() {}
+
+func (x *EntityComplianceFlag) ProtoReflect() protoreflect.Message {
+	mi := &file_files_files_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EntityComplianceFlag.ProtoReflect.Descriptor instead.
+func (*EntityComplianceFlag) Descriptor() ([]byte, []int) {
+	return file_files_files_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *EntityComplianceFlag) GetEntityId() string {
+	if x != nil {
+		return x.EntityId
+	}
+	return ""
+}
+
+func (x *EntityComplianceFlag) GetLevel() string {
+	if x != nil {
+		return x.Level
+	}
+	return ""
+}
+
+func (x *EntityComplianceFlag) GetWorst() *ComplianceFlagReason {
+	if x != nil {
+		return x.Worst
+	}
+	return nil
+}
+
+func (x *EntityComplianceFlag) GetMoreCount() int32 {
+	if x != nil {
+		return x.MoreCount
+	}
+	return 0
+}
+
+func (x *EntityComplianceFlag) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+type GetComplianceFlagsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// One row per id the service can vouch for in the caller's tenant; an id
+	// with no row has no flag (not a record of that kind in this company).
+	Flags         []*EntityComplianceFlag `protobuf:"bytes,1,rep,name=flags,proto3" json:"flags,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetComplianceFlagsResponse) Reset() {
+	*x = GetComplianceFlagsResponse{}
+	mi := &file_files_files_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetComplianceFlagsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetComplianceFlagsResponse) ProtoMessage() {}
+
+func (x *GetComplianceFlagsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_files_files_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetComplianceFlagsResponse.ProtoReflect.Descriptor instead.
+func (*GetComplianceFlagsResponse) Descriptor() ([]byte, []int) {
+	return file_files_files_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *GetComplianceFlagsResponse) GetFlags() []*EntityComplianceFlag {
+	if x != nil {
+		return x.Flags
+	}
+	return nil
+}
+
 var File_files_files_proto protoreflect.FileDescriptor
 
 const file_files_files_proto_rawDesc = "" +
@@ -1328,7 +1601,7 @@ const file_files_files_proto_rawDesc = "" +
 	"\x0eGetFileRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"#\n" +
 	"\x0fGetFilesRequest\x12\x10\n" +
-	"\x03ids\x18\x01 \x03(\tR\x03ids\"\x9a\x02\n" +
+	"\x03ids\x18\x01 \x03(\tR\x03ids\"\xd5\x02\n" +
 	"\x04File\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x15\n" +
@@ -1341,7 +1614,10 @@ const file_files_files_proto_rawDesc = "" +
 	"\rdocument_type\x18\b \x01(\tR\fdocumentType\x12(\n" +
 	"\x10document_type_id\x18\t \x01(\tR\x0edocumentTypeId\x12\x1a\n" +
 	"\bcategory\x18\n" +
-	" \x01(\tR\bcategory\"2\n" +
+	" \x01(\tR\bcategory\x12\x1f\n" +
+	"\vuploaded_by\x18\v \x01(\tR\n" +
+	"uploadedBy\x12\x18\n" +
+	"\apurpose\x18\f \x01(\tR\apurpose\"2\n" +
 	"\x0fGetFileResponse\x12\x1f\n" +
 	"\x04file\x18\x01 \x01(\v2\v.files.FileR\x04file\"\x93\x01\n" +
 	"\x10GetFilesResponse\x128\n" +
@@ -1418,7 +1694,26 @@ const file_files_files_proto_rawDesc = "" +
 	"expires_at\x18\x05 \x01(\tR\texpiresAt\x12\x16\n" +
 	"\x06status\x18\x06 \x01(\tR\x06status\"Q\n" +
 	"\x1fGetLatestComplianceDocsResponse\x12.\n" +
-	"\x04docs\x18\x01 \x03(\v2\x1a.files.LatestComplianceDocR\x04docs2\xdf\x05\n" +
+	"\x04docs\x18\x01 \x03(\v2\x1a.files.LatestComplianceDocR\x04docs\"[\n" +
+	"\x19GetComplianceFlagsRequest\x12\x1f\n" +
+	"\ventity_type\x18\x01 \x01(\tR\n" +
+	"entityType\x12\x1d\n" +
+	"\n" +
+	"entity_ids\x18\x02 \x03(\tR\tentityIds\"\x99\x01\n" +
+	"\x14ComplianceFlagReason\x12,\n" +
+	"\x12document_type_name\x18\x01 \x01(\tR\x10documentTypeName\x12\x16\n" +
+	"\x06status\x18\x02 \x01(\tR\x06status\x12\x12\n" +
+	"\x04date\x18\x03 \x01(\tR\x04date\x12'\n" +
+	"\x0fblocks_dispatch\x18\x04 \x01(\bR\x0eblocksDispatch\"\xb1\x01\n" +
+	"\x14EntityComplianceFlag\x12\x1b\n" +
+	"\tentity_id\x18\x01 \x01(\tR\bentityId\x12\x14\n" +
+	"\x05level\x18\x02 \x01(\tR\x05level\x121\n" +
+	"\x05worst\x18\x03 \x01(\v2\x1b.files.ComplianceFlagReasonR\x05worst\x12\x1d\n" +
+	"\n" +
+	"more_count\x18\x04 \x01(\x05R\tmoreCount\x12\x14\n" +
+	"\x05error\x18\x05 \x01(\tR\x05error\"O\n" +
+	"\x1aGetComplianceFlagsResponse\x121\n" +
+	"\x05flags\x18\x01 \x03(\v2\x1b.files.EntityComplianceFlagR\x05flags2\xba\x06\n" +
 	"\fFilesService\x128\n" +
 	"\aGetFile\x12\x15.files.GetFileRequest\x1a\x16.files.GetFileResponse\x12;\n" +
 	"\bGetFiles\x12\x16.files.GetFilesRequest\x1a\x17.files.GetFilesResponse\x12=\n" +
@@ -1430,7 +1725,8 @@ const file_files_files_proto_rawDesc = "" +
 	"\x17CheckCustomerCompliance\x12%.files.CheckCustomerComplianceRequest\x1a&.files.CheckCustomerComplianceResponse\x12A\n" +
 	"\n" +
 	"DeleteFile\x12\x18.files.DeleteFileRequest\x1a\x19.files.DeleteFileResponse\x12h\n" +
-	"\x17GetLatestComplianceDocs\x12%.files.GetLatestComplianceDocsRequest\x1a&.files.GetLatestComplianceDocsResponseB+Z)github.com/TMS360/backend-pkg/proto/filesb\x06proto3"
+	"\x17GetLatestComplianceDocs\x12%.files.GetLatestComplianceDocsRequest\x1a&.files.GetLatestComplianceDocsResponse\x12Y\n" +
+	"\x12GetComplianceFlags\x12 .files.GetComplianceFlagsRequest\x1a!.files.GetComplianceFlagsResponseB+Z)github.com/TMS360/backend-pkg/proto/filesb\x06proto3"
 
 var (
 	file_files_files_proto_rawDescOnce sync.Once
@@ -1444,7 +1740,7 @@ func file_files_files_proto_rawDescGZIP() []byte {
 	return file_files_files_proto_rawDescData
 }
 
-var file_files_files_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_files_files_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_files_files_proto_goTypes = []any{
 	(*GetFileRequest)(nil),                  // 0: files.GetFileRequest
 	(*GetFilesRequest)(nil),                 // 1: files.GetFilesRequest
@@ -1468,41 +1764,49 @@ var file_files_files_proto_goTypes = []any{
 	(*GetLatestComplianceDocsRequest)(nil),  // 19: files.GetLatestComplianceDocsRequest
 	(*LatestComplianceDoc)(nil),             // 20: files.LatestComplianceDoc
 	(*GetLatestComplianceDocsResponse)(nil), // 21: files.GetLatestComplianceDocsResponse
-	nil,                                     // 22: files.GetFilesResponse.FilesEntry
+	(*GetComplianceFlagsRequest)(nil),       // 22: files.GetComplianceFlagsRequest
+	(*ComplianceFlagReason)(nil),            // 23: files.ComplianceFlagReason
+	(*EntityComplianceFlag)(nil),            // 24: files.EntityComplianceFlag
+	(*GetComplianceFlagsResponse)(nil),      // 25: files.GetComplianceFlagsResponse
+	nil,                                     // 26: files.GetFilesResponse.FilesEntry
 }
 var file_files_files_proto_depIdxs = []int32{
 	2,  // 0: files.GetFileResponse.file:type_name -> files.File
-	22, // 1: files.GetFilesResponse.files:type_name -> files.GetFilesResponse.FilesEntry
+	26, // 1: files.GetFilesResponse.files:type_name -> files.GetFilesResponse.FilesEntry
 	2,  // 2: files.ListCompanyFilesResponse.files:type_name -> files.File
 	10, // 3: files.UploadFileRequest.meta:type_name -> files.UploadFileMeta
 	2,  // 4: files.UploadFileResponse.file:type_name -> files.File
 	15, // 5: files.CheckDispatchComplianceResponse.blocking:type_name -> files.BlockingDocument
 	15, // 6: files.CheckCustomerComplianceResponse.blocking:type_name -> files.BlockingDocument
 	20, // 7: files.GetLatestComplianceDocsResponse.docs:type_name -> files.LatestComplianceDoc
-	2,  // 8: files.GetFilesResponse.FilesEntry.value:type_name -> files.File
-	0,  // 9: files.FilesService.GetFile:input_type -> files.GetFileRequest
-	1,  // 10: files.FilesService.GetFiles:input_type -> files.GetFilesRequest
-	7,  // 11: files.FilesService.Download:input_type -> files.DownloadRequest
-	5,  // 12: files.FilesService.ListCompanyFiles:input_type -> files.ListCompanyFilesRequest
-	9,  // 13: files.FilesService.UploadFile:input_type -> files.UploadFileRequest
-	14, // 14: files.FilesService.CheckDispatchCompliance:input_type -> files.CheckDispatchComplianceRequest
-	17, // 15: files.FilesService.CheckCustomerCompliance:input_type -> files.CheckCustomerComplianceRequest
-	12, // 16: files.FilesService.DeleteFile:input_type -> files.DeleteFileRequest
-	19, // 17: files.FilesService.GetLatestComplianceDocs:input_type -> files.GetLatestComplianceDocsRequest
-	3,  // 18: files.FilesService.GetFile:output_type -> files.GetFileResponse
-	4,  // 19: files.FilesService.GetFiles:output_type -> files.GetFilesResponse
-	8,  // 20: files.FilesService.Download:output_type -> files.DownloadResponse
-	6,  // 21: files.FilesService.ListCompanyFiles:output_type -> files.ListCompanyFilesResponse
-	11, // 22: files.FilesService.UploadFile:output_type -> files.UploadFileResponse
-	16, // 23: files.FilesService.CheckDispatchCompliance:output_type -> files.CheckDispatchComplianceResponse
-	18, // 24: files.FilesService.CheckCustomerCompliance:output_type -> files.CheckCustomerComplianceResponse
-	13, // 25: files.FilesService.DeleteFile:output_type -> files.DeleteFileResponse
-	21, // 26: files.FilesService.GetLatestComplianceDocs:output_type -> files.GetLatestComplianceDocsResponse
-	18, // [18:27] is the sub-list for method output_type
-	9,  // [9:18] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	23, // 8: files.EntityComplianceFlag.worst:type_name -> files.ComplianceFlagReason
+	24, // 9: files.GetComplianceFlagsResponse.flags:type_name -> files.EntityComplianceFlag
+	2,  // 10: files.GetFilesResponse.FilesEntry.value:type_name -> files.File
+	0,  // 11: files.FilesService.GetFile:input_type -> files.GetFileRequest
+	1,  // 12: files.FilesService.GetFiles:input_type -> files.GetFilesRequest
+	7,  // 13: files.FilesService.Download:input_type -> files.DownloadRequest
+	5,  // 14: files.FilesService.ListCompanyFiles:input_type -> files.ListCompanyFilesRequest
+	9,  // 15: files.FilesService.UploadFile:input_type -> files.UploadFileRequest
+	14, // 16: files.FilesService.CheckDispatchCompliance:input_type -> files.CheckDispatchComplianceRequest
+	17, // 17: files.FilesService.CheckCustomerCompliance:input_type -> files.CheckCustomerComplianceRequest
+	12, // 18: files.FilesService.DeleteFile:input_type -> files.DeleteFileRequest
+	19, // 19: files.FilesService.GetLatestComplianceDocs:input_type -> files.GetLatestComplianceDocsRequest
+	22, // 20: files.FilesService.GetComplianceFlags:input_type -> files.GetComplianceFlagsRequest
+	3,  // 21: files.FilesService.GetFile:output_type -> files.GetFileResponse
+	4,  // 22: files.FilesService.GetFiles:output_type -> files.GetFilesResponse
+	8,  // 23: files.FilesService.Download:output_type -> files.DownloadResponse
+	6,  // 24: files.FilesService.ListCompanyFiles:output_type -> files.ListCompanyFilesResponse
+	11, // 25: files.FilesService.UploadFile:output_type -> files.UploadFileResponse
+	16, // 26: files.FilesService.CheckDispatchCompliance:output_type -> files.CheckDispatchComplianceResponse
+	18, // 27: files.FilesService.CheckCustomerCompliance:output_type -> files.CheckCustomerComplianceResponse
+	13, // 28: files.FilesService.DeleteFile:output_type -> files.DeleteFileResponse
+	21, // 29: files.FilesService.GetLatestComplianceDocs:output_type -> files.GetLatestComplianceDocsResponse
+	25, // 30: files.FilesService.GetComplianceFlags:output_type -> files.GetComplianceFlagsResponse
+	21, // [21:31] is the sub-list for method output_type
+	11, // [11:21] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_files_files_proto_init() }
@@ -1520,7 +1824,7 @@ func file_files_files_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_files_files_proto_rawDesc), len(file_files_files_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   23,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

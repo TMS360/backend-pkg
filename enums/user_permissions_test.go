@@ -347,3 +347,27 @@ func TestCustomersBrokersEdit_IsCatalogued(t *testing.T) {
 	assert.False(t, middleware.HasPermission([]string{"customers.brokers.view"}, code))
 	assert.False(t, middleware.HasPermission([]string{"customers.brokers.create"}, code))
 }
+
+// DEV-5998: invoice_payment_settings_manage is a flat custom code held by
+// admin only so non-admin accounting users cannot change company payment terms
+// or manage payment-status reasons unless explicitly granted.
+func TestInvoicePaymentSettingsManage_AdminOnlyAndFlat(t *testing.T) {
+	code := string(enums.PermInvoicePaymentSettingsManage)
+	assert.Equal(t, "invoice_payment_settings_manage", code)
+	assert.True(t, enums.IsValidPermissionCode(code))
+	assert.True(t, enums.IsCustomPermissionCode(code))
+
+	for role, perms := range enums.DefaultRolePermissions() {
+		if role == enums.UserRoleAdmin {
+			assert.Contains(t, perms, code, "admin holds invoice_payment_settings_manage by default")
+			continue
+		}
+		assert.NotContainsf(t, perms, code, "%s must not hold invoice_payment_settings_manage by default", role)
+	}
+
+	for _, m := range enums.ModulePermissionCodes() {
+		assert.Falsef(t, middleware.HasPermission([]string{m}, code), "module %q must not imply %q", m, code)
+	}
+	assert.False(t, middleware.HasPermission([]string{"accounting.invoices.edit"}, code))
+	assert.True(t, middleware.HasPermission([]string{code}, code))
+}

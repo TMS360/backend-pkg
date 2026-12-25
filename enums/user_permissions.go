@@ -545,6 +545,17 @@ const (
 	// it on in Settings -> Roles.
 	PermInvoiceRecordPayment UserPermissionEnum = "invoice_record_payment"
 
+	// PermInvoicePaymentSettingsManage gates company-wide invoice payment terms
+	// (billing-method due-date days and unpaid invoice recalculation) and the
+	// company-managed payment-status reason list (DEV-5998).
+	//
+	// FLAT for the PermInvoiceRecordPayment / PermLoadLayoutsManage reason: a
+	// dotted code under `accounting` or `settings` would be implied by those
+	// modules, letting any non-admin accounting user change company terms and
+	// recalculate every unpaid invoice due date. Seeded to admin only; a tenant
+	// grants it to an accounting admin or custom role in Settings -> Roles.
+	PermInvoicePaymentSettingsManage UserPermissionEnum = "invoice_payment_settings_manage"
+
 	// PermAuditLogView gates reading the COMPANY activity log — tms-audit's
 	// `getAudits` (DEV-2220). Until this code existed the tenant log was gated by
 	// ROLE (`@hasRole(roles: ["admin", "auditor"])`), so there was no checkbox an
@@ -946,6 +957,7 @@ var CustomPermissionCatalog = []CustomPermissionEntry{
 	{Code: string(PermTripDelete), Label: "Delete a trip from a load"},
 	{Code: string(PermInvoiceUnrecordPayment), Label: "Un-record a customer payment on an invoice"},
 	{Code: string(PermInvoiceRecordPayment), Label: "Record a customer payment on an invoice"},
+	{Code: string(PermInvoicePaymentSettingsManage), Label: "Manage invoice payment terms and status reasons"},
 	{Code: string(PermAuditLogView), Label: "View the company activity log"},
 	{Code: string(PermGeneralLedgerView), Label: "View the general ledger and trial balance"},
 	{Code: string(PermJournalEntryManage), Label: "Create, post and reverse manual journal entries"},
@@ -1362,7 +1374,10 @@ func DefaultRolePermissions() map[UserRoleEnum][]string {
 		// handle pay, tax and personnel files. Dispatch, safety and fleet do not.
 		// owner_escrow_release (DEV-2821): admin only. Releasing escrow moves held
 		// money out and is not reversible, so the accounting role does NOT hold it.
-		UserRoleAdmin:      withExtra(string(PermTripFinancialsEdit), string(PermTripGrossEdit), string(PermTripReassignCommitted), string(PermFileDeleteAny), string(PermReportsRun), string(PermReportsManage), string(PermCallsView), string(PermCallsPlay), string(PermSmsView), string(PermSmsSend), string(PermShipmentBillingApprove), string(PermAuditPlanExclusionEdit), string(PermComplianceDispatchOverride), string(PermAssetOutOfServiceOverride), string(PermTripDelete), string(PermInvoiceUnrecordPayment), string(PermAuditLogView), string(PermGeneralLedgerView), string(PermJournalEntryManage), string(PermVendorBillApproveLevel1), string(PermVendorBillApproveLevel2), string(PermVendorBillApproveLevel3), string(PermVendorBillPaymentVoid), string(PermExpenseApprove), string(PermInvoiceRecordPayment), string(PermMailView), string(PermMailSend), string(PermMailEdit), string(PermStatementReviewResolve), string(PermComplianceCustomerOverride), string(PermOwnerEscrowRelease), string(PermTruckVINCorrect), string(PermPrivateDataView), string(PermComplianceReceiveAlerts), string(PermChatRoomsCreateSecret), string(PermChatRoomsAudit), string(PermTruckPnlView)),
+		// invoice_payment_settings_manage (DEV-5998): admin only. Saving payment
+		// terms recalculates due dates for all unpaid company invoices; a tenant
+		// grants it to an accounting admin in Settings -> Roles.
+		UserRoleAdmin:      withExtra(string(PermTripFinancialsEdit), string(PermTripGrossEdit), string(PermTripReassignCommitted), string(PermFileDeleteAny), string(PermReportsRun), string(PermReportsManage), string(PermCallsView), string(PermCallsPlay), string(PermSmsView), string(PermSmsSend), string(PermShipmentBillingApprove), string(PermAuditPlanExclusionEdit), string(PermComplianceDispatchOverride), string(PermAssetOutOfServiceOverride), string(PermTripDelete), string(PermInvoiceUnrecordPayment), string(PermAuditLogView), string(PermGeneralLedgerView), string(PermJournalEntryManage), string(PermVendorBillApproveLevel1), string(PermVendorBillApproveLevel2), string(PermVendorBillApproveLevel3), string(PermVendorBillPaymentVoid), string(PermExpenseApprove), string(PermInvoiceRecordPayment), string(PermInvoicePaymentSettingsManage), string(PermMailView), string(PermMailSend), string(PermMailEdit), string(PermStatementReviewResolve), string(PermComplianceCustomerOverride), string(PermOwnerEscrowRelease), string(PermTruckVINCorrect), string(PermPrivateDataView), string(PermComplianceReceiveAlerts), string(PermChatRoomsCreateSecret), string(PermChatRoomsAudit), string(PermTruckPnlView)),
 		UserRoleManager:    withExtra(string(PermTripReassignCommitted), string(PermFileDeleteAny), string(PermCallsView), string(PermCallsPlay), string(PermSmsView), string(PermSmsSend), string(PermShipmentBillingApprove), string(PermAuditPlanExclusionEdit), string(PermComplianceDispatchOverride), string(PermAssetOutOfServiceOverride), string(PermTripDelete), string(PermAuditLogView), string(PermVendorBillApproveLevel1), string(PermVendorBillApproveLevel2), string(PermInvoiceRecordPayment), string(PermTruckPnlView)),
 		UserRoleAccounting: withExtra(string(PermTripFinancialsEdit), string(PermReportsRun), string(PermReportsManage), string(PermShipmentBillingApprove), string(PermGeneralLedgerView), string(PermJournalEntryManage), string(PermVendorBillApproveLevel1), string(PermExpenseApprove), string(PermInvoiceRecordPayment), string(PermStatementReviewResolve), string(PermComplianceCustomerOverride), string(PermPrivateDataView), string(PermComplianceReceiveAlerts), string(PermTruckPnlView)),
 		UserRoleFleet:      withExtra(),

@@ -376,6 +376,12 @@ service LoadsService {
   // decides whether the tap counts and returns the toast the member sees.
   // Idempotent per tap_id. company_id is passed explicitly.
   rpc ApplyDriverAnswer(ApplyDriverAnswerRequest) returns (ApplyDriverAnswerResponse);
+
+  // ── Explore list action load facts (called by backend-tasks, DEV-4907) ────
+  // Returns each existing non-deleted load's currently shown dispatcher
+  // (current trip, lowest dispatcher id) and first pickup timestamp.
+  // Missing keys mean the load does not exist (or was deleted) in this company.
+  rpc GetLoadDispatchFacts(GetLoadDispatchFactsRequest) returns (GetLoadDispatchFactsResponse);
 }
 
 message DriverHasActiveTripRequest {
@@ -1766,4 +1772,27 @@ message ApplyDriverAnswerRequest {
 
 message ApplyDriverAnswerResponse {
   string toast_text = 1;  // shown verbatim to the member who tapped
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Explore list action load facts (DEV-4907)
+// ─────────────────────────────────────────────────────────────────────────────
+
+message GetLoadDispatchFactsRequest {
+  string company_id = 1;
+  // Empty list is valid and returns an empty map.
+  repeated string load_ids = 2;
+}
+
+message LoadDispatchFact {
+  string load_id = 1;
+  // Shown dispatcher (current trip, lowest dispatcher id). Unset if none.
+  optional string dispatcher_id = 2;
+  // First pickup stop's appointment timestamp. Unset if none.
+  google.protobuf.Timestamp first_pickup_at = 3;
+}
+
+message GetLoadDispatchFactsResponse {
+  // Keyed by load_id. Absent keys mean the load does not exist in this company.
+  map<string, LoadDispatchFact> facts_by_id = 1;
 }

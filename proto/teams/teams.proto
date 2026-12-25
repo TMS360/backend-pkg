@@ -98,6 +98,11 @@ service TeamsService {
   // when retrying a waiting layover charge or resolving a fallback layover amount.
   // company_id is required: empty or invalid UUID returns codes.InvalidArgument.
   rpc GetCompanyLayoverSettings(GetCompanyLayoverSettingsRequest) returns (GetCompanyLayoverSettingsResponse);
+
+  // DEV-4907 / BL §18.10-h: resolves which dispatch team each dispatcher
+  // belonged to at a given point in time (e.g. a load's first pickup date),
+  // reading the dated team_dispatchers history. company_id is required.
+  rpc GetDispatcherTeamsAt(GetDispatcherTeamsAtRequest) returns (GetDispatcherTeamsAtResponse);
 }
 
 message DriverCrewFilter {
@@ -469,4 +474,29 @@ message GetCompanyLayoverSettingsRequest {
 message GetCompanyLayoverSettingsResponse {
   bool audit_layover_enabled = 1;
   double layover_amount = 2;
+}
+
+// DispatcherTeamAtQuery asks which dispatch team a dispatcher was on at `at`.
+// `key` is an opaque caller correlation key (e.g. load_id) echoed back so the
+// same dispatcher can be queried at multiple dates in one batch call.
+message DispatcherTeamAtQuery {
+  string key = 1;
+  string dispatcher_id = 2;
+  google.protobuf.Timestamp at = 3;
+}
+
+message GetDispatcherTeamsAtRequest {
+  string company_id = 1; // tenant UUID (required)
+  repeated DispatcherTeamAtQuery items = 2;
+}
+
+message DispatcherTeamAtResult {
+  string key = 1;
+  string dispatcher_id = 2;
+  // Unset when the dispatcher was not assigned to any dispatch team at `at`.
+  optional string team_id = 3;
+}
+
+message GetDispatcherTeamsAtResponse {
+  repeated DispatcherTeamAtResult items = 1;
 }

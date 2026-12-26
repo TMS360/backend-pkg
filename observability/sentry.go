@@ -78,7 +78,7 @@ func Init(cfg Config) bool {
 		TracesSampleRate: cfg.TracesSampleRate,
 		// AttachStacktrace ensures plain `errors.New` captures get a stack.
 		AttachStacktrace: true,
-		BeforeSend:       dropGatewayHeader,
+		BeforeSend:       beforeSend,
 	}); err != nil {
 		slog.Error("Sentry init failed", "err", err, "service", cfg.Service)
 		return false

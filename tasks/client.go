@@ -103,6 +103,7 @@ type CreateParams struct {
 	Title        string
 	Description  string
 	Priority     string // low|normal|high|urgent — empty = normal
+	Kind         string // general|incident|maintenance|audit_check|approval|case — empty = general
 	AssigneeType string // user|department|role|all
 	AssigneeID   string // UUID; required unless AssigneeType == "all"
 	DueAt        *time.Time
@@ -294,6 +295,7 @@ func (c *client) CreateForValidation(ctx context.Context, p CreateParams) (Creat
 		Title:        p.Title,
 		Description:  p.Description,
 		Priority:     p.Priority,
+		Kind:         p.Kind,
 		AssigneeType: p.AssigneeType,
 		AssigneeId:   p.AssigneeID,
 	}

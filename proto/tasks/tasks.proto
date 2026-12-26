@@ -68,6 +68,7 @@ message CreateTaskRequest {
   string assignee_type = 5; // user|department|role|all
   string assignee_id = 6;   // UUID; required unless assignee_type = "all"
   google.protobuf.Timestamp due_at = 7; // optional
+  string kind = 8;          // optional: general|incident|maintenance|audit_check|approval|case — empty = general
 }
 
 message CreateTaskResponse {

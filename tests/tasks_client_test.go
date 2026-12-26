@@ -134,6 +134,19 @@ func TestTasksClientCreateMapsResult(t *testing.T) {
 	// The whole DedupKey reached the wire.
 	require.Equal(t, "rule-1", fake.lastCreate.GetKey().GetRuleId())
 	require.Equal(t, "missing_rate_con", fake.lastCreate.GetKey().GetValidationInstance())
+	require.Empty(t, fake.lastCreate.GetKind(), "omitted kind stays empty so server defaults to general")
+}
+
+func TestTasksClientCreateForwardsKind(t *testing.T) {
+	fake := &fakeTasksSvc{createResp: &pb.CreateTaskResponse{TaskId: "t-case", Status: "open", Created: true}}
+	cli := tasks.NewWithClient(fake)
+
+	p := validCreate()
+	p.Kind = "case"
+	res, err := cli.CreateForValidation(context.Background(), p)
+	require.NoError(t, err)
+	require.Equal(t, "t-case", res.TaskID)
+	require.Equal(t, "case", fake.lastCreate.GetKind())
 }
 
 // AC2: the same rule+entity+validation twice yields one open task; the client

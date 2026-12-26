@@ -163,6 +163,11 @@ func NextOnFailure(
 		next.LastErrorMessage = &trimmed
 	}
 
+	if prev != nil && prev.Status == StatusDisabled {
+		next.Status = StatusDisabled
+		return next, false
+	}
+
 	if failures < ConsecutiveFailureThreshold {
 		next.Status = statusBeforeThreshold(prev)
 		return next, false
@@ -206,13 +211,15 @@ func FailureStatus(httpCode int) Status {
 }
 
 func statusBeforeThreshold(prev *Health) Status {
-	if prev != nil {
-		switch prev.Status {
-		case StatusDegraded, StatusAuthExpired, StatusDisabled:
-			return prev.Status
-		}
+	if prev == nil {
+		return StatusNotConnected
 	}
-	return StatusConnected
+	switch prev.Status {
+	case StatusConnected, StatusDegraded, StatusAuthExpired, StatusDisabled, StatusNotConnected:
+		return prev.Status
+	default:
+		return StatusNotConnected
+	}
 }
 
 func resolveFixPath(explicit string, prev *Health, key string) string {

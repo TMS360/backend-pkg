@@ -2,6 +2,7 @@ package tests
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"sync"
 	"sync/atomic"
@@ -205,4 +206,115 @@ func TestIntegrationHealth_StatusSQLAndGQL(t *testing.T) {
 	assert.Error(t, bad.Scan("BOGUS"))
 	assert.Error(t, bad.UnmarshalGQL("BOGUS"))
 	assert.False(t, integrationhealth.Status("BOGUS").IsValid())
+}
+
+func TestIntegrationHealth_FirstFailureOnNotConnectedDoesNotMarkConnected(t *testing.T) {
+	ctx := context.Background()
+	companyID := uuid.New()
+	t0 := time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC)
+
+	var alerts atomic.Int32
+	tracker := integrationhealth.NewTracker(nil, func(_ context.Context, _ integrationhealth.Health) {
+		alerts.Add(1)
+	})
+
+	// Never-connected provider: 1st failure must stay NOT_CONNECTED, not CONNECTED.
+	h1, alerted1 := tracker.RecordFailure(ctx, companyID, "samsara", http.StatusInternalServerError, "dns timeout", "", t0)
+	assert.False(t, alerted1)
+	assert.Equal(t, int32(0), alerts.Load())
+	assert.Equal(t, integrationhealth.StatusNotConnected, h1.Status)
+	assert.Equal(t, 1, h1.ConsecutiveFailures)
+
+	// 2nd consecutive failure flips to DEGRADED and emits one alert.
+	h2, alerted2 := tracker.RecordFailure(ctx, companyID, "samsara", http.StatusInternalServerError, "dns timeout", "", t0.Add(time.Minute))
+	assert.True(t, alerted2)
+	assert.Equal(t, int32(1), alerts.Load())
+	assert.Equal(t, integrationhealth.StatusDegraded, h2.Status)
+	assert.Equal(t, 2, h2.ConsecutiveFailures)
+
+	// Explicit NOT_CONNECTED row (after disconnect): 1st failure also stays NOT_CONNECTED.
+	disconnected := integrationhealth.NextOnDisconnect(&h2, companyID, "samsara", false, t0.Add(2*time.Minute))
+	assert.Equal(t, integrationhealth.StatusNotConnected, disconnected.Status)
+	assert.Equal(t, 0, disconnected.ConsecutiveFailures)
+
+	h3, alerted3 := integrationhealth.NextOnFailure(&disconnected, companyID, "samsara", http.StatusUnauthorized, "missing key", "", t0.Add(3*time.Minute))
+	assert.False(t, alerted3)
+	assert.Equal(t, integrationhealth.StatusNotConnected, h3.Status)
+	assert.Equal(t, 1, h3.ConsecutiveFailures)
+}
+
+func TestIntegrationHealth_DisabledStaysDisabledOnFailures(t *testing.T) {
+	companyID := uuid.New()
+	t0 := time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC)
+
+	connected := integrationhealth.NextOnSuccess(nil, companyID, "relay", t0)
+	disabled := integrationhealth.NextOnDisconnect(&connected, companyID, "relay", true, t0.Add(time.Minute))
+	assert.Equal(t, integrationhealth.StatusDisabled, disabled.Status)
+	assert.Equal(t, 0, disabled.ConsecutiveFailures)
+
+	cur := disabled
+	for i, code := range []int{http.StatusInternalServerError, http.StatusUnauthorized, http.StatusForbidden} {
+		next, shouldAlert := integrationhealth.NextOnFailure(&cur, companyID, "relay", code, "stale worker", "", t0.Add(time.Duration(i+2)*time.Minute))
+		assert.Equal(t, integrationhealth.StatusDisabled, next.Status, "failure %d on DISABLED must stay DISABLED", i+1)
+		assert.False(t, shouldAlert, "failure %d on DISABLED must not emit Bugsink alert", i+1)
+		assert.Equal(t, i+1, next.ConsecutiveFailures)
+		cur = next
+	}
+}
+
+func TestIntegrationHealth_RecoveryClearsErrorAndPreservesCustomFixPath(t *testing.T) {
+	companyID := uuid.New()
+	t0 := time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC)
+
+	h0 := integrationhealth.NextOnSuccess(nil, companyID, "samsara", t0)
+	h1, _ := integrationhealth.NextOnFailure(&h0, companyID, "samsara", http.StatusInternalServerError, "err 1", "/settings/integrations/samsara", t0.Add(time.Minute))
+	h2, _ := integrationhealth.NextOnFailure(&h1, companyID, "samsara", http.StatusInternalServerError, "err 2", "", t0.Add(2*time.Minute))
+	assert.Equal(t, "/settings/integrations/samsara", h2.FixSettingsPath)
+	require.NotNil(t, h2.LastErrorMessage)
+
+	recovered := integrationhealth.NextOnSuccess(&h2, companyID, "samsara", t0.Add(3*time.Minute))
+	assert.Equal(t, integrationhealth.StatusConnected, recovered.Status)
+	assert.Equal(t, 0, recovered.ConsecutiveFailures)
+	assert.Nil(t, recovered.LastErrorMessage, "RecordSuccess must clear lastErrorMessage")
+	assert.Equal(t, "/settings/integrations/samsara", recovered.FixSettingsPath, "RecordSuccess must preserve custom fixSettingsPath")
+	require.NotNil(t, recovered.LastErrorAt)
+	assert.True(t, t0.Add(2*time.Minute).Equal(*recovered.LastErrorAt))
+}
+
+type recordLevelHandler struct {
+	mu     sync.Mutex
+	levels []slog.Level
+}
+
+func (h *recordLevelHandler) Enabled(context.Context, slog.Level) bool { return true }
+func (h *recordLevelHandler) Handle(_ context.Context, r slog.Record) error {
+	h.mu.Lock()
+	h.levels = append(h.levels, r.Level)
+	h.mu.Unlock()
+	return nil
+}
+func (h *recordLevelHandler) WithAttrs([]slog.Attr) slog.Handler { return h }
+func (h *recordLevelHandler) WithGroup(string) slog.Handler      { return h }
+
+func TestIntegrationHealth_WarnLogOnFirstFailureAndErrorLogOnSecond(t *testing.T) {
+	ctx := context.Background()
+	companyID := uuid.New()
+	t0 := time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC)
+
+	spy := &recordLevelHandler{}
+	var alerts atomic.Int32
+	tracker := integrationhealth.NewTracker(slog.New(spy), func(_ context.Context, _ integrationhealth.Health) {
+		alerts.Add(1)
+	})
+
+	tracker.RecordSuccess(companyID, "here", t0)
+	_, alerted1 := tracker.RecordFailure(ctx, companyID, "here", http.StatusBadGateway, "transient 502", "", t0.Add(time.Minute))
+	assert.False(t, alerted1)
+	assert.Equal(t, int32(0), alerts.Load())
+
+	_, alerted2 := tracker.RecordFailure(ctx, companyID, "here", http.StatusBadGateway, "persistent 502", "", t0.Add(2*time.Minute))
+	assert.True(t, alerted2)
+	assert.Equal(t, int32(1), alerts.Load())
+
+	require.Equal(t, []slog.Level{slog.LevelWarn, slog.LevelError}, spy.levels)
 }

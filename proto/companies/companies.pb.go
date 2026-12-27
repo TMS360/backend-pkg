@@ -256,7 +256,12 @@ type Company struct {
 	// Added for DEV-1858: a broker must not be able to offer a load to a carrier
 	// whose account is off, because nobody is there to answer it. Empty means the
 	// producer did not populate it — treat that as unknown, not as inactive.
-	Status        string `protobuf:"bytes,22,opt,name=status,proto3" json:"status,omitempty"`
+	Status string `protobuf:"bytes,22,opt,name=status,proto3" json:"status,omitempty"`
+	// ein — carrier company's federal Employer Identification Number (Tax ID),
+	// optional and nullable on the company record (DEV-6373). Used by
+	// backend-load to block adding the company itself as a truck owner when
+	// taxIdKind is EIN.
+	Ein           *string `protobuf:"bytes,23,opt,name=ein,proto3,oneof" json:"ein,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -445,6 +450,13 @@ func (x *Company) GetStatus() string {
 	return ""
 }
 
+func (x *Company) GetEin() string {
+	if x != nil && x.Ein != nil {
+		return *x.Ein
+	}
+	return ""
+}
+
 var File_companies_companies_proto protoreflect.FileDescriptor
 
 const file_companies_companies_proto_rawDesc = "" +
@@ -465,7 +477,7 @@ const file_companies_companies_proto_rawDesc = "" +
 	"\vcompany_ids\x18\x01 \x03(\tR\n" +
 	"companyIds\"M\n" +
 	"\x19GetCompaniesByIDsResponse\x120\n" +
-	"\tcompanies\x18\x01 \x03(\v2\x12.companies.CompanyR\tcompanies\"\x8e\x05\n" +
+	"\tcompanies\x18\x01 \x03(\v2\x12.companies.CompanyR\tcompanies\"\xad\x05\n" +
 	"\aCompany\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
@@ -492,8 +504,10 @@ const file_companies_companies_proto_rawDesc = "" +
 	"\x0fbilling_address\x18\x13 \x01(\tR\x0ebillingAddress\x12#\n" +
 	"\rbilling_email\x18\x14 \x01(\tR\fbillingEmail\x12\x17\n" +
 	"\x04logo\x18\x15 \x01(\tH\x00R\x04logo\x88\x01\x01\x12\x16\n" +
-	"\x06status\x18\x16 \x01(\tR\x06statusB\a\n" +
-	"\x05_logo2\xae\x01\n" +
+	"\x06status\x18\x16 \x01(\tR\x06status\x12\x15\n" +
+	"\x03ein\x18\x17 \x01(\tH\x01R\x03ein\x88\x01\x01B\a\n" +
+	"\x05_logoB\x06\n" +
+	"\x04_ein2\xae\x01\n" +
 	"\x0eCompanyService\x12<\n" +
 	"\n" +
 	"ResolveIDs\x12\x18.companies.CompanyFilter\x1a\x14.filters.IDsResponse\x12^\n" +

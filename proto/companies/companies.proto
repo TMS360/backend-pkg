@@ -83,4 +83,9 @@ message Company {
   // whose account is off, because nobody is there to answer it. Empty means the
   // producer did not populate it — treat that as unknown, not as inactive.
   string status            = 22;
+  // ein — carrier company's federal Employer Identification Number (Tax ID),
+  // optional and nullable on the company record (DEV-6373). Used by
+  // backend-load to block adding the company itself as a truck owner when
+  // taxIdKind is EIN.
+  optional string ein      = 23;
 }

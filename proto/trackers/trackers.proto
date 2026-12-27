@@ -154,6 +154,11 @@ service VehiclePositionService {
   // RefreshCompanyHOSClocks triggers an immediate Samsara HOS clocks fetch for
   // a company, rate-limited to at most once every 2 minutes per company (DEV-5942).
   rpc RefreshCompanyHOSClocks(RefreshCompanyHOSClocksRequest) returns (RefreshCompanyHOSClocksResponse);
+
+  // GetDriverTelematicsSignals returns batched Samsara v2 safety scores,
+  // eco-driving efficiency, ClickHouse vehicle_events, and live HOS status
+  // for a company's drivers (DEV-6326).
+  rpc GetDriverTelematicsSignals(GetDriverTelematicsSignalsRequest) returns (GetDriverTelematicsSignalsResponse);
 }
 
 message ReadTruckNowRequest {
@@ -480,7 +485,7 @@ message ListEldDriversAndUnitsResponse {
 
 message SetEldDriverLinkRequest {
   string company_id = 1;
-  string provider = 2;       // "fiveeld"
+  string provider = 2;       // "fiveeld" | "samsara"
   string eld_driver_id = 3;
   string tms_driver_id = 4;  // empty = clear the match
 }
@@ -562,4 +567,41 @@ message RefreshCompanyHOSClocksResponse {
   bool rate_limited = 2;
   int32 retry_after_seconds = 3;
   google.protobuf.Timestamp synced_at = 4;
+}
+
+// ── Driver Scoring Telematics Signals (DEV-6326) ────────────────────────────
+
+message GetDriverTelematicsSignalsRequest {
+  string company_id = 1;
+  repeated string driver_ids = 2;
+  google.protobuf.Timestamp from = 3;
+  google.protobuf.Timestamp to = 4;
+}
+
+message SamsaraSpeedingBand {
+  string band = 1;           // light | moderate | heavy | severe
+  double duration_pct = 2;
+}
+
+message DriverTelematicsSignal {
+  string driver_id = 1;
+  bool samsara_linked = 2;
+  optional int32 samsara_score = 3;
+  double harsh_per_1k_miles = 4;
+  int32 braking_count = 5;
+  int32 accel_count = 6;
+  int32 turning_count = 7;
+  double engine_idle_pct = 8;
+  string hos_status = 9;
+  repeated SamsaraSpeedingBand speeding_bands = 10;
+  int32 dvir_defect_count = 11;
+  int32 engine_fault_count = 12;
+  int32 harsh_event_count = 13;
+  google.protobuf.Timestamp samsara_as_of = 14;
+  bool stale = 15;
+}
+
+message GetDriverTelematicsSignalsResponse {
+  repeated DriverTelematicsSignal drivers = 1;
+  bool samsara_unavailable = 2;
 }

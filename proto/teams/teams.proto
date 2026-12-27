@@ -107,6 +107,12 @@ service TeamsService {
   // DEV-6322: batched per-driver calendar working/idle/available days and
   // solo/team cohort over a company-timezone window. company_id is required.
   rpc GetDriverScorecardCalendarSignals(GetDriverScorecardCalendarSignalsRequest) returns (GetDriverScorecardCalendarSignalsResponse);
+
+  // Suggested & confirmed ELD driver links (DEV-6326 / DEV-6114).
+  rpc GetSuggestedEldDriverLinks(GetSuggestedEldDriverLinksRequest) returns (GetSuggestedEldDriverLinksResponse);
+  rpc ConfirmEldDriverLink(ConfirmEldDriverLinkRequest) returns (ConfirmEldDriverLinkResponse);
+  rpc BulkConfirmEldDriverLinks(BulkConfirmEldDriverLinksRequest) returns (BulkConfirmEldDriverLinksResponse);
+  rpc UnlinkEldDriver(UnlinkEldDriverRequest) returns (UnlinkEldDriverResponse);
 }
 
 message DriverCrewFilter {
@@ -525,4 +531,60 @@ message DriverScorecardCalendarSignal {
 
 message GetDriverScorecardCalendarSignalsResponse {
   repeated DriverScorecardCalendarSignal drivers = 1;
+}
+
+// ── Suggested & Confirmed ELD Driver Links (DEV-6326 / DEV-6114) ────────────
+
+message SuggestedEldDriverLink {
+  string driver_id = 1;
+  string driver_name = 2;
+  string external_driver_id = 3;
+  string external_driver_name = 4;
+  string provider = 5;       // "samsara"
+  string match_reason = 6;   // "SAME_TRUCK" | "PHONE" | "LICENSE" | "CONFIRMED"
+  bool confirmed = 7;
+  bool terminated = 8;
+}
+
+message GetSuggestedEldDriverLinksRequest {
+  string company_id = 1;
+  string provider = 2;       // optional; defaults to "samsara"
+}
+
+message GetSuggestedEldDriverLinksResponse {
+  repeated SuggestedEldDriverLink links = 1;
+}
+
+message ConfirmEldDriverLinkRequest {
+  string company_id = 1;
+  string driver_id = 2;
+  string external_driver_id = 3;
+  string provider = 4;
+  string actor_id = 5;
+}
+
+message ConfirmEldDriverLinkResponse {
+  SuggestedEldDriverLink link = 1;
+}
+
+message BulkConfirmEldDriverLinksRequest {
+  string company_id = 1;
+  repeated ConfirmEldDriverLinkRequest inputs = 2;
+  string actor_id = 3;
+}
+
+message BulkConfirmEldDriverLinksResponse {
+  repeated SuggestedEldDriverLink links = 1;
+}
+
+message UnlinkEldDriverRequest {
+  string company_id = 1;
+  string driver_id = 2;
+  string provider = 3;
+  string reason = 4;
+  string actor_id = 5;
+}
+
+message UnlinkEldDriverResponse {
+  bool success = 1;
 }

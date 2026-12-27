@@ -22,26 +22,27 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	TeamsService_GetDriverCrew_FullMethodName                 = "/teams.TeamsService/GetDriverCrew"
-	TeamsService_GetDriverCrewWithDispatchers_FullMethodName  = "/teams.TeamsService/GetDriverCrewWithDispatchers"
-	TeamsService_GetBusyVehicles_FullMethodName               = "/teams.TeamsService/GetBusyVehicles"
-	TeamsService_GetCurrentDriversByTruckIds_FullMethodName   = "/teams.TeamsService/GetCurrentDriversByTruckIds"
-	TeamsService_GetCurrentDriversByTrailerIds_FullMethodName = "/teams.TeamsService/GetCurrentDriversByTrailerIds"
-	TeamsService_GetActiveCrewByDriver_FullMethodName         = "/teams.TeamsService/GetActiveCrewByDriver"
-	TeamsService_IsDriverCrewAvailable_FullMethodName         = "/teams.TeamsService/IsDriverCrewAvailable"
-	TeamsService_AreDriverCrewsAvailable_FullMethodName       = "/teams.TeamsService/AreDriverCrewsAvailable"
-	TeamsService_ResolveDriverCrewIDs_FullMethodName          = "/teams.TeamsService/ResolveDriverCrewIDs"
-	TeamsService_ResolveTruckIDs_FullMethodName               = "/teams.TeamsService/ResolveTruckIDs"
-	TeamsService_ResolveTrailerIDs_FullMethodName             = "/teams.TeamsService/ResolveTrailerIDs"
-	TeamsService_ResolveDriverIDs_FullMethodName              = "/teams.TeamsService/ResolveDriverIDs"
-	TeamsService_GetTeamWeeksForPayroll_FullMethodName        = "/teams.TeamsService/GetTeamWeeksForPayroll"
-	TeamsService_GetCrewAssignmentsHistory_FullMethodName     = "/teams.TeamsService/GetCrewAssignmentsHistory"
-	TeamsService_GetDriverCrewHistory_FullMethodName          = "/teams.TeamsService/GetDriverCrewHistory"
-	TeamsService_GetCrewAssignmentsHistoryBulk_FullMethodName = "/teams.TeamsService/GetCrewAssignmentsHistoryBulk"
-	TeamsService_GetDriverPreferences_FullMethodName          = "/teams.TeamsService/GetDriverPreferences"
-	TeamsService_GetDriverDispatchFacts_FullMethodName        = "/teams.TeamsService/GetDriverDispatchFacts"
-	TeamsService_GetCompanyLayoverSettings_FullMethodName     = "/teams.TeamsService/GetCompanyLayoverSettings"
-	TeamsService_GetDispatcherTeamsAt_FullMethodName          = "/teams.TeamsService/GetDispatcherTeamsAt"
+	TeamsService_GetDriverCrew_FullMethodName                     = "/teams.TeamsService/GetDriverCrew"
+	TeamsService_GetDriverCrewWithDispatchers_FullMethodName      = "/teams.TeamsService/GetDriverCrewWithDispatchers"
+	TeamsService_GetBusyVehicles_FullMethodName                   = "/teams.TeamsService/GetBusyVehicles"
+	TeamsService_GetCurrentDriversByTruckIds_FullMethodName       = "/teams.TeamsService/GetCurrentDriversByTruckIds"
+	TeamsService_GetCurrentDriversByTrailerIds_FullMethodName     = "/teams.TeamsService/GetCurrentDriversByTrailerIds"
+	TeamsService_GetActiveCrewByDriver_FullMethodName             = "/teams.TeamsService/GetActiveCrewByDriver"
+	TeamsService_IsDriverCrewAvailable_FullMethodName             = "/teams.TeamsService/IsDriverCrewAvailable"
+	TeamsService_AreDriverCrewsAvailable_FullMethodName           = "/teams.TeamsService/AreDriverCrewsAvailable"
+	TeamsService_ResolveDriverCrewIDs_FullMethodName              = "/teams.TeamsService/ResolveDriverCrewIDs"
+	TeamsService_ResolveTruckIDs_FullMethodName                   = "/teams.TeamsService/ResolveTruckIDs"
+	TeamsService_ResolveTrailerIDs_FullMethodName                 = "/teams.TeamsService/ResolveTrailerIDs"
+	TeamsService_ResolveDriverIDs_FullMethodName                  = "/teams.TeamsService/ResolveDriverIDs"
+	TeamsService_GetTeamWeeksForPayroll_FullMethodName            = "/teams.TeamsService/GetTeamWeeksForPayroll"
+	TeamsService_GetCrewAssignmentsHistory_FullMethodName         = "/teams.TeamsService/GetCrewAssignmentsHistory"
+	TeamsService_GetDriverCrewHistory_FullMethodName              = "/teams.TeamsService/GetDriverCrewHistory"
+	TeamsService_GetCrewAssignmentsHistoryBulk_FullMethodName     = "/teams.TeamsService/GetCrewAssignmentsHistoryBulk"
+	TeamsService_GetDriverPreferences_FullMethodName              = "/teams.TeamsService/GetDriverPreferences"
+	TeamsService_GetDriverDispatchFacts_FullMethodName            = "/teams.TeamsService/GetDriverDispatchFacts"
+	TeamsService_GetCompanyLayoverSettings_FullMethodName         = "/teams.TeamsService/GetCompanyLayoverSettings"
+	TeamsService_GetDispatcherTeamsAt_FullMethodName              = "/teams.TeamsService/GetDispatcherTeamsAt"
+	TeamsService_GetDriverScorecardCalendarSignals_FullMethodName = "/teams.TeamsService/GetDriverScorecardCalendarSignals"
 )
 
 // TeamsServiceClient is the client API for TeamsService service.
@@ -124,6 +125,9 @@ type TeamsServiceClient interface {
 	// belonged to at a given point in time (e.g. a load's first pickup date),
 	// reading the dated team_dispatchers history. company_id is required.
 	GetDispatcherTeamsAt(ctx context.Context, in *GetDispatcherTeamsAtRequest, opts ...grpc.CallOption) (*GetDispatcherTeamsAtResponse, error)
+	// DEV-6322: batched per-driver calendar working/idle/available days and
+	// solo/team cohort over a company-timezone window. company_id is required.
+	GetDriverScorecardCalendarSignals(ctx context.Context, in *GetDriverScorecardCalendarSignalsRequest, opts ...grpc.CallOption) (*GetDriverScorecardCalendarSignalsResponse, error)
 }
 
 type teamsServiceClient struct {
@@ -334,6 +338,16 @@ func (c *teamsServiceClient) GetDispatcherTeamsAt(ctx context.Context, in *GetDi
 	return out, nil
 }
 
+func (c *teamsServiceClient) GetDriverScorecardCalendarSignals(ctx context.Context, in *GetDriverScorecardCalendarSignalsRequest, opts ...grpc.CallOption) (*GetDriverScorecardCalendarSignalsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetDriverScorecardCalendarSignalsResponse)
+	err := c.cc.Invoke(ctx, TeamsService_GetDriverScorecardCalendarSignals_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TeamsServiceServer is the server API for TeamsService service.
 // All implementations must embed UnimplementedTeamsServiceServer
 // for forward compatibility.
@@ -414,6 +428,9 @@ type TeamsServiceServer interface {
 	// belonged to at a given point in time (e.g. a load's first pickup date),
 	// reading the dated team_dispatchers history. company_id is required.
 	GetDispatcherTeamsAt(context.Context, *GetDispatcherTeamsAtRequest) (*GetDispatcherTeamsAtResponse, error)
+	// DEV-6322: batched per-driver calendar working/idle/available days and
+	// solo/team cohort over a company-timezone window. company_id is required.
+	GetDriverScorecardCalendarSignals(context.Context, *GetDriverScorecardCalendarSignalsRequest) (*GetDriverScorecardCalendarSignalsResponse, error)
 	mustEmbedUnimplementedTeamsServiceServer()
 }
 
@@ -483,6 +500,9 @@ func (UnimplementedTeamsServiceServer) GetCompanyLayoverSettings(context.Context
 }
 func (UnimplementedTeamsServiceServer) GetDispatcherTeamsAt(context.Context, *GetDispatcherTeamsAtRequest) (*GetDispatcherTeamsAtResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetDispatcherTeamsAt not implemented")
+}
+func (UnimplementedTeamsServiceServer) GetDriverScorecardCalendarSignals(context.Context, *GetDriverScorecardCalendarSignalsRequest) (*GetDriverScorecardCalendarSignalsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetDriverScorecardCalendarSignals not implemented")
 }
 func (UnimplementedTeamsServiceServer) mustEmbedUnimplementedTeamsServiceServer() {}
 func (UnimplementedTeamsServiceServer) testEmbeddedByValue()                      {}
@@ -865,6 +885,24 @@ func _TeamsService_GetDispatcherTeamsAt_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TeamsService_GetDriverScorecardCalendarSignals_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetDriverScorecardCalendarSignalsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TeamsServiceServer).GetDriverScorecardCalendarSignals(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TeamsService_GetDriverScorecardCalendarSignals_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TeamsServiceServer).GetDriverScorecardCalendarSignals(ctx, req.(*GetDriverScorecardCalendarSignalsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TeamsService_ServiceDesc is the grpc.ServiceDesc for TeamsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -951,6 +989,10 @@ var TeamsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetDispatcherTeamsAt",
 			Handler:    _TeamsService_GetDispatcherTeamsAt_Handler,
+		},
+		{
+			MethodName: "GetDriverScorecardCalendarSignals",
+			Handler:    _TeamsService_GetDriverScorecardCalendarSignals_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

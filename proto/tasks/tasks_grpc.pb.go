@@ -21,11 +21,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	TasksService_CreateTask_FullMethodName          = "/tasks.TasksService/CreateTask"
-	TasksService_ResolveTask_FullMethodName         = "/tasks.TasksService/ResolveTask"
-	TasksService_ListOpenAuditChecks_FullMethodName = "/tasks.TasksService/ListOpenAuditChecks"
-	TasksService_CreateAuditCheck_FullMethodName    = "/tasks.TasksService/CreateAuditCheck"
-	TasksService_GetAuditCheckAnswer_FullMethodName = "/tasks.TasksService/GetAuditCheckAnswer"
+	TasksService_CreateTask_FullMethodName                      = "/tasks.TasksService/CreateTask"
+	TasksService_ResolveTask_FullMethodName                     = "/tasks.TasksService/ResolveTask"
+	TasksService_ListOpenAuditChecks_FullMethodName             = "/tasks.TasksService/ListOpenAuditChecks"
+	TasksService_CreateAuditCheck_FullMethodName                = "/tasks.TasksService/CreateAuditCheck"
+	TasksService_GetAuditCheckAnswer_FullMethodName             = "/tasks.TasksService/GetAuditCheckAnswer"
+	TasksService_GetDriverScorecardRecordSignals_FullMethodName = "/tasks.TasksService/GetDriverScorecardRecordSignals"
 )
 
 // TasksServiceClient is the client API for TasksService service.
@@ -68,6 +69,11 @@ type TasksServiceClient interface {
 	// arrived. Read-only and idempotent; a check nobody has answered yet returns
 	// answered=false, never an error.
 	GetAuditCheckAnswer(ctx context.Context, in *GetAuditCheckAnswerRequest, opts ...grpc.CallOption) (*GetAuditCheckAnswerResponse, error)
+	// GetDriverScorecardRecordSignals returns batched per-driver Record signals
+	// (driver-fault failures, preventable safety cases, repeat failure types,
+	// active probation, and linked task items with sensitivity flags) over a
+	// company-scoped window (DEV-6322).
+	GetDriverScorecardRecordSignals(ctx context.Context, in *GetDriverScorecardRecordSignalsRequest, opts ...grpc.CallOption) (*GetDriverScorecardRecordSignalsResponse, error)
 }
 
 type tasksServiceClient struct {
@@ -128,6 +134,16 @@ func (c *tasksServiceClient) GetAuditCheckAnswer(ctx context.Context, in *GetAud
 	return out, nil
 }
 
+func (c *tasksServiceClient) GetDriverScorecardRecordSignals(ctx context.Context, in *GetDriverScorecardRecordSignalsRequest, opts ...grpc.CallOption) (*GetDriverScorecardRecordSignalsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetDriverScorecardRecordSignalsResponse)
+	err := c.cc.Invoke(ctx, TasksService_GetDriverScorecardRecordSignals_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TasksServiceServer is the server API for TasksService service.
 // All implementations must embed UnimplementedTasksServiceServer
 // for forward compatibility.
@@ -168,6 +184,11 @@ type TasksServiceServer interface {
 	// arrived. Read-only and idempotent; a check nobody has answered yet returns
 	// answered=false, never an error.
 	GetAuditCheckAnswer(context.Context, *GetAuditCheckAnswerRequest) (*GetAuditCheckAnswerResponse, error)
+	// GetDriverScorecardRecordSignals returns batched per-driver Record signals
+	// (driver-fault failures, preventable safety cases, repeat failure types,
+	// active probation, and linked task items with sensitivity flags) over a
+	// company-scoped window (DEV-6322).
+	GetDriverScorecardRecordSignals(context.Context, *GetDriverScorecardRecordSignalsRequest) (*GetDriverScorecardRecordSignalsResponse, error)
 	mustEmbedUnimplementedTasksServiceServer()
 }
 
@@ -192,6 +213,9 @@ func (UnimplementedTasksServiceServer) CreateAuditCheck(context.Context, *Create
 }
 func (UnimplementedTasksServiceServer) GetAuditCheckAnswer(context.Context, *GetAuditCheckAnswerRequest) (*GetAuditCheckAnswerResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetAuditCheckAnswer not implemented")
+}
+func (UnimplementedTasksServiceServer) GetDriverScorecardRecordSignals(context.Context, *GetDriverScorecardRecordSignalsRequest) (*GetDriverScorecardRecordSignalsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetDriverScorecardRecordSignals not implemented")
 }
 func (UnimplementedTasksServiceServer) mustEmbedUnimplementedTasksServiceServer() {}
 func (UnimplementedTasksServiceServer) testEmbeddedByValue()                      {}
@@ -304,6 +328,24 @@ func _TasksService_GetAuditCheckAnswer_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TasksService_GetDriverScorecardRecordSignals_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetDriverScorecardRecordSignalsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TasksServiceServer).GetDriverScorecardRecordSignals(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TasksService_GetDriverScorecardRecordSignals_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TasksServiceServer).GetDriverScorecardRecordSignals(ctx, req.(*GetDriverScorecardRecordSignalsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TasksService_ServiceDesc is the grpc.ServiceDesc for TasksService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -330,6 +372,10 @@ var TasksService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetAuditCheckAnswer",
 			Handler:    _TasksService_GetAuditCheckAnswer_Handler,
+		},
+		{
+			MethodName: "GetDriverScorecardRecordSignals",
+			Handler:    _TasksService_GetDriverScorecardRecordSignals_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -92,3 +92,57 @@ func TestSavedFilterClearCompanyDefaultSQL(t *testing.T) {
 	assert.Contains(t, updateSQL, `"is_company_default"=`)
 	assert.Contains(t, updateSQL, `"saved_filters".company_id =`)
 }
+
+// TestSavedFilterSuperAdminExplicitCompanyScope verifies that ClearCompanyDefault
+// and ListByUserAndEntity explicitly filter by company_id even for super_admin
+// (where TenantScopePlugin uses global scope), and fail closed when CompanyID is nil.
+func TestSavedFilterSuperAdminExplicitCompanyScope(t *testing.T) {
+	db, err := gorm.Open(postgres.New(postgres.Config{
+		Conn:                 noopConnPool{},
+		PreferSimpleProtocol: true,
+	}), &gorm.Config{
+		DryRun: true,
+	})
+	require.NoError(t, err)
+	require.NoError(t, db.Use(&tmsdb.TenantScopePlugin{}))
+
+	var statements []string
+	recordSQL := func(tx *gorm.DB) {
+		statements = append(statements, tx.Statement.SQL.String())
+	}
+	require.NoError(t, db.Callback().Query().After("gorm:query").Register("test:sa_query", recordSQL))
+	require.NoError(t, db.Callback().Delete().After("gorm:delete").Register("test:sa_delete", recordSQL))
+	require.NoError(t, db.Callback().Update().After("gorm:update").Register("test:sa_update", recordSQL))
+
+	repo := savedfilter.NewRepository(&dryRunTM{db: db})
+	companyID := uuid.New()
+	userID := uuid.New()
+	saWithCompany := &consts.Actor{
+		ID: userID,
+		Claims: &consts.UserClaims{
+			UserID:    userID,
+			CompanyID: &companyID,
+			Roles:     []string{enums.UserRoleSuperAdmin.String()},
+		},
+	}
+	ctxWithCompany := context.WithValue(context.Background(), consts.ActorCtx, saWithCompany)
+
+	_, err = repo.ListByUserAndEntity(ctxWithCompany, userID, "planning_board")
+	require.NoError(t, err)
+	require.NoError(t, repo.ClearCompanyDefault(ctxWithCompany, "planning_board"))
+	require.Len(t, statements, 3)
+	for i, stmt := range statements {
+		assert.Contains(t, stmt, "company_id = $", "stmt %d missing explicit company_id: %s", i, stmt)
+	}
+
+	// Super admin with no company context must fail closed on ClearCompanyDefault.
+	saNoCompany := &consts.Actor{
+		ID: userID,
+		Claims: &consts.UserClaims{
+			UserID: userID,
+			Roles:  []string{enums.UserRoleSuperAdmin.String()},
+		},
+	}
+	ctxNoCompany := context.WithValue(context.Background(), consts.ActorCtx, saNoCompany)
+	assert.ErrorIs(t, repo.ClearCompanyDefault(ctxNoCompany, "planning_board"), savedfilter.ErrAccessDenied)
+}

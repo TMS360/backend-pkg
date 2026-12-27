@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/TMS360/backend-pkg/middleware"
 	"github.com/TMS360/backend-pkg/tmsdb"
 	"github.com/google/uuid"
 )
@@ -30,8 +31,17 @@ func NewRepository(tm tmsdb.TransactionManager) Repository {
 
 func (r *repository) ListByUserAndEntity(ctx context.Context, userID uuid.UUID, entityType string) ([]*SavedFilter, error) {
 	var filters []*SavedFilter
-	err := r.TM().GetDB(ctx).
-		Where("entity = ? AND (user_id = ? OR is_company_default = ?)", entityType, userID, true).
+	q := r.TM().GetDB(ctx)
+	var companyID *uuid.UUID
+	if actor, err := middleware.GetActor(ctx); err == nil && actor != nil {
+		companyID = actor.GetCompanyID()
+	}
+	if companyID != nil {
+		q = q.Where("company_id = ? AND entity = ? AND (user_id = ? OR is_company_default = ?)", *companyID, entityType, userID, true)
+	} else {
+		q = q.Where("entity = ? AND user_id = ? AND is_company_default = ?", entityType, userID, false)
+	}
+	err := q.
 		Order("is_company_default DESC, pinned DESC, created_at DESC").
 		Find(&filters).Error
 	if err != nil {
@@ -50,10 +60,19 @@ func (r *repository) CountByUserAndEntity(ctx context.Context, userID uuid.UUID,
 }
 
 func (r *repository) ClearCompanyDefault(ctx context.Context, entityType string) error {
+	actor, err := middleware.GetActor(ctx)
+	if err != nil || actor == nil {
+		return ErrAccessDenied
+	}
+	companyID := actor.GetCompanyID()
+	if companyID == nil {
+		return ErrAccessDenied
+	}
+
 	// Delete any prior company default that would violate uq_saved_filter_name_personal
 	// when demoted because its owner already has a personal view with the same name (DEV-5991).
 	if err := r.TM().GetDB(ctx).
-		Where("entity = ? AND is_company_default = ?", entityType, true).
+		Where("company_id = ? AND entity = ? AND is_company_default = ?", *companyID, entityType, true).
 		Where(`EXISTS (
 			SELECT 1 FROM saved_filters p
 			WHERE p.user_id = saved_filters.user_id
@@ -68,7 +87,7 @@ func (r *repository) ClearCompanyDefault(ctx context.Context, entityType string)
 
 	return r.TM().GetDB(ctx).
 		Model(&SavedFilter{}).
-		Where("entity = ? AND is_company_default = ?", entityType, true).
+		Where("company_id = ? AND entity = ? AND is_company_default = ?", *companyID, entityType, true).
 		Updates(map[string]any{
 			"is_company_default": false,
 			"updated_at":         time.Now(),

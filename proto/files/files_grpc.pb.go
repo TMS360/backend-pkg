@@ -19,16 +19,17 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	FilesService_GetFile_FullMethodName                 = "/files.FilesService/GetFile"
-	FilesService_GetFiles_FullMethodName                = "/files.FilesService/GetFiles"
-	FilesService_Download_FullMethodName                = "/files.FilesService/Download"
-	FilesService_ListCompanyFiles_FullMethodName        = "/files.FilesService/ListCompanyFiles"
-	FilesService_UploadFile_FullMethodName              = "/files.FilesService/UploadFile"
-	FilesService_CheckDispatchCompliance_FullMethodName = "/files.FilesService/CheckDispatchCompliance"
-	FilesService_CheckCustomerCompliance_FullMethodName = "/files.FilesService/CheckCustomerCompliance"
-	FilesService_DeleteFile_FullMethodName              = "/files.FilesService/DeleteFile"
-	FilesService_GetLatestComplianceDocs_FullMethodName = "/files.FilesService/GetLatestComplianceDocs"
-	FilesService_GetComplianceFlags_FullMethodName      = "/files.FilesService/GetComplianceFlags"
+	FilesService_GetFile_FullMethodName                             = "/files.FilesService/GetFile"
+	FilesService_GetFiles_FullMethodName                            = "/files.FilesService/GetFiles"
+	FilesService_Download_FullMethodName                            = "/files.FilesService/Download"
+	FilesService_ListCompanyFiles_FullMethodName                    = "/files.FilesService/ListCompanyFiles"
+	FilesService_UploadFile_FullMethodName                          = "/files.FilesService/UploadFile"
+	FilesService_CheckDispatchCompliance_FullMethodName             = "/files.FilesService/CheckDispatchCompliance"
+	FilesService_CheckCustomerCompliance_FullMethodName             = "/files.FilesService/CheckCustomerCompliance"
+	FilesService_DeleteFile_FullMethodName                          = "/files.FilesService/DeleteFile"
+	FilesService_GetLatestComplianceDocs_FullMethodName             = "/files.FilesService/GetLatestComplianceDocs"
+	FilesService_GetComplianceFlags_FullMethodName                  = "/files.FilesService/GetComplianceFlags"
+	FilesService_GetDriverScorecardComplianceSignals_FullMethodName = "/files.FilesService/GetDriverScorecardComplianceSignals"
 )
 
 // FilesServiceClient is the client API for FilesService service.
@@ -84,6 +85,9 @@ type FilesServiceClient interface {
 	// the same grading the complianceFlags GraphQL query and the dispatch gate
 	// use. Truck ranking asks it once for the whole fleet.
 	GetComplianceFlags(ctx context.Context, in *GetComplianceFlagsRequest, opts ...grpc.CallOption) (*GetComplianceFlagsResponse, error)
+	// DEV-6322: batched per-driver DQF compliance status, expiring/overdue counts,
+	// dispatch override count, and document items scoped strictly to company_id.
+	GetDriverScorecardComplianceSignals(ctx context.Context, in *GetDriverScorecardComplianceSignalsRequest, opts ...grpc.CallOption) (*GetDriverScorecardComplianceSignalsResponse, error)
 }
 
 type filesServiceClient struct {
@@ -206,6 +210,16 @@ func (c *filesServiceClient) GetComplianceFlags(ctx context.Context, in *GetComp
 	return out, nil
 }
 
+func (c *filesServiceClient) GetDriverScorecardComplianceSignals(ctx context.Context, in *GetDriverScorecardComplianceSignalsRequest, opts ...grpc.CallOption) (*GetDriverScorecardComplianceSignalsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetDriverScorecardComplianceSignalsResponse)
+	err := c.cc.Invoke(ctx, FilesService_GetDriverScorecardComplianceSignals_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // FilesServiceServer is the server API for FilesService service.
 // All implementations must embed UnimplementedFilesServiceServer
 // for forward compatibility.
@@ -259,6 +273,9 @@ type FilesServiceServer interface {
 	// the same grading the complianceFlags GraphQL query and the dispatch gate
 	// use. Truck ranking asks it once for the whole fleet.
 	GetComplianceFlags(context.Context, *GetComplianceFlagsRequest) (*GetComplianceFlagsResponse, error)
+	// DEV-6322: batched per-driver DQF compliance status, expiring/overdue counts,
+	// dispatch override count, and document items scoped strictly to company_id.
+	GetDriverScorecardComplianceSignals(context.Context, *GetDriverScorecardComplianceSignalsRequest) (*GetDriverScorecardComplianceSignalsResponse, error)
 	mustEmbedUnimplementedFilesServiceServer()
 }
 
@@ -298,6 +315,9 @@ func (UnimplementedFilesServiceServer) GetLatestComplianceDocs(context.Context, 
 }
 func (UnimplementedFilesServiceServer) GetComplianceFlags(context.Context, *GetComplianceFlagsRequest) (*GetComplianceFlagsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetComplianceFlags not implemented")
+}
+func (UnimplementedFilesServiceServer) GetDriverScorecardComplianceSignals(context.Context, *GetDriverScorecardComplianceSignalsRequest) (*GetDriverScorecardComplianceSignalsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetDriverScorecardComplianceSignals not implemented")
 }
 func (UnimplementedFilesServiceServer) mustEmbedUnimplementedFilesServiceServer() {}
 func (UnimplementedFilesServiceServer) testEmbeddedByValue()                      {}
@@ -482,6 +502,24 @@ func _FilesService_GetComplianceFlags_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _FilesService_GetDriverScorecardComplianceSignals_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetDriverScorecardComplianceSignalsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FilesServiceServer).GetDriverScorecardComplianceSignals(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FilesService_GetDriverScorecardComplianceSignals_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FilesServiceServer).GetDriverScorecardComplianceSignals(ctx, req.(*GetDriverScorecardComplianceSignalsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // FilesService_ServiceDesc is the grpc.ServiceDesc for FilesService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -520,6 +558,10 @@ var FilesService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetComplianceFlags",
 			Handler:    _FilesService_GetComplianceFlags_Handler,
+		},
+		{
+			MethodName: "GetDriverScorecardComplianceSignals",
+			Handler:    _FilesService_GetDriverScorecardComplianceSignals_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

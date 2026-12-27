@@ -74,6 +74,10 @@ service TeamsService {
   // answers codes.InvalidArgument when it is empty or not a UUID and never
   // runs the read unscoped.
   rpc GetDriverDispatchFacts(GetDriverDispatchFactsRequest) returns (GetDriverDispatchFactsResponse);
+
+  // DEV-6322: batched per-driver calendar working/idle/available days and
+  // solo/team cohort over a company-timezone window. company_id is required.
+  rpc GetDriverScorecardCalendarSignals(GetDriverScorecardCalendarSignalsRequest) returns (GetDriverScorecardCalendarSignalsResponse);
 }
 
 message DriverCrewFilter {
@@ -386,4 +390,26 @@ message DriverDispatchFacts {
 
 message GetDriverDispatchFactsResponse {
   repeated DriverDispatchFacts data = 1;
+}
+
+// ── Driver Scorecard calendar signals (DEV-6322) ────────────────────────────
+
+message GetDriverScorecardCalendarSignalsRequest {
+  string company_id = 1;
+  repeated string driver_ids = 2;
+  google.protobuf.Timestamp from = 3;
+  google.protobuf.Timestamp to = 4;
+}
+
+message DriverScorecardCalendarSignal {
+  string driver_id = 1;
+  int32 working_days = 2;
+  int32 idle_days = 3;
+  int32 available_days = 4;
+  string solo_team = 5;    // "SOLO" | "TEAM"
+  string driver_type = 6;
+}
+
+message GetDriverScorecardCalendarSignalsResponse {
+  repeated DriverScorecardCalendarSignal drivers = 1;
 }

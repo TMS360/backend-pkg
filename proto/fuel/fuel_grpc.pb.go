@@ -21,7 +21,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	FuelService_GetTripFuelWarnings_FullMethodName = "/fuel.FuelService/GetTripFuelWarnings"
+	FuelService_GetTripFuelWarnings_FullMethodName           = "/fuel.FuelService/GetTripFuelWarnings"
+	FuelService_GetDriverScorecardFuelSignals_FullMethodName = "/fuel.FuelService/GetDriverScorecardFuelSignals"
 )
 
 // FuelServiceClient is the client API for FuelService service.
@@ -32,6 +33,9 @@ type FuelServiceClient interface {
 	// computed from plan status on read (stale plan, failed send). Trips with
 	// nothing to say are absent.
 	GetTripFuelWarnings(ctx context.Context, in *GetTripFuelWarningsRequest, opts ...grpc.CallOption) (*GetTripFuelWarningsResponse, error)
+	// DEV-6322: batched per-driver Fuel Plan stop check adherence counts and
+	// extra fuel cost for a company window.
+	GetDriverScorecardFuelSignals(ctx context.Context, in *GetDriverScorecardFuelSignalsRequest, opts ...grpc.CallOption) (*GetDriverScorecardFuelSignalsResponse, error)
 }
 
 type fuelServiceClient struct {
@@ -52,6 +56,16 @@ func (c *fuelServiceClient) GetTripFuelWarnings(ctx context.Context, in *GetTrip
 	return out, nil
 }
 
+func (c *fuelServiceClient) GetDriverScorecardFuelSignals(ctx context.Context, in *GetDriverScorecardFuelSignalsRequest, opts ...grpc.CallOption) (*GetDriverScorecardFuelSignalsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetDriverScorecardFuelSignalsResponse)
+	err := c.cc.Invoke(ctx, FuelService_GetDriverScorecardFuelSignals_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // FuelServiceServer is the server API for FuelService service.
 // All implementations must embed UnimplementedFuelServiceServer
 // for forward compatibility.
@@ -60,6 +74,9 @@ type FuelServiceServer interface {
 	// computed from plan status on read (stale plan, failed send). Trips with
 	// nothing to say are absent.
 	GetTripFuelWarnings(context.Context, *GetTripFuelWarningsRequest) (*GetTripFuelWarningsResponse, error)
+	// DEV-6322: batched per-driver Fuel Plan stop check adherence counts and
+	// extra fuel cost for a company window.
+	GetDriverScorecardFuelSignals(context.Context, *GetDriverScorecardFuelSignalsRequest) (*GetDriverScorecardFuelSignalsResponse, error)
 	mustEmbedUnimplementedFuelServiceServer()
 }
 
@@ -72,6 +89,9 @@ type UnimplementedFuelServiceServer struct{}
 
 func (UnimplementedFuelServiceServer) GetTripFuelWarnings(context.Context, *GetTripFuelWarningsRequest) (*GetTripFuelWarningsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetTripFuelWarnings not implemented")
+}
+func (UnimplementedFuelServiceServer) GetDriverScorecardFuelSignals(context.Context, *GetDriverScorecardFuelSignalsRequest) (*GetDriverScorecardFuelSignalsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetDriverScorecardFuelSignals not implemented")
 }
 func (UnimplementedFuelServiceServer) mustEmbedUnimplementedFuelServiceServer() {}
 func (UnimplementedFuelServiceServer) testEmbeddedByValue()                     {}
@@ -112,6 +132,24 @@ func _FuelService_GetTripFuelWarnings_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _FuelService_GetDriverScorecardFuelSignals_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetDriverScorecardFuelSignalsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FuelServiceServer).GetDriverScorecardFuelSignals(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FuelService_GetDriverScorecardFuelSignals_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FuelServiceServer).GetDriverScorecardFuelSignals(ctx, req.(*GetDriverScorecardFuelSignalsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // FuelService_ServiceDesc is the grpc.ServiceDesc for FuelService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -122,6 +160,10 @@ var FuelService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetTripFuelWarnings",
 			Handler:    _FuelService_GetTripFuelWarnings_Handler,
+		},
+		{
+			MethodName: "GetDriverScorecardFuelSignals",
+			Handler:    _FuelService_GetDriverScorecardFuelSignals_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

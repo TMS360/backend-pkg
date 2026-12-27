@@ -11,6 +11,7 @@ package fuel
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -195,11 +196,275 @@ func (x *GetTripFuelWarningsResponse) GetWarnings() []*TripFuelWarning {
 	return nil
 }
 
+type GetDriverScorecardFuelSignalsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId     string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	DriverIds     []string               `protobuf:"bytes,2,rep,name=driver_ids,json=driverIds,proto3" json:"driver_ids,omitempty"`
+	From          *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=from,proto3" json:"from,omitempty"`
+	To            *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=to,proto3" json:"to,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDriverScorecardFuelSignalsRequest) Reset() {
+	*x = GetDriverScorecardFuelSignalsRequest{}
+	mi := &file_fuel_fuel_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDriverScorecardFuelSignalsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDriverScorecardFuelSignalsRequest) ProtoMessage() {}
+
+func (x *GetDriverScorecardFuelSignalsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_fuel_fuel_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDriverScorecardFuelSignalsRequest.ProtoReflect.Descriptor instead.
+func (*GetDriverScorecardFuelSignalsRequest) Descriptor() ([]byte, []int) {
+	return file_fuel_fuel_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetDriverScorecardFuelSignalsRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *GetDriverScorecardFuelSignalsRequest) GetDriverIds() []string {
+	if x != nil {
+		return x.DriverIds
+	}
+	return nil
+}
+
+func (x *GetDriverScorecardFuelSignalsRequest) GetFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.From
+	}
+	return nil
+}
+
+func (x *GetDriverScorecardFuelSignalsRequest) GetTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.To
+	}
+	return nil
+}
+
+type DriverScorecardFuelMissedItem struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PlanId        string                 `protobuf:"bytes,1,opt,name=plan_id,json=planId,proto3" json:"plan_id,omitempty"`
+	StopDate      *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=stop_date,json=stopDate,proto3" json:"stop_date,omitempty"`
+	ExtraCost     float64                `protobuf:"fixed64,3,opt,name=extra_cost,json=extraCost,proto3" json:"extra_cost,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DriverScorecardFuelMissedItem) Reset() {
+	*x = DriverScorecardFuelMissedItem{}
+	mi := &file_fuel_fuel_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DriverScorecardFuelMissedItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DriverScorecardFuelMissedItem) ProtoMessage() {}
+
+func (x *DriverScorecardFuelMissedItem) ProtoReflect() protoreflect.Message {
+	mi := &file_fuel_fuel_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DriverScorecardFuelMissedItem.ProtoReflect.Descriptor instead.
+func (*DriverScorecardFuelMissedItem) Descriptor() ([]byte, []int) {
+	return file_fuel_fuel_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *DriverScorecardFuelMissedItem) GetPlanId() string {
+	if x != nil {
+		return x.PlanId
+	}
+	return ""
+}
+
+func (x *DriverScorecardFuelMissedItem) GetStopDate() *timestamppb.Timestamp {
+	if x != nil {
+		return x.StopDate
+	}
+	return nil
+}
+
+func (x *DriverScorecardFuelMissedItem) GetExtraCost() float64 {
+	if x != nil {
+		return x.ExtraCost
+	}
+	return 0
+}
+
+type DriverScorecardFuelSignal struct {
+	state           protoimpl.MessageState           `protogen:"open.v1"`
+	DriverId        string                           `protobuf:"bytes,1,opt,name=driver_id,json=driverId,proto3" json:"driver_id,omitempty"`
+	HasFuelPlanData bool                             `protobuf:"varint,2,opt,name=has_fuel_plan_data,json=hasFuelPlanData,proto3" json:"has_fuel_plan_data,omitempty"`
+	PlannedStops    int32                            `protobuf:"varint,3,opt,name=planned_stops,json=plannedStops,proto3" json:"planned_stops,omitempty"`
+	MissedStops     int32                            `protobuf:"varint,4,opt,name=missed_stops,json=missedStops,proto3" json:"missed_stops,omitempty"`
+	ExtraFuelCost   float64                          `protobuf:"fixed64,5,opt,name=extra_fuel_cost,json=extraFuelCost,proto3" json:"extra_fuel_cost,omitempty"`
+	MissedItems     []*DriverScorecardFuelMissedItem `protobuf:"bytes,6,rep,name=missed_items,json=missedItems,proto3" json:"missed_items,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *DriverScorecardFuelSignal) Reset() {
+	*x = DriverScorecardFuelSignal{}
+	mi := &file_fuel_fuel_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DriverScorecardFuelSignal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DriverScorecardFuelSignal) ProtoMessage() {}
+
+func (x *DriverScorecardFuelSignal) ProtoReflect() protoreflect.Message {
+	mi := &file_fuel_fuel_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DriverScorecardFuelSignal.ProtoReflect.Descriptor instead.
+func (*DriverScorecardFuelSignal) Descriptor() ([]byte, []int) {
+	return file_fuel_fuel_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *DriverScorecardFuelSignal) GetDriverId() string {
+	if x != nil {
+		return x.DriverId
+	}
+	return ""
+}
+
+func (x *DriverScorecardFuelSignal) GetHasFuelPlanData() bool {
+	if x != nil {
+		return x.HasFuelPlanData
+	}
+	return false
+}
+
+func (x *DriverScorecardFuelSignal) GetPlannedStops() int32 {
+	if x != nil {
+		return x.PlannedStops
+	}
+	return 0
+}
+
+func (x *DriverScorecardFuelSignal) GetMissedStops() int32 {
+	if x != nil {
+		return x.MissedStops
+	}
+	return 0
+}
+
+func (x *DriverScorecardFuelSignal) GetExtraFuelCost() float64 {
+	if x != nil {
+		return x.ExtraFuelCost
+	}
+	return 0
+}
+
+func (x *DriverScorecardFuelSignal) GetMissedItems() []*DriverScorecardFuelMissedItem {
+	if x != nil {
+		return x.MissedItems
+	}
+	return nil
+}
+
+type GetDriverScorecardFuelSignalsResponse struct {
+	state           protoimpl.MessageState       `protogen:"open.v1"`
+	HasFuelPlanData bool                         `protobuf:"varint,1,opt,name=has_fuel_plan_data,json=hasFuelPlanData,proto3" json:"has_fuel_plan_data,omitempty"`
+	Drivers         []*DriverScorecardFuelSignal `protobuf:"bytes,2,rep,name=drivers,proto3" json:"drivers,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *GetDriverScorecardFuelSignalsResponse) Reset() {
+	*x = GetDriverScorecardFuelSignalsResponse{}
+	mi := &file_fuel_fuel_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDriverScorecardFuelSignalsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDriverScorecardFuelSignalsResponse) ProtoMessage() {}
+
+func (x *GetDriverScorecardFuelSignalsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_fuel_fuel_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDriverScorecardFuelSignalsResponse.ProtoReflect.Descriptor instead.
+func (*GetDriverScorecardFuelSignalsResponse) Descriptor() ([]byte, []int) {
+	return file_fuel_fuel_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GetDriverScorecardFuelSignalsResponse) GetHasFuelPlanData() bool {
+	if x != nil {
+		return x.HasFuelPlanData
+	}
+	return false
+}
+
+func (x *GetDriverScorecardFuelSignalsResponse) GetDrivers() []*DriverScorecardFuelSignal {
+	if x != nil {
+		return x.Drivers
+	}
+	return nil
+}
+
 var File_fuel_fuel_proto protoreflect.FileDescriptor
 
 const file_fuel_fuel_proto_rawDesc = "" +
 	"\n" +
-	"\x0ffuel/fuel.proto\x12\x04fuel\"V\n" +
+	"\x0ffuel/fuel.proto\x12\x04fuel\x1a\x1fgoogle/protobuf/timestamp.proto\"V\n" +
 	"\x1aGetTripFuelWarningsRequest\x12\x1d\n" +
 	"\n" +
 	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x19\n" +
@@ -211,9 +476,32 @@ const file_fuel_fuel_proto_rawDesc = "" +
 	"\amessage\x18\x04 \x01(\tR\amessage\x12\x17\n" +
 	"\aplan_id\x18\x05 \x01(\tR\x06planId\"P\n" +
 	"\x1bGetTripFuelWarningsResponse\x121\n" +
-	"\bwarnings\x18\x01 \x03(\v2\x15.fuel.TripFuelWarningR\bwarnings2i\n" +
+	"\bwarnings\x18\x01 \x03(\v2\x15.fuel.TripFuelWarningR\bwarnings\"\xc0\x01\n" +
+	"$GetDriverScorecardFuelSignalsRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x1d\n" +
+	"\n" +
+	"driver_ids\x18\x02 \x03(\tR\tdriverIds\x12.\n" +
+	"\x04from\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
+	"\x02to\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\"\x90\x01\n" +
+	"\x1dDriverScorecardFuelMissedItem\x12\x17\n" +
+	"\aplan_id\x18\x01 \x01(\tR\x06planId\x127\n" +
+	"\tstop_date\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\bstopDate\x12\x1d\n" +
+	"\n" +
+	"extra_cost\x18\x03 \x01(\x01R\textraCost\"\x9d\x02\n" +
+	"\x19DriverScorecardFuelSignal\x12\x1b\n" +
+	"\tdriver_id\x18\x01 \x01(\tR\bdriverId\x12+\n" +
+	"\x12has_fuel_plan_data\x18\x02 \x01(\bR\x0fhasFuelPlanData\x12#\n" +
+	"\rplanned_stops\x18\x03 \x01(\x05R\fplannedStops\x12!\n" +
+	"\fmissed_stops\x18\x04 \x01(\x05R\vmissedStops\x12&\n" +
+	"\x0fextra_fuel_cost\x18\x05 \x01(\x01R\rextraFuelCost\x12F\n" +
+	"\fmissed_items\x18\x06 \x03(\v2#.fuel.DriverScorecardFuelMissedItemR\vmissedItems\"\x8f\x01\n" +
+	"%GetDriverScorecardFuelSignalsResponse\x12+\n" +
+	"\x12has_fuel_plan_data\x18\x01 \x01(\bR\x0fhasFuelPlanData\x129\n" +
+	"\adrivers\x18\x02 \x03(\v2\x1f.fuel.DriverScorecardFuelSignalR\adrivers2\xe3\x01\n" +
 	"\vFuelService\x12Z\n" +
-	"\x13GetTripFuelWarnings\x12 .fuel.GetTripFuelWarningsRequest\x1a!.fuel.GetTripFuelWarningsResponseB*Z(github.com/TMS360/backend-pkg/proto/fuelb\x06proto3"
+	"\x13GetTripFuelWarnings\x12 .fuel.GetTripFuelWarningsRequest\x1a!.fuel.GetTripFuelWarningsResponse\x12x\n" +
+	"\x1dGetDriverScorecardFuelSignals\x12*.fuel.GetDriverScorecardFuelSignalsRequest\x1a+.fuel.GetDriverScorecardFuelSignalsResponseB*Z(github.com/TMS360/backend-pkg/proto/fuelb\x06proto3"
 
 var (
 	file_fuel_fuel_proto_rawDescOnce sync.Once
@@ -227,21 +515,33 @@ func file_fuel_fuel_proto_rawDescGZIP() []byte {
 	return file_fuel_fuel_proto_rawDescData
 }
 
-var file_fuel_fuel_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_fuel_fuel_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_fuel_fuel_proto_goTypes = []any{
-	(*GetTripFuelWarningsRequest)(nil),  // 0: fuel.GetTripFuelWarningsRequest
-	(*TripFuelWarning)(nil),             // 1: fuel.TripFuelWarning
-	(*GetTripFuelWarningsResponse)(nil), // 2: fuel.GetTripFuelWarningsResponse
+	(*GetTripFuelWarningsRequest)(nil),            // 0: fuel.GetTripFuelWarningsRequest
+	(*TripFuelWarning)(nil),                       // 1: fuel.TripFuelWarning
+	(*GetTripFuelWarningsResponse)(nil),           // 2: fuel.GetTripFuelWarningsResponse
+	(*GetDriverScorecardFuelSignalsRequest)(nil),  // 3: fuel.GetDriverScorecardFuelSignalsRequest
+	(*DriverScorecardFuelMissedItem)(nil),         // 4: fuel.DriverScorecardFuelMissedItem
+	(*DriverScorecardFuelSignal)(nil),             // 5: fuel.DriverScorecardFuelSignal
+	(*GetDriverScorecardFuelSignalsResponse)(nil), // 6: fuel.GetDriverScorecardFuelSignalsResponse
+	(*timestamppb.Timestamp)(nil),                 // 7: google.protobuf.Timestamp
 }
 var file_fuel_fuel_proto_depIdxs = []int32{
 	1, // 0: fuel.GetTripFuelWarningsResponse.warnings:type_name -> fuel.TripFuelWarning
-	0, // 1: fuel.FuelService.GetTripFuelWarnings:input_type -> fuel.GetTripFuelWarningsRequest
-	2, // 2: fuel.FuelService.GetTripFuelWarnings:output_type -> fuel.GetTripFuelWarningsResponse
-	2, // [2:3] is the sub-list for method output_type
-	1, // [1:2] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	7, // 1: fuel.GetDriverScorecardFuelSignalsRequest.from:type_name -> google.protobuf.Timestamp
+	7, // 2: fuel.GetDriverScorecardFuelSignalsRequest.to:type_name -> google.protobuf.Timestamp
+	7, // 3: fuel.DriverScorecardFuelMissedItem.stop_date:type_name -> google.protobuf.Timestamp
+	4, // 4: fuel.DriverScorecardFuelSignal.missed_items:type_name -> fuel.DriverScorecardFuelMissedItem
+	5, // 5: fuel.GetDriverScorecardFuelSignalsResponse.drivers:type_name -> fuel.DriverScorecardFuelSignal
+	0, // 6: fuel.FuelService.GetTripFuelWarnings:input_type -> fuel.GetTripFuelWarningsRequest
+	3, // 7: fuel.FuelService.GetDriverScorecardFuelSignals:input_type -> fuel.GetDriverScorecardFuelSignalsRequest
+	2, // 8: fuel.FuelService.GetTripFuelWarnings:output_type -> fuel.GetTripFuelWarningsResponse
+	6, // 9: fuel.FuelService.GetDriverScorecardFuelSignals:output_type -> fuel.GetDriverScorecardFuelSignalsResponse
+	8, // [8:10] is the sub-list for method output_type
+	6, // [6:8] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_fuel_fuel_proto_init() }
@@ -255,7 +555,7 @@ func file_fuel_fuel_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_fuel_fuel_proto_rawDesc), len(file_fuel_fuel_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

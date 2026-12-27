@@ -9,6 +9,7 @@ package files
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -1593,11 +1594,275 @@ func (x *GetComplianceFlagsResponse) GetFlags() []*EntityComplianceFlag {
 	return nil
 }
 
+type GetDriverScorecardComplianceSignalsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId     string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	DriverIds     []string               `protobuf:"bytes,2,rep,name=driver_ids,json=driverIds,proto3" json:"driver_ids,omitempty"`
+	From          *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=from,proto3" json:"from,omitempty"`
+	To            *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=to,proto3" json:"to,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDriverScorecardComplianceSignalsRequest) Reset() {
+	*x = GetDriverScorecardComplianceSignalsRequest{}
+	mi := &file_files_files_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDriverScorecardComplianceSignalsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDriverScorecardComplianceSignalsRequest) ProtoMessage() {}
+
+func (x *GetDriverScorecardComplianceSignalsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_files_files_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDriverScorecardComplianceSignalsRequest.ProtoReflect.Descriptor instead.
+func (*GetDriverScorecardComplianceSignalsRequest) Descriptor() ([]byte, []int) {
+	return file_files_files_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *GetDriverScorecardComplianceSignalsRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *GetDriverScorecardComplianceSignalsRequest) GetDriverIds() []string {
+	if x != nil {
+		return x.DriverIds
+	}
+	return nil
+}
+
+func (x *GetDriverScorecardComplianceSignalsRequest) GetFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.From
+	}
+	return nil
+}
+
+func (x *GetDriverScorecardComplianceSignalsRequest) GetTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.To
+	}
+	return nil
+}
+
+type DriverScorecardComplianceDocItem struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FileId        string                 `protobuf:"bytes,1,opt,name=file_id,json=fileId,proto3" json:"file_id,omitempty"`
+	DocTypeName   string                 `protobuf:"bytes,2,opt,name=doc_type_name,json=docTypeName,proto3" json:"doc_type_name,omitempty"`
+	Status        string                 `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"` // VALID | EXPIRING_SOON | EXPIRED | MISSING
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DriverScorecardComplianceDocItem) Reset() {
+	*x = DriverScorecardComplianceDocItem{}
+	mi := &file_files_files_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DriverScorecardComplianceDocItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DriverScorecardComplianceDocItem) ProtoMessage() {}
+
+func (x *DriverScorecardComplianceDocItem) ProtoReflect() protoreflect.Message {
+	mi := &file_files_files_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DriverScorecardComplianceDocItem.ProtoReflect.Descriptor instead.
+func (*DriverScorecardComplianceDocItem) Descriptor() ([]byte, []int) {
+	return file_files_files_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *DriverScorecardComplianceDocItem) GetFileId() string {
+	if x != nil {
+		return x.FileId
+	}
+	return ""
+}
+
+func (x *DriverScorecardComplianceDocItem) GetDocTypeName() string {
+	if x != nil {
+		return x.DocTypeName
+	}
+	return ""
+}
+
+func (x *DriverScorecardComplianceDocItem) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *DriverScorecardComplianceDocItem) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
+type DriverScorecardComplianceSignal struct {
+	state                 protoimpl.MessageState              `protogen:"open.v1"`
+	DriverId              string                              `protobuf:"bytes,1,opt,name=driver_id,json=driverId,proto3" json:"driver_id,omitempty"`
+	DqfStatus             string                              `protobuf:"bytes,2,opt,name=dqf_status,json=dqfStatus,proto3" json:"dqf_status,omitempty"` // COMPLIANT | EXPIRING_SOON | NON_COMPLIANT
+	ExpiringDocCount      int32                               `protobuf:"varint,3,opt,name=expiring_doc_count,json=expiringDocCount,proto3" json:"expiring_doc_count,omitempty"`
+	OverdueDocCount       int32                               `protobuf:"varint,4,opt,name=overdue_doc_count,json=overdueDocCount,proto3" json:"overdue_doc_count,omitempty"`
+	DispatchOverrideCount int32                               `protobuf:"varint,5,opt,name=dispatch_override_count,json=dispatchOverrideCount,proto3" json:"dispatch_override_count,omitempty"`
+	DocItems              []*DriverScorecardComplianceDocItem `protobuf:"bytes,6,rep,name=doc_items,json=docItems,proto3" json:"doc_items,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *DriverScorecardComplianceSignal) Reset() {
+	*x = DriverScorecardComplianceSignal{}
+	mi := &file_files_files_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DriverScorecardComplianceSignal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DriverScorecardComplianceSignal) ProtoMessage() {}
+
+func (x *DriverScorecardComplianceSignal) ProtoReflect() protoreflect.Message {
+	mi := &file_files_files_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DriverScorecardComplianceSignal.ProtoReflect.Descriptor instead.
+func (*DriverScorecardComplianceSignal) Descriptor() ([]byte, []int) {
+	return file_files_files_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *DriverScorecardComplianceSignal) GetDriverId() string {
+	if x != nil {
+		return x.DriverId
+	}
+	return ""
+}
+
+func (x *DriverScorecardComplianceSignal) GetDqfStatus() string {
+	if x != nil {
+		return x.DqfStatus
+	}
+	return ""
+}
+
+func (x *DriverScorecardComplianceSignal) GetExpiringDocCount() int32 {
+	if x != nil {
+		return x.ExpiringDocCount
+	}
+	return 0
+}
+
+func (x *DriverScorecardComplianceSignal) GetOverdueDocCount() int32 {
+	if x != nil {
+		return x.OverdueDocCount
+	}
+	return 0
+}
+
+func (x *DriverScorecardComplianceSignal) GetDispatchOverrideCount() int32 {
+	if x != nil {
+		return x.DispatchOverrideCount
+	}
+	return 0
+}
+
+func (x *DriverScorecardComplianceSignal) GetDocItems() []*DriverScorecardComplianceDocItem {
+	if x != nil {
+		return x.DocItems
+	}
+	return nil
+}
+
+type GetDriverScorecardComplianceSignalsResponse struct {
+	state         protoimpl.MessageState             `protogen:"open.v1"`
+	Drivers       []*DriverScorecardComplianceSignal `protobuf:"bytes,1,rep,name=drivers,proto3" json:"drivers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDriverScorecardComplianceSignalsResponse) Reset() {
+	*x = GetDriverScorecardComplianceSignalsResponse{}
+	mi := &file_files_files_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDriverScorecardComplianceSignalsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDriverScorecardComplianceSignalsResponse) ProtoMessage() {}
+
+func (x *GetDriverScorecardComplianceSignalsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_files_files_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDriverScorecardComplianceSignalsResponse.ProtoReflect.Descriptor instead.
+func (*GetDriverScorecardComplianceSignalsResponse) Descriptor() ([]byte, []int) {
+	return file_files_files_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *GetDriverScorecardComplianceSignalsResponse) GetDrivers() []*DriverScorecardComplianceSignal {
+	if x != nil {
+		return x.Drivers
+	}
+	return nil
+}
+
 var File_files_files_proto protoreflect.FileDescriptor
 
 const file_files_files_proto_rawDesc = "" +
 	"\n" +
-	"\x11files/files.proto\x12\x05files\" \n" +
+	"\x11files/files.proto\x12\x05files\x1a\x1fgoogle/protobuf/timestamp.proto\" \n" +
 	"\x0eGetFileRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"#\n" +
 	"\x0fGetFilesRequest\x12\x10\n" +
@@ -1713,7 +1978,30 @@ const file_files_files_proto_rawDesc = "" +
 	"more_count\x18\x04 \x01(\x05R\tmoreCount\x12\x14\n" +
 	"\x05error\x18\x05 \x01(\tR\x05error\"O\n" +
 	"\x1aGetComplianceFlagsResponse\x121\n" +
-	"\x05flags\x18\x01 \x03(\v2\x1b.files.EntityComplianceFlagR\x05flags2\xba\x06\n" +
+	"\x05flags\x18\x01 \x03(\v2\x1b.files.EntityComplianceFlagR\x05flags\"\xc6\x01\n" +
+	"*GetDriverScorecardComplianceSignalsRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x1d\n" +
+	"\n" +
+	"driver_ids\x18\x02 \x03(\tR\tdriverIds\x12.\n" +
+	"\x04from\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
+	"\x02to\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\"\xb2\x01\n" +
+	" DriverScorecardComplianceDocItem\x12\x17\n" +
+	"\afile_id\x18\x01 \x01(\tR\x06fileId\x12\"\n" +
+	"\rdoc_type_name\x18\x02 \x01(\tR\vdocTypeName\x12\x16\n" +
+	"\x06status\x18\x03 \x01(\tR\x06status\x129\n" +
+	"\n" +
+	"expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\xb5\x02\n" +
+	"\x1fDriverScorecardComplianceSignal\x12\x1b\n" +
+	"\tdriver_id\x18\x01 \x01(\tR\bdriverId\x12\x1d\n" +
+	"\n" +
+	"dqf_status\x18\x02 \x01(\tR\tdqfStatus\x12,\n" +
+	"\x12expiring_doc_count\x18\x03 \x01(\x05R\x10expiringDocCount\x12*\n" +
+	"\x11overdue_doc_count\x18\x04 \x01(\x05R\x0foverdueDocCount\x126\n" +
+	"\x17dispatch_override_count\x18\x05 \x01(\x05R\x15dispatchOverrideCount\x12D\n" +
+	"\tdoc_items\x18\x06 \x03(\v2'.files.DriverScorecardComplianceDocItemR\bdocItems\"o\n" +
+	"+GetDriverScorecardComplianceSignalsResponse\x12@\n" +
+	"\adrivers\x18\x01 \x03(\v2&.files.DriverScorecardComplianceSignalR\adrivers2\xc9\a\n" +
 	"\fFilesService\x128\n" +
 	"\aGetFile\x12\x15.files.GetFileRequest\x1a\x16.files.GetFileResponse\x12;\n" +
 	"\bGetFiles\x12\x16.files.GetFilesRequest\x1a\x17.files.GetFilesResponse\x12=\n" +
@@ -1726,7 +2014,8 @@ const file_files_files_proto_rawDesc = "" +
 	"\n" +
 	"DeleteFile\x12\x18.files.DeleteFileRequest\x1a\x19.files.DeleteFileResponse\x12h\n" +
 	"\x17GetLatestComplianceDocs\x12%.files.GetLatestComplianceDocsRequest\x1a&.files.GetLatestComplianceDocsResponse\x12Y\n" +
-	"\x12GetComplianceFlags\x12 .files.GetComplianceFlagsRequest\x1a!.files.GetComplianceFlagsResponseB+Z)github.com/TMS360/backend-pkg/proto/filesb\x06proto3"
+	"\x12GetComplianceFlags\x12 .files.GetComplianceFlagsRequest\x1a!.files.GetComplianceFlagsResponse\x12\x8c\x01\n" +
+	"#GetDriverScorecardComplianceSignals\x121.files.GetDriverScorecardComplianceSignalsRequest\x1a2.files.GetDriverScorecardComplianceSignalsResponseB+Z)github.com/TMS360/backend-pkg/proto/filesb\x06proto3"
 
 var (
 	file_files_files_proto_rawDescOnce sync.Once
@@ -1740,39 +2029,44 @@ func file_files_files_proto_rawDescGZIP() []byte {
 	return file_files_files_proto_rawDescData
 }
 
-var file_files_files_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
+var file_files_files_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
 var file_files_files_proto_goTypes = []any{
-	(*GetFileRequest)(nil),                  // 0: files.GetFileRequest
-	(*GetFilesRequest)(nil),                 // 1: files.GetFilesRequest
-	(*File)(nil),                            // 2: files.File
-	(*GetFileResponse)(nil),                 // 3: files.GetFileResponse
-	(*GetFilesResponse)(nil),                // 4: files.GetFilesResponse
-	(*ListCompanyFilesRequest)(nil),         // 5: files.ListCompanyFilesRequest
-	(*ListCompanyFilesResponse)(nil),        // 6: files.ListCompanyFilesResponse
-	(*DownloadRequest)(nil),                 // 7: files.DownloadRequest
-	(*DownloadResponse)(nil),                // 8: files.DownloadResponse
-	(*UploadFileRequest)(nil),               // 9: files.UploadFileRequest
-	(*UploadFileMeta)(nil),                  // 10: files.UploadFileMeta
-	(*UploadFileResponse)(nil),              // 11: files.UploadFileResponse
-	(*DeleteFileRequest)(nil),               // 12: files.DeleteFileRequest
-	(*DeleteFileResponse)(nil),              // 13: files.DeleteFileResponse
-	(*CheckDispatchComplianceRequest)(nil),  // 14: files.CheckDispatchComplianceRequest
-	(*BlockingDocument)(nil),                // 15: files.BlockingDocument
-	(*CheckDispatchComplianceResponse)(nil), // 16: files.CheckDispatchComplianceResponse
-	(*CheckCustomerComplianceRequest)(nil),  // 17: files.CheckCustomerComplianceRequest
-	(*CheckCustomerComplianceResponse)(nil), // 18: files.CheckCustomerComplianceResponse
-	(*GetLatestComplianceDocsRequest)(nil),  // 19: files.GetLatestComplianceDocsRequest
-	(*LatestComplianceDoc)(nil),             // 20: files.LatestComplianceDoc
-	(*GetLatestComplianceDocsResponse)(nil), // 21: files.GetLatestComplianceDocsResponse
-	(*GetComplianceFlagsRequest)(nil),       // 22: files.GetComplianceFlagsRequest
-	(*ComplianceFlagReason)(nil),            // 23: files.ComplianceFlagReason
-	(*EntityComplianceFlag)(nil),            // 24: files.EntityComplianceFlag
-	(*GetComplianceFlagsResponse)(nil),      // 25: files.GetComplianceFlagsResponse
-	nil,                                     // 26: files.GetFilesResponse.FilesEntry
+	(*GetFileRequest)(nil),                              // 0: files.GetFileRequest
+	(*GetFilesRequest)(nil),                             // 1: files.GetFilesRequest
+	(*File)(nil),                                        // 2: files.File
+	(*GetFileResponse)(nil),                             // 3: files.GetFileResponse
+	(*GetFilesResponse)(nil),                            // 4: files.GetFilesResponse
+	(*ListCompanyFilesRequest)(nil),                     // 5: files.ListCompanyFilesRequest
+	(*ListCompanyFilesResponse)(nil),                    // 6: files.ListCompanyFilesResponse
+	(*DownloadRequest)(nil),                             // 7: files.DownloadRequest
+	(*DownloadResponse)(nil),                            // 8: files.DownloadResponse
+	(*UploadFileRequest)(nil),                           // 9: files.UploadFileRequest
+	(*UploadFileMeta)(nil),                              // 10: files.UploadFileMeta
+	(*UploadFileResponse)(nil),                          // 11: files.UploadFileResponse
+	(*DeleteFileRequest)(nil),                           // 12: files.DeleteFileRequest
+	(*DeleteFileResponse)(nil),                          // 13: files.DeleteFileResponse
+	(*CheckDispatchComplianceRequest)(nil),              // 14: files.CheckDispatchComplianceRequest
+	(*BlockingDocument)(nil),                            // 15: files.BlockingDocument
+	(*CheckDispatchComplianceResponse)(nil),             // 16: files.CheckDispatchComplianceResponse
+	(*CheckCustomerComplianceRequest)(nil),              // 17: files.CheckCustomerComplianceRequest
+	(*CheckCustomerComplianceResponse)(nil),             // 18: files.CheckCustomerComplianceResponse
+	(*GetLatestComplianceDocsRequest)(nil),              // 19: files.GetLatestComplianceDocsRequest
+	(*LatestComplianceDoc)(nil),                         // 20: files.LatestComplianceDoc
+	(*GetLatestComplianceDocsResponse)(nil),             // 21: files.GetLatestComplianceDocsResponse
+	(*GetComplianceFlagsRequest)(nil),                   // 22: files.GetComplianceFlagsRequest
+	(*ComplianceFlagReason)(nil),                        // 23: files.ComplianceFlagReason
+	(*EntityComplianceFlag)(nil),                        // 24: files.EntityComplianceFlag
+	(*GetComplianceFlagsResponse)(nil),                  // 25: files.GetComplianceFlagsResponse
+	(*GetDriverScorecardComplianceSignalsRequest)(nil),  // 26: files.GetDriverScorecardComplianceSignalsRequest
+	(*DriverScorecardComplianceDocItem)(nil),            // 27: files.DriverScorecardComplianceDocItem
+	(*DriverScorecardComplianceSignal)(nil),             // 28: files.DriverScorecardComplianceSignal
+	(*GetDriverScorecardComplianceSignalsResponse)(nil), // 29: files.GetDriverScorecardComplianceSignalsResponse
+	nil,                           // 30: files.GetFilesResponse.FilesEntry
+	(*timestamppb.Timestamp)(nil), // 31: google.protobuf.Timestamp
 }
 var file_files_files_proto_depIdxs = []int32{
 	2,  // 0: files.GetFileResponse.file:type_name -> files.File
-	26, // 1: files.GetFilesResponse.files:type_name -> files.GetFilesResponse.FilesEntry
+	30, // 1: files.GetFilesResponse.files:type_name -> files.GetFilesResponse.FilesEntry
 	2,  // 2: files.ListCompanyFilesResponse.files:type_name -> files.File
 	10, // 3: files.UploadFileRequest.meta:type_name -> files.UploadFileMeta
 	2,  // 4: files.UploadFileResponse.file:type_name -> files.File
@@ -1781,32 +2075,39 @@ var file_files_files_proto_depIdxs = []int32{
 	20, // 7: files.GetLatestComplianceDocsResponse.docs:type_name -> files.LatestComplianceDoc
 	23, // 8: files.EntityComplianceFlag.worst:type_name -> files.ComplianceFlagReason
 	24, // 9: files.GetComplianceFlagsResponse.flags:type_name -> files.EntityComplianceFlag
-	2,  // 10: files.GetFilesResponse.FilesEntry.value:type_name -> files.File
-	0,  // 11: files.FilesService.GetFile:input_type -> files.GetFileRequest
-	1,  // 12: files.FilesService.GetFiles:input_type -> files.GetFilesRequest
-	7,  // 13: files.FilesService.Download:input_type -> files.DownloadRequest
-	5,  // 14: files.FilesService.ListCompanyFiles:input_type -> files.ListCompanyFilesRequest
-	9,  // 15: files.FilesService.UploadFile:input_type -> files.UploadFileRequest
-	14, // 16: files.FilesService.CheckDispatchCompliance:input_type -> files.CheckDispatchComplianceRequest
-	17, // 17: files.FilesService.CheckCustomerCompliance:input_type -> files.CheckCustomerComplianceRequest
-	12, // 18: files.FilesService.DeleteFile:input_type -> files.DeleteFileRequest
-	19, // 19: files.FilesService.GetLatestComplianceDocs:input_type -> files.GetLatestComplianceDocsRequest
-	22, // 20: files.FilesService.GetComplianceFlags:input_type -> files.GetComplianceFlagsRequest
-	3,  // 21: files.FilesService.GetFile:output_type -> files.GetFileResponse
-	4,  // 22: files.FilesService.GetFiles:output_type -> files.GetFilesResponse
-	8,  // 23: files.FilesService.Download:output_type -> files.DownloadResponse
-	6,  // 24: files.FilesService.ListCompanyFiles:output_type -> files.ListCompanyFilesResponse
-	11, // 25: files.FilesService.UploadFile:output_type -> files.UploadFileResponse
-	16, // 26: files.FilesService.CheckDispatchCompliance:output_type -> files.CheckDispatchComplianceResponse
-	18, // 27: files.FilesService.CheckCustomerCompliance:output_type -> files.CheckCustomerComplianceResponse
-	13, // 28: files.FilesService.DeleteFile:output_type -> files.DeleteFileResponse
-	21, // 29: files.FilesService.GetLatestComplianceDocs:output_type -> files.GetLatestComplianceDocsResponse
-	25, // 30: files.FilesService.GetComplianceFlags:output_type -> files.GetComplianceFlagsResponse
-	21, // [21:31] is the sub-list for method output_type
-	11, // [11:21] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	31, // 10: files.GetDriverScorecardComplianceSignalsRequest.from:type_name -> google.protobuf.Timestamp
+	31, // 11: files.GetDriverScorecardComplianceSignalsRequest.to:type_name -> google.protobuf.Timestamp
+	31, // 12: files.DriverScorecardComplianceDocItem.expires_at:type_name -> google.protobuf.Timestamp
+	27, // 13: files.DriverScorecardComplianceSignal.doc_items:type_name -> files.DriverScorecardComplianceDocItem
+	28, // 14: files.GetDriverScorecardComplianceSignalsResponse.drivers:type_name -> files.DriverScorecardComplianceSignal
+	2,  // 15: files.GetFilesResponse.FilesEntry.value:type_name -> files.File
+	0,  // 16: files.FilesService.GetFile:input_type -> files.GetFileRequest
+	1,  // 17: files.FilesService.GetFiles:input_type -> files.GetFilesRequest
+	7,  // 18: files.FilesService.Download:input_type -> files.DownloadRequest
+	5,  // 19: files.FilesService.ListCompanyFiles:input_type -> files.ListCompanyFilesRequest
+	9,  // 20: files.FilesService.UploadFile:input_type -> files.UploadFileRequest
+	14, // 21: files.FilesService.CheckDispatchCompliance:input_type -> files.CheckDispatchComplianceRequest
+	17, // 22: files.FilesService.CheckCustomerCompliance:input_type -> files.CheckCustomerComplianceRequest
+	12, // 23: files.FilesService.DeleteFile:input_type -> files.DeleteFileRequest
+	19, // 24: files.FilesService.GetLatestComplianceDocs:input_type -> files.GetLatestComplianceDocsRequest
+	22, // 25: files.FilesService.GetComplianceFlags:input_type -> files.GetComplianceFlagsRequest
+	26, // 26: files.FilesService.GetDriverScorecardComplianceSignals:input_type -> files.GetDriverScorecardComplianceSignalsRequest
+	3,  // 27: files.FilesService.GetFile:output_type -> files.GetFileResponse
+	4,  // 28: files.FilesService.GetFiles:output_type -> files.GetFilesResponse
+	8,  // 29: files.FilesService.Download:output_type -> files.DownloadResponse
+	6,  // 30: files.FilesService.ListCompanyFiles:output_type -> files.ListCompanyFilesResponse
+	11, // 31: files.FilesService.UploadFile:output_type -> files.UploadFileResponse
+	16, // 32: files.FilesService.CheckDispatchCompliance:output_type -> files.CheckDispatchComplianceResponse
+	18, // 33: files.FilesService.CheckCustomerCompliance:output_type -> files.CheckCustomerComplianceResponse
+	13, // 34: files.FilesService.DeleteFile:output_type -> files.DeleteFileResponse
+	21, // 35: files.FilesService.GetLatestComplianceDocs:output_type -> files.GetLatestComplianceDocsResponse
+	25, // 36: files.FilesService.GetComplianceFlags:output_type -> files.GetComplianceFlagsResponse
+	29, // 37: files.FilesService.GetDriverScorecardComplianceSignals:output_type -> files.GetDriverScorecardComplianceSignalsResponse
+	27, // [27:38] is the sub-list for method output_type
+	16, // [16:27] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_files_files_proto_init() }
@@ -1824,7 +2125,7 @@ func file_files_files_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_files_files_proto_rawDesc), len(file_files_files_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   27,
+			NumMessages:   31,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

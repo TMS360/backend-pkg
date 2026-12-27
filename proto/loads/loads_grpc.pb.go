@@ -68,6 +68,7 @@ const (
 	LoadsService_GetAssetTripMiles_FullMethodName              = "/loads.LoadsService/GetAssetTripMiles"
 	LoadsService_GetTruckSamsaraMiles_FullMethodName           = "/loads.LoadsService/GetTruckSamsaraMiles"
 	LoadsService_GetAssetComplianceFacts_FullMethodName        = "/loads.LoadsService/GetAssetComplianceFacts"
+	LoadsService_GetDriverScorecardLoadSignals_FullMethodName  = "/loads.LoadsService/GetDriverScorecardLoadSignals"
 )
 
 // LoadsServiceClient is the client API for LoadsService service.
@@ -360,6 +361,11 @@ type LoadsServiceClient interface {
 	// alone. company_id is passed explicitly (no AuthServerInterceptor), same
 	// contract as GetTrailerOwnershipByIDs / ListActiveTruckIDs.
 	GetAssetComplianceFacts(ctx context.Context, in *GetAssetComplianceFactsRequest, opts ...grpc.CallOption) (*GetAssetComplianceFactsResponse, error)
+	// ── Driver Scorecard batch load signals (DEV-6322) ────────────────────────
+	// Returns batched per-driver unexcused late stop load IDs (excluding
+	// "Not his fault" and imported loads), average POD upload lag in hours, and
+	// active customer ban counts (0 when driver_customer_bans does not exist).
+	GetDriverScorecardLoadSignals(ctx context.Context, in *GetDriverScorecardLoadSignalsRequest, opts ...grpc.CallOption) (*GetDriverScorecardLoadSignalsResponse, error)
 }
 
 type loadsServiceClient struct {
@@ -829,6 +835,16 @@ func (c *loadsServiceClient) GetAssetComplianceFacts(ctx context.Context, in *Ge
 	return out, nil
 }
 
+func (c *loadsServiceClient) GetDriverScorecardLoadSignals(ctx context.Context, in *GetDriverScorecardLoadSignalsRequest, opts ...grpc.CallOption) (*GetDriverScorecardLoadSignalsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetDriverScorecardLoadSignalsResponse)
+	err := c.cc.Invoke(ctx, LoadsService_GetDriverScorecardLoadSignals_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // LoadsServiceServer is the server API for LoadsService service.
 // All implementations must embed UnimplementedLoadsServiceServer
 // for forward compatibility.
@@ -1119,6 +1135,11 @@ type LoadsServiceServer interface {
 	// alone. company_id is passed explicitly (no AuthServerInterceptor), same
 	// contract as GetTrailerOwnershipByIDs / ListActiveTruckIDs.
 	GetAssetComplianceFacts(context.Context, *GetAssetComplianceFactsRequest) (*GetAssetComplianceFactsResponse, error)
+	// ── Driver Scorecard batch load signals (DEV-6322) ────────────────────────
+	// Returns batched per-driver unexcused late stop load IDs (excluding
+	// "Not his fault" and imported loads), average POD upload lag in hours, and
+	// active customer ban counts (0 when driver_customer_bans does not exist).
+	GetDriverScorecardLoadSignals(context.Context, *GetDriverScorecardLoadSignalsRequest) (*GetDriverScorecardLoadSignalsResponse, error)
 	mustEmbedUnimplementedLoadsServiceServer()
 }
 
@@ -1263,6 +1284,9 @@ func (UnimplementedLoadsServiceServer) GetTruckSamsaraMiles(context.Context, *Ge
 }
 func (UnimplementedLoadsServiceServer) GetAssetComplianceFacts(context.Context, *GetAssetComplianceFactsRequest) (*GetAssetComplianceFactsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetAssetComplianceFacts not implemented")
+}
+func (UnimplementedLoadsServiceServer) GetDriverScorecardLoadSignals(context.Context, *GetDriverScorecardLoadSignalsRequest) (*GetDriverScorecardLoadSignalsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetDriverScorecardLoadSignals not implemented")
 }
 func (UnimplementedLoadsServiceServer) mustEmbedUnimplementedLoadsServiceServer() {}
 func (UnimplementedLoadsServiceServer) testEmbeddedByValue()                      {}
@@ -2088,6 +2112,24 @@ func _LoadsService_GetAssetComplianceFacts_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
+func _LoadsService_GetDriverScorecardLoadSignals_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetDriverScorecardLoadSignalsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LoadsServiceServer).GetDriverScorecardLoadSignals(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LoadsService_GetDriverScorecardLoadSignals_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LoadsServiceServer).GetDriverScorecardLoadSignals(ctx, req.(*GetDriverScorecardLoadSignalsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // LoadsService_ServiceDesc is the grpc.ServiceDesc for LoadsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -2270,6 +2312,10 @@ var LoadsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetAssetComplianceFacts",
 			Handler:    _LoadsService_GetAssetComplianceFacts_Handler,
+		},
+		{
+			MethodName: "GetDriverScorecardLoadSignals",
+			Handler:    _LoadsService_GetDriverScorecardLoadSignals_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

@@ -113,6 +113,12 @@ service TeamsService {
   rpc ConfirmEldDriverLink(ConfirmEldDriverLinkRequest) returns (ConfirmEldDriverLinkResponse);
   rpc BulkConfirmEldDriverLinks(BulkConfirmEldDriverLinksRequest) returns (BulkConfirmEldDriverLinksResponse);
   rpc UnlinkEldDriver(UnlinkEldDriverRequest) returns (UnlinkEldDriverResponse);
+
+  // DEV-6338: best-effort synchronous driver creation from backend-auth right
+  // after createDriver commits so driver profile reads and Terminate work
+  // immediately without waiting for the async Kafka consumer batch window.
+  // Idempotent under row lock + version guard; outbox Kafka remains the fallback.
+  rpc SyncDriver(SyncDriverRequest) returns (SyncDriverResponse);
 }
 
 message DriverCrewFilter {
@@ -587,4 +593,20 @@ message UnlinkEldDriverRequest {
 
 message UnlinkEldDriverResponse {
   bool success = 1;
+}
+
+// ── Synchronous driver creation from backend-auth (DEV-6338) ────────────────
+
+message SyncDriverRequest {
+  string company_id = 1;
+  string driver_id = 2;
+  string name = 3;
+  optional string phone = 4;
+  optional string license_number = 5;
+  int32 status = 6;
+  int64 version = 7;
+}
+
+message SyncDriverResponse {
+  bool ok = 1;
 }

@@ -24,10 +24,8 @@ const (
 // runs. Only queries pass, and the mutations the service declares with
 // WithConnectorMutations.
 //
-// The RMS service identity (DEV-3270) reads the gateway for one company and
-// must never write. Its permissions are view-only, but that relies on every
-// subgraph checking a permission on every mutation; one mutation behind only
-// @auth would accept the token. This guard does not depend on that.
+// It runs in addition to the permission checks of the service and does not
+// replace them.
 func ReadOnlyGuard(opts ...Option) graphql.OperationMiddleware {
 	var o handlerOptions
 	for _, opt := range opts {
@@ -42,7 +40,7 @@ func ReadOnlyGuard(opts ...Option) graphql.OperationMiddleware {
 		if err != nil || (!actor.IsReadOnly() && !actor.IsConnector()) {
 			return next(ctx)
 		}
-		if o.connectorMutationsAllow(actor, oc.Operation) {
+		if o.connectorMutationsAllow(actor, oc) {
 			return next(ctx)
 		}
 		// The response context (and its presenter) is created after operation

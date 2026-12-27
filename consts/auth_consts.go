@@ -209,10 +209,9 @@ type UserClaims struct {
 	// Scope (scp) and ConnectorTokenID (cid) are set only on the short internal
 	// token tms-auth issues to the AI connector in exchange for a personal access
 	// token (DEV-3927). Scope is the PAT's scopes, space separated; cid is the PAT
-	// id. aud and jti ride in RegisteredClaims (Audience, ID). Read scopes are
-	// enforced in backend-mcp; a write scope is read by the service that opens
-	// mutations to it. Web and mobile tokens never carry them, so their claims
-	// are unchanged.
+	// id. aud and jti ride in RegisteredClaims (Audience, ID). Scopes limit what
+	// the connector may do; see the service that uses them. Web and mobile tokens
+	// never carry them, so their claims are unchanged.
 	Scope            string `json:"scp,omitempty"`
 	ConnectorTokenID string `json:"cid,omitempty"`
 

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/TMS360/backend-pkg/client/postgresql"
@@ -324,5 +325,139 @@ func TestErrorPresenter_UnreportedNeverSilences5xx(t *testing.T) {
 
 	if spy.errors != 1 || spy.warnings != 0 {
 		t.Errorf("captures = (err:%d, warn:%d), want (1, 0)", spy.errors, spy.warnings)
+	}
+}
+
+// DEV-6372: class-22 Postgres bad-input codes must map to clean 400 warnings
+// without exposing SQLSTATE or column type details.
+func TestErrorPresenter_BackstopsPgDataExceptions(t *testing.T) {
+	cases := []struct {
+		code    string
+		message string
+		wantMsg string
+	}{
+		{
+			code:    postgresql.PgStringDataRightTruncationCode,
+			message: "value too long for type character varying(20)",
+			wantMsg: "One of the fields is too long. Shorten your input and try again.",
+		},
+		{
+			code:    postgresql.PgNumericValueOutOfRangeCode,
+			message: "numeric field overflow",
+			wantMsg: "A number you entered is out of range.",
+		},
+		{
+			code:    postgresql.PgInvalidTextRepresentationCode,
+			message: "invalid input syntax for type integer",
+			wantMsg: "One of the fields has an invalid format.",
+		},
+		{
+			code:    postgresql.PgInvalidDatetimeFormatCode,
+			message: "invalid input syntax for type date",
+			wantMsg: "Invalid date or time format.",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.code, func(t *testing.T) {
+			spy := withCaptureSpy(t)
+			present := NewErrorPresenter(false)
+
+			err := fmt.Errorf("failed to create user: %w", &pgconn.PgError{
+				Code:    tc.code,
+				Message: tc.message,
+			})
+			gqlErr := present(context.Background(), err)
+
+			if gqlErr.Message != tc.wantMsg {
+				t.Errorf("Message = %q, want %q", gqlErr.Message, tc.wantMsg)
+			}
+			if got := gqlErr.Extensions["status"]; got != http.StatusBadRequest {
+				t.Errorf("Extensions[status] = %v, want %d", got, http.StatusBadRequest)
+			}
+			if spy.errors != 0 || spy.warnings != 1 {
+				t.Errorf("captures = (err:%d, warn:%d), want (0, 1)", spy.errors, spy.warnings)
+			}
+		})
+	}
+}
+
+// DEV-6372: wrapping a class-22/23 PgError alongside a 500 PublicError must
+// still downgrade to a clean 4xx warning instead of alerting as a 500.
+func TestErrorPresenter_Wrapped500WithPgErrorMapsTo400(t *testing.T) {
+	spy := withCaptureSpy(t)
+	present := NewErrorPresenter(false)
+
+	pgErr := &pgconn.PgError{
+		Code:    postgresql.PgStringDataRightTruncationCode,
+		Message: "value too long for type character varying(20)",
+	}
+	err := fmt.Errorf("%w: %w", response.NewInternalError("failed to save"), pgErr)
+	gqlErr := present(context.Background(), err)
+
+	if got := gqlErr.Extensions["status"]; got != http.StatusBadRequest {
+		t.Errorf("Extensions[status] = %v, want %d", got, http.StatusBadRequest)
+	}
+	if gqlErr.Message != "One of the fields is too long. Shorten your input and try again." {
+		t.Errorf("Message = %q, want clean 22001 message", gqlErr.Message)
+	}
+	if spy.errors != 0 || spy.warnings != 1 {
+		t.Errorf("captures = (err:%d, warn:%d), want (0, 1)", spy.errors, spy.warnings)
+	}
+}
+
+// DEV-6372: real server/schema Postgres errors (42703, 40001) must remain 500
+// error alerts and never leak SQLSTATE into gqlErr.Message even when isDebug
+// is true.
+func TestErrorPresenter_ServerPgErrorsStay500AndHideSQLState(t *testing.T) {
+	for _, isDebug := range []bool{false, true} {
+		t.Run(fmt.Sprintf("debug=%v", isDebug), func(t *testing.T) {
+			spy := withCaptureSpy(t)
+			present := NewErrorPresenter(isDebug)
+
+			err := fmt.Errorf("query failed: %w", &pgconn.PgError{
+				Code:    "42703",
+				Message: "column foo does not exist",
+			})
+			gqlErr := present(context.Background(), err)
+
+			if strings.Contains(strings.ToUpper(gqlErr.Message), "SQLSTATE") {
+				t.Errorf("Message = %q must not contain SQLSTATE", gqlErr.Message)
+			}
+			if spy.errors != 1 || spy.warnings != 0 {
+				t.Errorf("captures = (err:%d, warn:%d), want (1, 0)", spy.errors, spy.warnings)
+			}
+			if isDebug {
+				tech, _ := gqlErr.Extensions["technical"].(string)
+				if !strings.Contains(tech, "42703") {
+					t.Errorf("Extensions[technical] = %q, want it to retain SQLSTATE in debug mode", tech)
+				}
+			}
+		})
+	}
+}
+
+// DEV-6372: even if a service embeds raw SQLSTATE text directly into a
+// PublicError user message, the presenter must strip it before returning to
+// the client (for both isDebug=false and isDebug=true).
+func TestErrorPresenter_SanitizesSQLStateInPublicErrorMessage(t *testing.T) {
+	for _, isDebug := range []bool{false, true} {
+		t.Run(fmt.Sprintf("debug=%v", isDebug), func(t *testing.T) {
+			withCaptureSpy(t)
+			present := NewErrorPresenter(isDebug)
+
+			err := response.NewBadRequest(
+				"tech detail",
+				"failed to create user: ERROR: value too long (sqlstate 22001)",
+			)
+			gqlErr := present(context.Background(), err)
+
+			if strings.Contains(strings.ToUpper(gqlErr.Message), "SQLSTATE") {
+				t.Errorf("Message = %q must not contain SQLSTATE", gqlErr.Message)
+			}
+			if gqlErr.Message != "Something went wrong. Please try again." {
+				t.Errorf("Message = %q, want generic fallback message", gqlErr.Message)
+			}
+		})
 	}
 }

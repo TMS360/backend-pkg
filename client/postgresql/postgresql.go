@@ -236,6 +236,14 @@ const (
 	PgCheckViolationCode = "23514"
 	// PgExclusionViolationCode is the PostgreSQL error code for exclusion constraint violation.
 	PgExclusionViolationCode = "23P01"
+	// PgStringDataRightTruncationCode is the PostgreSQL error code for value too long for column type (DEV-6372).
+	PgStringDataRightTruncationCode = "22001"
+	// PgNumericValueOutOfRangeCode is the PostgreSQL error code for numeric value out of range (DEV-6372).
+	PgNumericValueOutOfRangeCode = "22003"
+	// PgInvalidDatetimeFormatCode is the PostgreSQL error code for invalid date or time format (DEV-6372).
+	PgInvalidDatetimeFormatCode = "22007"
+	// PgInvalidTextRepresentationCode is the PostgreSQL error code for invalid text representation (DEV-6372).
+	PgInvalidTextRepresentationCode = "22P02"
 )
 
 // IsUniqueConstraintError checks if the error is a PostgreSQL unique constraint violation.
@@ -295,6 +303,26 @@ func AsPublicError(err error) (response.PublicError, bool) {
 		return response.NewBadRequest(
 			"constraint violation: "+pgErr.ConstraintName,
 			"Some required information is missing or invalid.",
+		), true
+	case PgStringDataRightTruncationCode:
+		return response.NewBadRequest(
+			"string data right truncation: "+pgErr.Message,
+			"One of the fields is too long. Shorten your input and try again.",
+		), true
+	case PgNumericValueOutOfRangeCode:
+		return response.NewBadRequest(
+			"numeric value out of range: "+pgErr.Message,
+			"A number you entered is out of range.",
+		), true
+	case PgInvalidTextRepresentationCode:
+		return response.NewBadRequest(
+			"invalid text representation: "+pgErr.Message,
+			"One of the fields has an invalid format.",
+		), true
+	case PgInvalidDatetimeFormatCode:
+		return response.NewBadRequest(
+			"invalid datetime format: "+pgErr.Message,
+			"Invalid date or time format.",
 		), true
 	default:
 		return nil, false

@@ -204,17 +204,18 @@ func NewErrorPresenter(isDebug bool) graphql.ErrorPresenterFunc {
 			if isDebug {
 				gqlErr.Extensions["technical"] = err.Error()
 			}
+			sanitizeSQLStateMessage(gqlErr, err)
 			return gqlErr
 		}
 
 		// 2. Check for your custom "PublicError"
 		var customErr response.PublicError
-		if !errors.As(err, &customErr) {
-			// Backstop: a raw Postgres constraint violation (FK/unique/check/
-			// not-null/exclusion) is a routine user-input error, not a server
-			// fault. Map it to a public 4xx so a service that forgot to
-			// translate still returns a clean message — and route it through the
-			// same handling below (surfaced as a Sentry warning, not an error).
+		if !errors.As(err, &customErr) || customErr.ErrorStatus() >= http.StatusInternalServerError {
+			// Backstop: a raw Postgres constraint or bad-input error is a
+			// routine user-input error, not a server fault. Map it to a public
+			// 4xx even when wrapped alongside a 500 PublicError so it still
+			// returns a clean message — and route it through the same handling
+			// below (surfaced as a Sentry warning, not an error).
 			if pub, ok := postgresql.AsPublicError(err); ok {
 				customErr = pub
 			}
@@ -243,7 +244,7 @@ func NewErrorPresenter(isDebug bool) graphql.ErrorPresenterFunc {
 			// customErr.ErrorCode() — an int no constructor populates, so every 4xx
 			// ships `"code": 0` and clients are forced to parse the message.
 			var coded response.CodedError
-			if errors.As(err, &coded) {
+			if errors.As(customErr, &coded) {
 				if s := coded.ErrorCodeString(); s != "" {
 					gqlErr.Extensions["code"] = s
 				}
@@ -317,8 +318,27 @@ func NewErrorPresenter(isDebug bool) graphql.ErrorPresenterFunc {
 			gqlErr.Extensions["technical"] = err.Error()
 		}
 
+		// 6. Final leak guard: never expose raw SQLSTATE text in the
+		// user-facing message on any path (DEV-6372).
+		sanitizeSQLStateMessage(gqlErr, err)
+
 		return gqlErr
 	}
+}
+
+// sanitizeSQLStateMessage replaces gqlErr.Message when it contains raw
+// PostgreSQL SQLSTATE text (case-insensitive), even if a service embedded
+// err.Error() into a PublicError or isDebug is true (technical details live in
+// extensions.technical when isDebug is enabled).
+func sanitizeSQLStateMessage(gqlErr *gqlerror.Error, err error) {
+	if gqlErr == nil || !strings.Contains(strings.ToUpper(gqlErr.Message), "SQLSTATE") {
+		return
+	}
+	if pub, ok := postgresql.AsPublicError(err); ok {
+		gqlErr.Message = pub.UserMessage()
+		return
+	}
+	gqlErr.Message = "Something went wrong. Please try again."
 }
 
 // BatchError wraps a batch-wide failure so dataloadgen propagates it to every

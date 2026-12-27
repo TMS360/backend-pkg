@@ -382,6 +382,12 @@ service LoadsService {
   // (current trip, lowest dispatcher id) and first pickup timestamp.
   // Missing keys mean the load does not exist (or was deleted) in this company.
   rpc GetLoadDispatchFacts(GetLoadDispatchFactsRequest) returns (GetLoadDispatchFactsResponse);
+
+  // ── Driver Scorecard batch load signals (DEV-6322) ────────────────────────
+  // Returns batched per-driver unexcused late stop load IDs (excluding
+  // "Not his fault" and imported loads), average POD upload lag in hours, and
+  // active customer ban counts (0 when driver_customer_bans does not exist).
+  rpc GetDriverScorecardLoadSignals(GetDriverScorecardLoadSignalsRequest) returns (GetDriverScorecardLoadSignalsResponse);
 }
 
 message DriverHasActiveTripRequest {
@@ -1348,6 +1354,12 @@ message PayBatchTrip {
   // 30 is trailer_id and 31 gross_is_manual, which the staging line writes by
   // number (load) and reads by number (accounting).
   repeated string dispatcher_ids = 32;
+
+  // DEV-6322: POD upload lag in hours (from delivery checkout/checkin to first
+  // POD upload) and unexcused late stop load ID for non-imported loads.
+  // Tags 31 and 33-41 remain reserved for existing protowire fields.
+  optional double pod_upload_hours = 42;
+  optional string late_stop_load_id = 43;
 }
 
 
@@ -1795,4 +1807,25 @@ message LoadDispatchFact {
 message GetLoadDispatchFactsResponse {
   // Keyed by load_id. Absent keys mean the load does not exist in this company.
   map<string, LoadDispatchFact> facts_by_id = 1;
+}
+
+// ── Driver Scorecard load signals (DEV-6322) ────────────────────────────────
+
+message GetDriverScorecardLoadSignalsRequest {
+  string company_id = 1;
+  repeated string driver_ids = 2;
+  google.protobuf.Timestamp from = 3;
+  google.protobuf.Timestamp to = 4;
+}
+
+message DriverScorecardLoadSignal {
+  string driver_id = 1;
+  repeated string late_stop_load_ids = 2;
+  double avg_pod_upload_hours = 3;
+  int32 active_customer_ban_count = 4;
+  int32 pod_upload_sample_count = 5;
+}
+
+message GetDriverScorecardLoadSignalsResponse {
+  repeated DriverScorecardLoadSignal drivers = 1;
 }

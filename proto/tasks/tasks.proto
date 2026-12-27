@@ -47,6 +47,12 @@ service TasksService {
   // arrived. Read-only and idempotent; a check nobody has answered yet returns
   // answered=false, never an error.
   rpc GetAuditCheckAnswer(GetAuditCheckAnswerRequest) returns (GetAuditCheckAnswerResponse);
+
+  // GetDriverScorecardRecordSignals returns batched per-driver Record signals
+  // (driver-fault failures, preventable safety cases, repeat failure types,
+  // active probation, and linked task items with sensitivity flags) over a
+  // company-scoped window (DEV-6322).
+  rpc GetDriverScorecardRecordSignals(GetDriverScorecardRecordSignalsRequest) returns (GetDriverScorecardRecordSignalsResponse);
 }
 
 // DedupKey identifies the specific validation occurrence a task belongs to.
@@ -171,4 +177,34 @@ message GetAuditCheckAnswerResponse {
   string note = 3;        // the department's words; mandatory on a reject
   string answered_by = 4; // UUID
   google.protobuf.Timestamp answered_at = 5;
+}
+
+// ── Driver Scorecard batch signals (DEV-6322) ───────────────────────────────
+
+message GetDriverScorecardRecordSignalsRequest {
+  string company_id = 1;
+  repeated string driver_ids = 2;
+  google.protobuf.Timestamp from = 3;
+  google.protobuf.Timestamp to = 4;
+}
+
+message DriverScorecardRecordItem {
+  string task_id = 1;
+  string kind = 2;
+  string label = 3;
+  google.protobuf.Timestamp created_at = 4;
+  bool restricted = 5;
+}
+
+message DriverScorecardRecordSignal {
+  string driver_id = 1;
+  int32 driver_fault_failures = 2;
+  int32 preventable_safety_cases = 3;
+  repeated string repeat_failure_types = 4;
+  bool active_probation = 5;
+  repeated DriverScorecardRecordItem record_items = 6;
+}
+
+message GetDriverScorecardRecordSignalsResponse {
+  repeated DriverScorecardRecordSignal drivers = 1;
 }

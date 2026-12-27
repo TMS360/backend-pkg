@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package files;
 
+import "google/protobuf/timestamp.proto";
+
 option go_package = "github.com/TMS360/backend-pkg/proto/files";
 
 service FilesService {
@@ -60,6 +62,10 @@ service FilesService {
   // the same grading the complianceFlags GraphQL query and the dispatch gate
   // use. Truck ranking asks it once for the whole fleet.
   rpc GetComplianceFlags (GetComplianceFlagsRequest) returns (GetComplianceFlagsResponse);
+
+  // DEV-6322: batched per-driver DQF compliance status, expiring/overdue counts,
+  // dispatch override count, and document items scoped strictly to company_id.
+  rpc GetDriverScorecardComplianceSignals (GetDriverScorecardComplianceSignalsRequest) returns (GetDriverScorecardComplianceSignalsResponse);
 }
 
 message GetFileRequest {
@@ -275,4 +281,33 @@ message GetComplianceFlagsResponse {
   // One row per id the service can vouch for in the caller's tenant; an id
   // with no row has no flag (not a record of that kind in this company).
   repeated EntityComplianceFlag flags = 1;
+}
+
+// ── Driver Scorecard DQF compliance signals (DEV-6322) ──────────────────────
+
+message GetDriverScorecardComplianceSignalsRequest {
+  string company_id = 1;
+  repeated string driver_ids = 2;
+  google.protobuf.Timestamp from = 3;
+  google.protobuf.Timestamp to = 4;
+}
+
+message DriverScorecardComplianceDocItem {
+  string file_id = 1;
+  string doc_type_name = 2;
+  string status = 3; // VALID | EXPIRING_SOON | EXPIRED | MISSING
+  google.protobuf.Timestamp expires_at = 4;
+}
+
+message DriverScorecardComplianceSignal {
+  string driver_id = 1;
+  string dqf_status = 2; // COMPLIANT | EXPIRING_SOON | NON_COMPLIANT
+  int32 expiring_doc_count = 3;
+  int32 overdue_doc_count = 4;
+  int32 dispatch_override_count = 5;
+  repeated DriverScorecardComplianceDocItem doc_items = 6;
+}
+
+message GetDriverScorecardComplianceSignalsResponse {
+  repeated DriverScorecardComplianceSignal drivers = 1;
 }

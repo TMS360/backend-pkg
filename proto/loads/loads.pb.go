@@ -6456,8 +6456,13 @@ type PayBatchTrip struct {
 	// 30 is trailer_id and 31 gross_is_manual, which the staging line writes by
 	// number (load) and reads by number (accounting).
 	DispatcherIds []string `protobuf:"bytes,32,rep,name=dispatcher_ids,json=dispatcherIds,proto3" json:"dispatcher_ids,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// DEV-6322: POD upload lag in hours (from delivery checkout/checkin to first
+	// POD upload) and unexcused late stop load ID for non-imported loads.
+	// Tags 31 and 33-41 remain reserved for existing protowire fields.
+	PodUploadHours *float64 `protobuf:"fixed64,42,opt,name=pod_upload_hours,json=podUploadHours,proto3,oneof" json:"pod_upload_hours,omitempty"`
+	LateStopLoadId *string  `protobuf:"bytes,43,opt,name=late_stop_load_id,json=lateStopLoadId,proto3,oneof" json:"late_stop_load_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *PayBatchTrip) Reset() {
@@ -6705,6 +6710,20 @@ func (x *PayBatchTrip) GetDispatcherIds() []string {
 		return x.DispatcherIds
 	}
 	return nil
+}
+
+func (x *PayBatchTrip) GetPodUploadHours() float64 {
+	if x != nil && x.PodUploadHours != nil {
+		return *x.PodUploadHours
+	}
+	return 0
+}
+
+func (x *PayBatchTrip) GetLateStopLoadId() string {
+	if x != nil && x.LateStopLoadId != nil {
+		return *x.LateStopLoadId
+	}
+	return ""
 }
 
 // TollMatchRow is one toll-road crossing offered for resolution.
@@ -9076,6 +9095,194 @@ func (x *GetLoadDispatchFactsResponse) GetFactsById() map[string]*LoadDispatchFa
 	return nil
 }
 
+type GetDriverScorecardLoadSignalsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId     string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	DriverIds     []string               `protobuf:"bytes,2,rep,name=driver_ids,json=driverIds,proto3" json:"driver_ids,omitempty"`
+	From          *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=from,proto3" json:"from,omitempty"`
+	To            *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=to,proto3" json:"to,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDriverScorecardLoadSignalsRequest) Reset() {
+	*x = GetDriverScorecardLoadSignalsRequest{}
+	mi := &file_loads_loads_proto_msgTypes[117]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDriverScorecardLoadSignalsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDriverScorecardLoadSignalsRequest) ProtoMessage() {}
+
+func (x *GetDriverScorecardLoadSignalsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_loads_loads_proto_msgTypes[117]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDriverScorecardLoadSignalsRequest.ProtoReflect.Descriptor instead.
+func (*GetDriverScorecardLoadSignalsRequest) Descriptor() ([]byte, []int) {
+	return file_loads_loads_proto_rawDescGZIP(), []int{117}
+}
+
+func (x *GetDriverScorecardLoadSignalsRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *GetDriverScorecardLoadSignalsRequest) GetDriverIds() []string {
+	if x != nil {
+		return x.DriverIds
+	}
+	return nil
+}
+
+func (x *GetDriverScorecardLoadSignalsRequest) GetFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.From
+	}
+	return nil
+}
+
+func (x *GetDriverScorecardLoadSignalsRequest) GetTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.To
+	}
+	return nil
+}
+
+type DriverScorecardLoadSignal struct {
+	state                  protoimpl.MessageState `protogen:"open.v1"`
+	DriverId               string                 `protobuf:"bytes,1,opt,name=driver_id,json=driverId,proto3" json:"driver_id,omitempty"`
+	LateStopLoadIds        []string               `protobuf:"bytes,2,rep,name=late_stop_load_ids,json=lateStopLoadIds,proto3" json:"late_stop_load_ids,omitempty"`
+	AvgPodUploadHours      float64                `protobuf:"fixed64,3,opt,name=avg_pod_upload_hours,json=avgPodUploadHours,proto3" json:"avg_pod_upload_hours,omitempty"`
+	ActiveCustomerBanCount int32                  `protobuf:"varint,4,opt,name=active_customer_ban_count,json=activeCustomerBanCount,proto3" json:"active_customer_ban_count,omitempty"`
+	PodUploadSampleCount   int32                  `protobuf:"varint,5,opt,name=pod_upload_sample_count,json=podUploadSampleCount,proto3" json:"pod_upload_sample_count,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *DriverScorecardLoadSignal) Reset() {
+	*x = DriverScorecardLoadSignal{}
+	mi := &file_loads_loads_proto_msgTypes[118]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DriverScorecardLoadSignal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DriverScorecardLoadSignal) ProtoMessage() {}
+
+func (x *DriverScorecardLoadSignal) ProtoReflect() protoreflect.Message {
+	mi := &file_loads_loads_proto_msgTypes[118]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DriverScorecardLoadSignal.ProtoReflect.Descriptor instead.
+func (*DriverScorecardLoadSignal) Descriptor() ([]byte, []int) {
+	return file_loads_loads_proto_rawDescGZIP(), []int{118}
+}
+
+func (x *DriverScorecardLoadSignal) GetDriverId() string {
+	if x != nil {
+		return x.DriverId
+	}
+	return ""
+}
+
+func (x *DriverScorecardLoadSignal) GetLateStopLoadIds() []string {
+	if x != nil {
+		return x.LateStopLoadIds
+	}
+	return nil
+}
+
+func (x *DriverScorecardLoadSignal) GetAvgPodUploadHours() float64 {
+	if x != nil {
+		return x.AvgPodUploadHours
+	}
+	return 0
+}
+
+func (x *DriverScorecardLoadSignal) GetActiveCustomerBanCount() int32 {
+	if x != nil {
+		return x.ActiveCustomerBanCount
+	}
+	return 0
+}
+
+func (x *DriverScorecardLoadSignal) GetPodUploadSampleCount() int32 {
+	if x != nil {
+		return x.PodUploadSampleCount
+	}
+	return 0
+}
+
+type GetDriverScorecardLoadSignalsResponse struct {
+	state         protoimpl.MessageState       `protogen:"open.v1"`
+	Drivers       []*DriverScorecardLoadSignal `protobuf:"bytes,1,rep,name=drivers,proto3" json:"drivers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDriverScorecardLoadSignalsResponse) Reset() {
+	*x = GetDriverScorecardLoadSignalsResponse{}
+	mi := &file_loads_loads_proto_msgTypes[119]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDriverScorecardLoadSignalsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDriverScorecardLoadSignalsResponse) ProtoMessage() {}
+
+func (x *GetDriverScorecardLoadSignalsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_loads_loads_proto_msgTypes[119]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDriverScorecardLoadSignalsResponse.ProtoReflect.Descriptor instead.
+func (*GetDriverScorecardLoadSignalsResponse) Descriptor() ([]byte, []int) {
+	return file_loads_loads_proto_rawDescGZIP(), []int{119}
+}
+
+func (x *GetDriverScorecardLoadSignalsResponse) GetDrivers() []*DriverScorecardLoadSignal {
+	if x != nil {
+		return x.Drivers
+	}
+	return nil
+}
+
 var File_loads_loads_proto protoreflect.FileDescriptor
 
 const file_loads_loads_proto_rawDesc = "" +
@@ -9629,8 +9836,7 @@ const file_loads_loads_proto_rawDesc = "" +
 	"\x0edriver_user_id\x18\a \x01(\tH\x00R\fdriverUserId\x88\x01\x01\x12-\n" +
 	"\x10driver_is_active\x18\b \x01(\bH\x01R\x0edriverIsActive\x88\x01\x01B\x11\n" +
 	"\x0f_driver_user_idB\x13\n" +
-	"\x11_driver_is_active\"\xcd\n" +
-	"\n" +
+	"\x11_driver_is_active\"\xd7\v\n" +
 	"\fPayBatchTrip\x12\x17\n" +
 	"\atrip_id\x18\x01 \x01(\tR\x06tripId\x12\x1f\n" +
 	"\vtrip_number\x18\x02 \x01(\tR\n" +
@@ -9674,7 +9880,9 @@ const file_loads_loads_proto_rawDesc = "" +
 	"\x1aempty_miles_not_calculated\x18\x1d \x01(\bH\x06R\x17emptyMilesNotCalculated\x88\x01\x01\x12\"\n" +
 	"\n" +
 	"trailer_id\x18\x1e \x01(\tH\aR\ttrailerId\x88\x01\x01\x12%\n" +
-	"\x0edispatcher_ids\x18  \x03(\tR\rdispatcherIdsB\n" +
+	"\x0edispatcher_ids\x18  \x03(\tR\rdispatcherIds\x12-\n" +
+	"\x10pod_upload_hours\x18* \x01(\x01H\bR\x0epodUploadHours\x88\x01\x01\x12.\n" +
+	"\x11late_stop_load_id\x18+ \x01(\tH\tR\x0elateStopLoadId\x88\x01\x01B\n" +
 	"\n" +
 	"\b_load_idB\f\n" +
 	"\n" +
@@ -9684,7 +9892,9 @@ const file_loads_loads_proto_rawDesc = "" +
 	"\t_truck_idB\x11\n" +
 	"\x0f_parent_trip_idB\x1d\n" +
 	"\x1b_empty_miles_not_calculatedB\r\n" +
-	"\v_trailer_id\"\xba\x02\n" +
+	"\v_trailer_idB\x13\n" +
+	"\x11_pod_upload_hoursB\x14\n" +
+	"\x12_late_stop_load_id\"\xba\x02\n" +
 	"\fTollMatchRow\x12\x17\n" +
 	"\arow_key\x18\x01 \x01(\tR\x06rowKey\x12\x1b\n" +
 	"\tdevice_id\x18\x02 \x01(\tR\bdeviceId\x12\x14\n" +
@@ -9875,7 +10085,22 @@ const file_loads_loads_proto_rawDesc = "" +
 	"\vfacts_by_id\x18\x01 \x03(\v22.loads.GetLoadDispatchFactsResponse.FactsByIdEntryR\tfactsById\x1aU\n" +
 	"\x0eFactsByIdEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12-\n" +
-	"\x05value\x18\x02 \x01(\v2\x17.loads.LoadDispatchFactR\x05value:\x028\x01*\x83\x03\n" +
+	"\x05value\x18\x02 \x01(\v2\x17.loads.LoadDispatchFactR\x05value:\x028\x01\"\xc0\x01\n" +
+	"$GetDriverScorecardLoadSignalsRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x1d\n" +
+	"\n" +
+	"driver_ids\x18\x02 \x03(\tR\tdriverIds\x12.\n" +
+	"\x04from\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
+	"\x02to\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\"\x88\x02\n" +
+	"\x19DriverScorecardLoadSignal\x12\x1b\n" +
+	"\tdriver_id\x18\x01 \x01(\tR\bdriverId\x12+\n" +
+	"\x12late_stop_load_ids\x18\x02 \x03(\tR\x0flateStopLoadIds\x12/\n" +
+	"\x14avg_pod_upload_hours\x18\x03 \x01(\x01R\x11avgPodUploadHours\x129\n" +
+	"\x19active_customer_ban_count\x18\x04 \x01(\x05R\x16activeCustomerBanCount\x125\n" +
+	"\x17pod_upload_sample_count\x18\x05 \x01(\x05R\x14podUploadSampleCount\"c\n" +
+	"%GetDriverScorecardLoadSignalsResponse\x12:\n" +
+	"\adrivers\x18\x01 \x03(\v2 .loads.DriverScorecardLoadSignalR\adrivers*\x83\x03\n" +
 	"\x0eShipmentStatus\x12\x1f\n" +
 	"\x1bSHIPMENT_STATUS_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17SHIPMENT_STATUS_PENDING\x10\x01\x12\x1d\n" +
@@ -9938,7 +10163,7 @@ const file_loads_loads_proto_rawDesc = "" +
 	" SAMSARA_MILES_REASON_UNSPECIFIED\x10\x00\x12$\n" +
 	" SAMSARA_MILES_REASON_NO_READINGS\x10\x01\x12*\n" +
 	"&SAMSARA_MILES_REASON_ODOMETER_ROLLBACK\x10\x02\x12+\n" +
-	"'SAMSARA_MILES_REASON_NON_POSITIVE_DELTA\x10\x032\xdf\"\n" +
+	"'SAMSARA_MILES_REASON_NON_POSITIVE_DELTA\x10\x032\xdb#\n" +
 	"\fLoadsService\x12_\n" +
 	"\x14GetDriverTripDetails\x12\".loads.GetDriverTripDetailsRequest\x1a#.loads.GetDriverTripDetailsResponse\x12\\\n" +
 	"\x13DriverHasActiveTrip\x12!.loads.DriverHasActiveTripRequest\x1a\".loads.DriverHasActiveTripResponse\x12n\n" +
@@ -9987,7 +10212,8 @@ const file_loads_loads_proto_rawDesc = "" +
 	"\x14GetTruckSamsaraMiles\x12\".loads.GetTruckSamsaraMilesRequest\x1a#.loads.GetTruckSamsaraMilesResponse\x12h\n" +
 	"\x17GetAssetComplianceFacts\x12%.loads.GetAssetComplianceFactsRequest\x1a&.loads.GetAssetComplianceFactsResponse\x12V\n" +
 	"\x11ApplyDriverAnswer\x12\x1f.loads.ApplyDriverAnswerRequest\x1a .loads.ApplyDriverAnswerResponse\x12_\n" +
-	"\x14GetLoadDispatchFacts\x12\".loads.GetLoadDispatchFactsRequest\x1a#.loads.GetLoadDispatchFactsResponseB+Z)github.com/TMS360/backend-pkg/proto/loadsb\x06proto3"
+	"\x14GetLoadDispatchFacts\x12\".loads.GetLoadDispatchFactsRequest\x1a#.loads.GetLoadDispatchFactsResponse\x12z\n" +
+	"\x1dGetDriverScorecardLoadSignals\x12+.loads.GetDriverScorecardLoadSignalsRequest\x1a,.loads.GetDriverScorecardLoadSignalsResponseB+Z)github.com/TMS360/backend-pkg/proto/loadsb\x06proto3"
 
 var (
 	file_loads_loads_proto_rawDescOnce sync.Once
@@ -10002,7 +10228,7 @@ func file_loads_loads_proto_rawDescGZIP() []byte {
 }
 
 var file_loads_loads_proto_enumTypes = make([]protoimpl.EnumInfo, 10)
-var file_loads_loads_proto_msgTypes = make([]protoimpl.MessageInfo, 124)
+var file_loads_loads_proto_msgTypes = make([]protoimpl.MessageInfo, 127)
 var file_loads_loads_proto_goTypes = []any{
 	(ShipmentStatus)(0),                            // 0: loads.ShipmentStatus
 	(ShipmentType)(0),                              // 1: loads.ShipmentType
@@ -10131,251 +10357,259 @@ var file_loads_loads_proto_goTypes = []any{
 	(*GetLoadDispatchFactsRequest)(nil),            // 124: loads.GetLoadDispatchFactsRequest
 	(*LoadDispatchFact)(nil),                       // 125: loads.LoadDispatchFact
 	(*GetLoadDispatchFactsResponse)(nil),           // 126: loads.GetLoadDispatchFactsResponse
-	nil,                                            // 127: loads.GetTruckOwnersByTruckIDsResponse.OwnersByTruckIdEntry
-	nil,                                            // 128: loads.GetVehicleNumbersByIDsResponse.TruckNumbersByIdEntry
-	nil,                                            // 129: loads.GetVehicleNumbersByIDsResponse.TrailerNumbersByIdEntry
-	nil,                                            // 130: loads.GetTrailerOwnershipByIDsResponse.IsCompanyByIdEntry
-	nil,                                            // 131: loads.GetTruckIDsByOwnerIDsResponse.TruckIdsByOwnerIdEntry
-	nil,                                            // 132: loads.GetAssetComplianceFactsResponse.FactsByIdEntry
-	nil,                                            // 133: loads.GetLoadDispatchFactsResponse.FactsByIdEntry
-	(*timestamppb.Timestamp)(nil),                  // 134: google.protobuf.Timestamp
-	(*filters.StringFilter)(nil),                   // 135: filters.StringFilter
-	(*filters.IntFilter)(nil),                      // 136: filters.IntFilter
-	(*filters.IDFilter)(nil),                       // 137: filters.IDFilter
-	(*filters.DateTimeFilter)(nil),                 // 138: filters.DateTimeFilter
-	(*emptypb.Empty)(nil),                          // 139: google.protobuf.Empty
-	(*filters.IDsResponse)(nil),                    // 140: filters.IDsResponse
+	(*GetDriverScorecardLoadSignalsRequest)(nil),   // 127: loads.GetDriverScorecardLoadSignalsRequest
+	(*DriverScorecardLoadSignal)(nil),              // 128: loads.DriverScorecardLoadSignal
+	(*GetDriverScorecardLoadSignalsResponse)(nil),  // 129: loads.GetDriverScorecardLoadSignalsResponse
+	nil,                            // 130: loads.GetTruckOwnersByTruckIDsResponse.OwnersByTruckIdEntry
+	nil,                            // 131: loads.GetVehicleNumbersByIDsResponse.TruckNumbersByIdEntry
+	nil,                            // 132: loads.GetVehicleNumbersByIDsResponse.TrailerNumbersByIdEntry
+	nil,                            // 133: loads.GetTrailerOwnershipByIDsResponse.IsCompanyByIdEntry
+	nil,                            // 134: loads.GetTruckIDsByOwnerIDsResponse.TruckIdsByOwnerIdEntry
+	nil,                            // 135: loads.GetAssetComplianceFactsResponse.FactsByIdEntry
+	nil,                            // 136: loads.GetLoadDispatchFactsResponse.FactsByIdEntry
+	(*timestamppb.Timestamp)(nil),  // 137: google.protobuf.Timestamp
+	(*filters.StringFilter)(nil),   // 138: filters.StringFilter
+	(*filters.IntFilter)(nil),      // 139: filters.IntFilter
+	(*filters.IDFilter)(nil),       // 140: filters.IDFilter
+	(*filters.DateTimeFilter)(nil), // 141: filters.DateTimeFilter
+	(*emptypb.Empty)(nil),          // 142: google.protobuf.Empty
+	(*filters.IDsResponse)(nil),    // 143: filters.IDsResponse
 }
 var file_loads_loads_proto_depIdxs = []int32{
 	22,  // 0: loads.DriverHasActiveTripResponse.active_trip:type_name -> loads.TripDetails
 	13,  // 1: loads.GetTripsOverlappingWindowResponse.trips:type_name -> loads.TripOverlapSummary
-	134, // 2: loads.ResolveDriverTripsForDayRequest.at:type_name -> google.protobuf.Timestamp
+	137, // 2: loads.ResolveDriverTripsForDayRequest.at:type_name -> google.protobuf.Timestamp
 	16,  // 3: loads.ResolveDriverTripsForDayResponse.trips:type_name -> loads.DriverDayTrip
 	16,  // 4: loads.ResolveDriverTripsForDayResponse.nearest:type_name -> loads.DriverDayTrip
-	135, // 5: loads.ShipmentFilterRequest.load_id:type_name -> filters.StringFilter
-	135, // 6: loads.ShipmentFilterRequest.status:type_name -> filters.StringFilter
-	136, // 7: loads.ShipmentFilterRequest.shipment_number:type_name -> filters.IntFilter
-	137, // 8: loads.ShipmentFilterRequest.broker_id:type_name -> filters.IDFilter
-	138, // 9: loads.ShipmentFilterRequest.created_at:type_name -> filters.DateTimeFilter
-	135, // 10: loads.TripFilterRequest.status:type_name -> filters.StringFilter
-	137, // 11: loads.TripFilterRequest.truck_id:type_name -> filters.IDFilter
-	137, // 12: loads.TripFilterRequest.trailer_id:type_name -> filters.IDFilter
-	137, // 13: loads.TripFilterRequest.driver_id:type_name -> filters.IDFilter
-	138, // 14: loads.TripFilterRequest.created_at:type_name -> filters.DateTimeFilter
+	138, // 5: loads.ShipmentFilterRequest.load_id:type_name -> filters.StringFilter
+	138, // 6: loads.ShipmentFilterRequest.status:type_name -> filters.StringFilter
+	139, // 7: loads.ShipmentFilterRequest.shipment_number:type_name -> filters.IntFilter
+	140, // 8: loads.ShipmentFilterRequest.broker_id:type_name -> filters.IDFilter
+	141, // 9: loads.ShipmentFilterRequest.created_at:type_name -> filters.DateTimeFilter
+	138, // 10: loads.TripFilterRequest.status:type_name -> filters.StringFilter
+	140, // 11: loads.TripFilterRequest.truck_id:type_name -> filters.IDFilter
+	140, // 12: loads.TripFilterRequest.trailer_id:type_name -> filters.IDFilter
+	140, // 13: loads.TripFilterRequest.driver_id:type_name -> filters.IDFilter
+	141, // 14: loads.TripFilterRequest.created_at:type_name -> filters.DateTimeFilter
 	22,  // 15: loads.GetDriverTripDetailsResponse.trip_details:type_name -> loads.TripDetails
 	39,  // 16: loads.ShipmentResponse.shipment:type_name -> loads.Shipment
 	0,   // 17: loads.ListShipmentsRequest.status:type_name -> loads.ShipmentStatus
-	134, // 18: loads.ListShipmentsRequest.from_date:type_name -> google.protobuf.Timestamp
-	134, // 19: loads.ListShipmentsRequest.to_date:type_name -> google.protobuf.Timestamp
+	137, // 18: loads.ListShipmentsRequest.from_date:type_name -> google.protobuf.Timestamp
+	137, // 19: loads.ListShipmentsRequest.to_date:type_name -> google.protobuf.Timestamp
 	39,  // 20: loads.ListShipmentsResponse.shipments:type_name -> loads.Shipment
 	41,  // 21: loads.TripResponse.trip:type_name -> loads.Trip
 	2,   // 22: loads.ListTripsRequest.status:type_name -> loads.TripStatus
-	134, // 23: loads.ListTripsRequest.from_date:type_name -> google.protobuf.Timestamp
-	134, // 24: loads.ListTripsRequest.to_date:type_name -> google.protobuf.Timestamp
+	137, // 23: loads.ListTripsRequest.from_date:type_name -> google.protobuf.Timestamp
+	137, // 24: loads.ListTripsRequest.to_date:type_name -> google.protobuf.Timestamp
 	41,  // 25: loads.ListTripsResponse.trips:type_name -> loads.Trip
-	134, // 26: loads.GetVehicleAssignmentsRequest.from:type_name -> google.protobuf.Timestamp
-	134, // 27: loads.GetVehicleAssignmentsRequest.to:type_name -> google.protobuf.Timestamp
+	137, // 26: loads.GetVehicleAssignmentsRequest.from:type_name -> google.protobuf.Timestamp
+	137, // 27: loads.GetVehicleAssignmentsRequest.to:type_name -> google.protobuf.Timestamp
 	43,  // 28: loads.GetVehicleAssignmentsResponse.assignments:type_name -> loads.VehicleAssignment
 	5,   // 29: loads.UpdateVehicleLocationRequest.vehicle_type:type_name -> loads.VehicleType
-	134, // 30: loads.UpdateVehicleLocationRequest.gps_time:type_name -> google.protobuf.Timestamp
+	137, // 30: loads.UpdateVehicleLocationRequest.gps_time:type_name -> google.protobuf.Timestamp
 	0,   // 31: loads.Shipment.status:type_name -> loads.ShipmentStatus
 	1,   // 32: loads.Shipment.type:type_name -> loads.ShipmentType
 	40,  // 33: loads.Shipment.legs:type_name -> loads.ShipmentLeg
-	134, // 34: loads.Shipment.created_at:type_name -> google.protobuf.Timestamp
-	134, // 35: loads.Shipment.updated_at:type_name -> google.protobuf.Timestamp
+	137, // 34: loads.Shipment.created_at:type_name -> google.protobuf.Timestamp
+	137, // 35: loads.Shipment.updated_at:type_name -> google.protobuf.Timestamp
 	3,   // 36: loads.ShipmentLeg.stop_type:type_name -> loads.StopType
-	134, // 37: loads.ShipmentLeg.appointment_from:type_name -> google.protobuf.Timestamp
-	134, // 38: loads.ShipmentLeg.appointment_to:type_name -> google.protobuf.Timestamp
-	134, // 39: loads.ShipmentLeg.actual_arrival:type_name -> google.protobuf.Timestamp
-	134, // 40: loads.ShipmentLeg.actual_departure:type_name -> google.protobuf.Timestamp
+	137, // 37: loads.ShipmentLeg.appointment_from:type_name -> google.protobuf.Timestamp
+	137, // 38: loads.ShipmentLeg.appointment_to:type_name -> google.protobuf.Timestamp
+	137, // 39: loads.ShipmentLeg.actual_arrival:type_name -> google.protobuf.Timestamp
+	137, // 40: loads.ShipmentLeg.actual_departure:type_name -> google.protobuf.Timestamp
 	2,   // 41: loads.Trip.status:type_name -> loads.TripStatus
 	42,  // 42: loads.Trip.stops:type_name -> loads.TripStop
-	134, // 43: loads.Trip.start_time:type_name -> google.protobuf.Timestamp
-	134, // 44: loads.Trip.end_time:type_name -> google.protobuf.Timestamp
-	134, // 45: loads.Trip.created_at:type_name -> google.protobuf.Timestamp
-	134, // 46: loads.Trip.updated_at:type_name -> google.protobuf.Timestamp
+	137, // 43: loads.Trip.start_time:type_name -> google.protobuf.Timestamp
+	137, // 44: loads.Trip.end_time:type_name -> google.protobuf.Timestamp
+	137, // 45: loads.Trip.created_at:type_name -> google.protobuf.Timestamp
+	137, // 46: loads.Trip.updated_at:type_name -> google.protobuf.Timestamp
 	3,   // 47: loads.TripStop.stop_type:type_name -> loads.StopType
-	134, // 48: loads.TripStop.planned_arrival:type_name -> google.protobuf.Timestamp
-	134, // 49: loads.TripStop.actual_arrival:type_name -> google.protobuf.Timestamp
-	134, // 50: loads.TripStop.planned_departure:type_name -> google.protobuf.Timestamp
-	134, // 51: loads.TripStop.actual_departure:type_name -> google.protobuf.Timestamp
+	137, // 48: loads.TripStop.planned_arrival:type_name -> google.protobuf.Timestamp
+	137, // 49: loads.TripStop.actual_arrival:type_name -> google.protobuf.Timestamp
+	137, // 50: loads.TripStop.planned_departure:type_name -> google.protobuf.Timestamp
+	137, // 51: loads.TripStop.actual_departure:type_name -> google.protobuf.Timestamp
 	4,   // 52: loads.TripStop.status:type_name -> loads.StopStatus
 	5,   // 53: loads.VehicleAssignment.vehicle_type:type_name -> loads.VehicleType
-	134, // 54: loads.VehicleAssignment.assigned_from:type_name -> google.protobuf.Timestamp
-	134, // 55: loads.VehicleAssignment.assigned_to:type_name -> google.protobuf.Timestamp
+	137, // 54: loads.VehicleAssignment.assigned_from:type_name -> google.protobuf.Timestamp
+	137, // 55: loads.VehicleAssignment.assigned_to:type_name -> google.protobuf.Timestamp
 	5,   // 56: loads.VehicleLocation.vehicle_type:type_name -> loads.VehicleType
-	134, // 57: loads.VehicleLocation.gps_time:type_name -> google.protobuf.Timestamp
+	137, // 57: loads.VehicleLocation.gps_time:type_name -> google.protobuf.Timestamp
 	47,  // 58: loads.GetDriverActiveLoadsResponse.loads:type_name -> loads.LoadSuggestion
 	47,  // 59: loads.GetDriverUnsettledLoadsResponse.loads:type_name -> loads.LoadSuggestion
 	47,  // 60: loads.GetDriverDocIssueLoadsResponse.loads:type_name -> loads.LoadSuggestion
-	134, // 61: loads.GetTripsForPayBatchRequest.period_start:type_name -> google.protobuf.Timestamp
-	134, // 62: loads.GetTripsForPayBatchRequest.period_end:type_name -> google.protobuf.Timestamp
+	137, // 61: loads.GetTripsForPayBatchRequest.period_start:type_name -> google.protobuf.Timestamp
+	137, // 62: loads.GetTripsForPayBatchRequest.period_end:type_name -> google.protobuf.Timestamp
 	6,   // 63: loads.GetTripsForPayBatchRequest.time_type:type_name -> loads.PayBatchTimeType
 	92,  // 64: loads.GetTripsForPayBatchResponse.available:type_name -> loads.PayBatchTrip
 	92,  // 65: loads.GetTripsForPayBatchResponse.in_transit_outside_range:type_name -> loads.PayBatchTrip
 	92,  // 66: loads.GetTripsForPayBatchResponse.no_stop_date:type_name -> loads.PayBatchTrip
 	92,  // 67: loads.GetTripsByIDsResponse.trips:type_name -> loads.PayBatchTrip
 	92,  // 68: loads.GetUnbilledDriverTripsResponse.trips:type_name -> loads.PayBatchTrip
-	134, // 69: loads.GetShipmentsReadyForBillingRequest.date_from:type_name -> google.protobuf.Timestamp
-	134, // 70: loads.GetShipmentsReadyForBillingRequest.date_to:type_name -> google.protobuf.Timestamp
+	137, // 69: loads.GetShipmentsReadyForBillingRequest.date_from:type_name -> google.protobuf.Timestamp
+	137, // 70: loads.GetShipmentsReadyForBillingRequest.date_to:type_name -> google.protobuf.Timestamp
 	6,   // 71: loads.GetShipmentsReadyForBillingRequest.time_type:type_name -> loads.PayBatchTimeType
 	66,  // 72: loads.GetShipmentsReadyForBillingResponse.shipments:type_name -> loads.ShipmentBillingItem
 	66,  // 73: loads.GetShipmentsByIDsResponse.shipments:type_name -> loads.ShipmentBillingItem
-	134, // 74: loads.ShipmentBillingItem.pickup_date:type_name -> google.protobuf.Timestamp
-	134, // 75: loads.ShipmentBillingItem.delivery_date:type_name -> google.protobuf.Timestamp
+	137, // 74: loads.ShipmentBillingItem.pickup_date:type_name -> google.protobuf.Timestamp
+	137, // 75: loads.ShipmentBillingItem.delivery_date:type_name -> google.protobuf.Timestamp
 	67,  // 76: loads.ShipmentBillingItem.stops:type_name -> loads.ShipmentBillingStop
-	134, // 77: loads.ShipmentBillingStop.date:type_name -> google.protobuf.Timestamp
-	134, // 78: loads.GetCustomerLoadStatsRequest.period_from:type_name -> google.protobuf.Timestamp
-	134, // 79: loads.GetCustomerLoadStatsRequest.period_to:type_name -> google.protobuf.Timestamp
-	134, // 80: loads.GetCustomerLoadStatsRequest.trend_from:type_name -> google.protobuf.Timestamp
+	137, // 77: loads.ShipmentBillingStop.date:type_name -> google.protobuf.Timestamp
+	137, // 78: loads.GetCustomerLoadStatsRequest.period_from:type_name -> google.protobuf.Timestamp
+	137, // 79: loads.GetCustomerLoadStatsRequest.period_to:type_name -> google.protobuf.Timestamp
+	137, // 80: loads.GetCustomerLoadStatsRequest.trend_from:type_name -> google.protobuf.Timestamp
 	70,  // 81: loads.GetCustomerLoadStatsResponse.monthly_trend:type_name -> loads.MonthlyLoads
-	134, // 82: loads.ShipmentFile.created_at:type_name -> google.protobuf.Timestamp
+	137, // 82: loads.ShipmentFile.created_at:type_name -> google.protobuf.Timestamp
 	72,  // 83: loads.GetShipmentFilesResponse.files:type_name -> loads.ShipmentFile
 	72,  // 84: loads.AttachShipmentFileResponse.file:type_name -> loads.ShipmentFile
-	127, // 85: loads.GetTruckOwnersByTruckIDsResponse.owners_by_truck_id:type_name -> loads.GetTruckOwnersByTruckIDsResponse.OwnersByTruckIdEntry
-	128, // 86: loads.GetVehicleNumbersByIDsResponse.truck_numbers_by_id:type_name -> loads.GetVehicleNumbersByIDsResponse.TruckNumbersByIdEntry
-	129, // 87: loads.GetVehicleNumbersByIDsResponse.trailer_numbers_by_id:type_name -> loads.GetVehicleNumbersByIDsResponse.TrailerNumbersByIdEntry
-	130, // 88: loads.GetTrailerOwnershipByIDsResponse.is_company_by_id:type_name -> loads.GetTrailerOwnershipByIDsResponse.IsCompanyByIdEntry
-	131, // 89: loads.GetTruckIDsByOwnerIDsResponse.truck_ids_by_owner_id:type_name -> loads.GetTruckIDsByOwnerIDsResponse.TruckIdsByOwnerIdEntry
-	134, // 90: loads.PayBatchTrip.pickup_date:type_name -> google.protobuf.Timestamp
-	134, // 91: loads.PayBatchTrip.delivery_date:type_name -> google.protobuf.Timestamp
-	134, // 92: loads.TollMatchRow.exit_at:type_name -> google.protobuf.Timestamp
-	134, // 93: loads.TollMatchRow.post_date:type_name -> google.protobuf.Timestamp
+	130, // 85: loads.GetTruckOwnersByTruckIDsResponse.owners_by_truck_id:type_name -> loads.GetTruckOwnersByTruckIDsResponse.OwnersByTruckIdEntry
+	131, // 86: loads.GetVehicleNumbersByIDsResponse.truck_numbers_by_id:type_name -> loads.GetVehicleNumbersByIDsResponse.TruckNumbersByIdEntry
+	132, // 87: loads.GetVehicleNumbersByIDsResponse.trailer_numbers_by_id:type_name -> loads.GetVehicleNumbersByIDsResponse.TrailerNumbersByIdEntry
+	133, // 88: loads.GetTrailerOwnershipByIDsResponse.is_company_by_id:type_name -> loads.GetTrailerOwnershipByIDsResponse.IsCompanyByIdEntry
+	134, // 89: loads.GetTruckIDsByOwnerIDsResponse.truck_ids_by_owner_id:type_name -> loads.GetTruckIDsByOwnerIDsResponse.TruckIdsByOwnerIdEntry
+	137, // 90: loads.PayBatchTrip.pickup_date:type_name -> google.protobuf.Timestamp
+	137, // 91: loads.PayBatchTrip.delivery_date:type_name -> google.protobuf.Timestamp
+	137, // 92: loads.TollMatchRow.exit_at:type_name -> google.protobuf.Timestamp
+	137, // 93: loads.TollMatchRow.post_date:type_name -> google.protobuf.Timestamp
 	93,  // 94: loads.MatchTollRowsRequest.rows:type_name -> loads.TollMatchRow
 	95,  // 95: loads.MatchTollRowsResponse.results:type_name -> loads.TollMatchResult
-	134, // 96: loads.TollRefStretch.first_day:type_name -> google.protobuf.Timestamp
-	134, // 97: loads.TollRefStretch.last_day:type_name -> google.protobuf.Timestamp
+	137, // 96: loads.TollRefStretch.first_day:type_name -> google.protobuf.Timestamp
+	137, // 97: loads.TollRefStretch.last_day:type_name -> google.protobuf.Timestamp
 	97,  // 98: loads.TollDeviceHistory.stretches:type_name -> loads.TollRefStretch
 	99,  // 99: loads.MatchTrucksByVinOrPlateRequest.probes:type_name -> loads.TruckProbe
 	101, // 100: loads.MatchTrucksByVinOrPlateResponse.results:type_name -> loads.TruckProbeResult
 	98,  // 101: loads.ApplyTollDeviceHistoryRequest.devices:type_name -> loads.TollDeviceHistory
-	134, // 102: loads.TollDeviceHistoryWritten.since:type_name -> google.protobuf.Timestamp
+	137, // 102: loads.TollDeviceHistoryWritten.since:type_name -> google.protobuf.Timestamp
 	104, // 103: loads.ApplyTollDeviceHistoryResponse.written:type_name -> loads.TollDeviceHistoryWritten
 	107, // 104: loads.GetLotChargebacksByDispatchersResponse.data:type_name -> loads.LotChargebackForDispatcher
 	7,   // 105: loads.GetAssetOdometerRequest.asset_type:type_name -> loads.MaintenanceAssetType
-	134, // 106: loads.GetAssetOdometerResponse.read_at:type_name -> google.protobuf.Timestamp
+	137, // 106: loads.GetAssetOdometerResponse.read_at:type_name -> google.protobuf.Timestamp
 	7,   // 107: loads.RecordAssetOdometerRequest.asset_type:type_name -> loads.MaintenanceAssetType
-	134, // 108: loads.RecordAssetOdometerRequest.read_at:type_name -> google.protobuf.Timestamp
+	137, // 108: loads.RecordAssetOdometerRequest.read_at:type_name -> google.protobuf.Timestamp
 	7,   // 109: loads.SetAssetStatusRequest.asset_type:type_name -> loads.MaintenanceAssetType
 	8,   // 110: loads.SetAssetStatusRequest.status:type_name -> loads.AssetStatus
 	8,   // 111: loads.SetAssetStatusResponse.status:type_name -> loads.AssetStatus
 	7,   // 112: loads.GetAssetTripMilesRequest.asset_type:type_name -> loads.MaintenanceAssetType
-	134, // 113: loads.GetAssetTripMilesRequest.since:type_name -> google.protobuf.Timestamp
-	134, // 114: loads.GetTruckSamsaraMilesRequest.from:type_name -> google.protobuf.Timestamp
-	134, // 115: loads.GetTruckSamsaraMilesRequest.to:type_name -> google.protobuf.Timestamp
+	137, // 113: loads.GetAssetTripMilesRequest.since:type_name -> google.protobuf.Timestamp
+	137, // 114: loads.GetTruckSamsaraMilesRequest.from:type_name -> google.protobuf.Timestamp
+	137, // 115: loads.GetTruckSamsaraMilesRequest.to:type_name -> google.protobuf.Timestamp
 	9,   // 116: loads.GetTruckSamsaraMilesResponse.reason:type_name -> loads.SamsaraMilesReason
-	134, // 117: loads.GetTruckSamsaraMilesResponse.start_read_at:type_name -> google.protobuf.Timestamp
-	134, // 118: loads.GetTruckSamsaraMilesResponse.end_read_at:type_name -> google.protobuf.Timestamp
+	137, // 117: loads.GetTruckSamsaraMilesResponse.start_read_at:type_name -> google.protobuf.Timestamp
+	137, // 118: loads.GetTruckSamsaraMilesResponse.end_read_at:type_name -> google.protobuf.Timestamp
 	7,   // 119: loads.GetAssetComplianceFactsRequest.asset_type:type_name -> loads.MaintenanceAssetType
 	8,   // 120: loads.AssetComplianceFacts.status:type_name -> loads.AssetStatus
-	132, // 121: loads.GetAssetComplianceFactsResponse.facts_by_id:type_name -> loads.GetAssetComplianceFactsResponse.FactsByIdEntry
-	134, // 122: loads.LoadDispatchFact.first_pickup_at:type_name -> google.protobuf.Timestamp
-	133, // 123: loads.GetLoadDispatchFactsResponse.facts_by_id:type_name -> loads.GetLoadDispatchFactsResponse.FactsByIdEntry
-	91,  // 124: loads.GetTruckOwnersByTruckIDsResponse.OwnersByTruckIdEntry.value:type_name -> loads.TruckOwner
-	86,  // 125: loads.GetTruckIDsByOwnerIDsResponse.TruckIdsByOwnerIdEntry.value:type_name -> loads.TruckIDList
-	120, // 126: loads.GetAssetComplianceFactsResponse.FactsByIdEntry.value:type_name -> loads.AssetComplianceFacts
-	125, // 127: loads.GetLoadDispatchFactsResponse.FactsByIdEntry.value:type_name -> loads.LoadDispatchFact
-	20,  // 128: loads.LoadsService.GetDriverTripDetails:input_type -> loads.GetDriverTripDetailsRequest
-	10,  // 129: loads.LoadsService.DriverHasActiveTrip:input_type -> loads.DriverHasActiveTripRequest
-	12,  // 130: loads.LoadsService.GetTripsOverlappingWindow:input_type -> loads.GetTripsOverlappingWindowRequest
-	15,  // 131: loads.LoadsService.ResolveDriverTripsForDay:input_type -> loads.ResolveDriverTripsForDayRequest
-	23,  // 132: loads.LoadsService.GetRecentBrokerIDs:input_type -> loads.GetRecentBrokerIDsRequest
-	26,  // 133: loads.LoadsService.GetBrokerCopyCancelState:input_type -> loads.GetBrokerCopyCancelStateRequest
-	25,  // 134: loads.LoadsService.GetShipment:input_type -> loads.GetShipmentRequest
-	29,  // 135: loads.LoadsService.ListShipments:input_type -> loads.ListShipmentsRequest
-	31,  // 136: loads.LoadsService.GetTrip:input_type -> loads.GetTripRequest
-	33,  // 137: loads.LoadsService.ListTrips:input_type -> loads.ListTripsRequest
-	35,  // 138: loads.LoadsService.GetVehicleAssignments:input_type -> loads.GetVehicleAssignmentsRequest
-	37,  // 139: loads.LoadsService.UpdateVehicleLocation:input_type -> loads.UpdateVehicleLocationRequest
-	38,  // 140: loads.LoadsService.StreamVehicleLocations:input_type -> loads.StreamVehicleLocationsRequest
-	18,  // 141: loads.LoadsService.ResolveShipmentIDs:input_type -> loads.ShipmentFilterRequest
-	19,  // 142: loads.LoadsService.ResolveTripIDs:input_type -> loads.TripFilterRequest
-	45,  // 143: loads.LoadsService.GetShipmentChatMembers:input_type -> loads.GetShipmentChatMembersRequest
-	48,  // 144: loads.LoadsService.GetDriverActiveLoads:input_type -> loads.GetDriverActiveLoadsRequest
-	50,  // 145: loads.LoadsService.GetDriverUnsettledLoads:input_type -> loads.GetDriverUnsettledLoadsRequest
-	52,  // 146: loads.LoadsService.GetDriverDocIssueLoads:input_type -> loads.GetDriverDocIssueLoadsRequest
-	54,  // 147: loads.LoadsService.GetTripChatInfo:input_type -> loads.GetTripChatInfoRequest
-	56,  // 148: loads.LoadsService.GetTripsForPayBatch:input_type -> loads.GetTripsForPayBatchRequest
-	58,  // 149: loads.LoadsService.GetTripsByIDs:input_type -> loads.GetTripsByIDsRequest
-	60,  // 150: loads.LoadsService.GetUnbilledDriverTrips:input_type -> loads.GetUnbilledDriverTripsRequest
-	62,  // 151: loads.LoadsService.GetShipmentsReadyForBilling:input_type -> loads.GetShipmentsReadyForBillingRequest
-	64,  // 152: loads.LoadsService.GetShipmentsByIDs:input_type -> loads.GetShipmentsByIDsRequest
-	71,  // 153: loads.LoadsService.GetShipmentFiles:input_type -> loads.GetShipmentFilesRequest
-	74,  // 154: loads.LoadsService.AttachShipmentFile:input_type -> loads.AttachShipmentFileRequest
-	76,  // 155: loads.LoadsService.GetTripIDsByShipment:input_type -> loads.GetTripIDsByShipmentRequest
-	68,  // 156: loads.LoadsService.GetCustomerLoadStats:input_type -> loads.GetCustomerLoadStatsRequest
-	77,  // 157: loads.LoadsService.ResolveTruckIDs:input_type -> loads.ResolveTruckIDsRequest
-	78,  // 158: loads.LoadsService.GetTruckOwnersByTruckIDs:input_type -> loads.GetTruckOwnersByTruckIDsRequest
-	80,  // 159: loads.LoadsService.GetVehicleNumbersByIDs:input_type -> loads.GetVehicleNumbersByIDsRequest
-	82,  // 160: loads.LoadsService.GetTrailerOwnershipByIDs:input_type -> loads.GetTrailerOwnershipByIDsRequest
-	84,  // 161: loads.LoadsService.GetTruckIDsByOwnerIDs:input_type -> loads.GetTruckIDsByOwnerIDsRequest
-	87,  // 162: loads.LoadsService.ListActiveTruckIDs:input_type -> loads.ListActiveTruckIDsRequest
-	89,  // 163: loads.LoadsService.ListFleetAssetIDs:input_type -> loads.ListFleetAssetIDsRequest
-	94,  // 164: loads.LoadsService.MatchTollRows:input_type -> loads.MatchTollRowsRequest
-	103, // 165: loads.LoadsService.ApplyTollDeviceHistory:input_type -> loads.ApplyTollDeviceHistoryRequest
-	100, // 166: loads.LoadsService.MatchTrucksByVinOrPlate:input_type -> loads.MatchTrucksByVinOrPlateRequest
-	106, // 167: loads.LoadsService.GetLotChargebacksByDispatchers:input_type -> loads.GetLotChargebacksByDispatchersRequest
-	109, // 168: loads.LoadsService.GetAssetOdometer:input_type -> loads.GetAssetOdometerRequest
-	111, // 169: loads.LoadsService.RecordAssetOdometer:input_type -> loads.RecordAssetOdometerRequest
-	113, // 170: loads.LoadsService.SetAssetStatus:input_type -> loads.SetAssetStatusRequest
-	115, // 171: loads.LoadsService.GetAssetTripMiles:input_type -> loads.GetAssetTripMilesRequest
-	117, // 172: loads.LoadsService.GetTruckSamsaraMiles:input_type -> loads.GetTruckSamsaraMilesRequest
-	119, // 173: loads.LoadsService.GetAssetComplianceFacts:input_type -> loads.GetAssetComplianceFactsRequest
-	122, // 174: loads.LoadsService.ApplyDriverAnswer:input_type -> loads.ApplyDriverAnswerRequest
-	124, // 175: loads.LoadsService.GetLoadDispatchFacts:input_type -> loads.GetLoadDispatchFactsRequest
-	21,  // 176: loads.LoadsService.GetDriverTripDetails:output_type -> loads.GetDriverTripDetailsResponse
-	11,  // 177: loads.LoadsService.DriverHasActiveTrip:output_type -> loads.DriverHasActiveTripResponse
-	14,  // 178: loads.LoadsService.GetTripsOverlappingWindow:output_type -> loads.GetTripsOverlappingWindowResponse
-	17,  // 179: loads.LoadsService.ResolveDriverTripsForDay:output_type -> loads.ResolveDriverTripsForDayResponse
-	24,  // 180: loads.LoadsService.GetRecentBrokerIDs:output_type -> loads.GetRecentBrokerIDsResponse
-	27,  // 181: loads.LoadsService.GetBrokerCopyCancelState:output_type -> loads.GetBrokerCopyCancelStateResponse
-	28,  // 182: loads.LoadsService.GetShipment:output_type -> loads.ShipmentResponse
-	30,  // 183: loads.LoadsService.ListShipments:output_type -> loads.ListShipmentsResponse
-	32,  // 184: loads.LoadsService.GetTrip:output_type -> loads.TripResponse
-	34,  // 185: loads.LoadsService.ListTrips:output_type -> loads.ListTripsResponse
-	36,  // 186: loads.LoadsService.GetVehicleAssignments:output_type -> loads.GetVehicleAssignmentsResponse
-	139, // 187: loads.LoadsService.UpdateVehicleLocation:output_type -> google.protobuf.Empty
-	44,  // 188: loads.LoadsService.StreamVehicleLocations:output_type -> loads.VehicleLocation
-	140, // 189: loads.LoadsService.ResolveShipmentIDs:output_type -> filters.IDsResponse
-	140, // 190: loads.LoadsService.ResolveTripIDs:output_type -> filters.IDsResponse
-	46,  // 191: loads.LoadsService.GetShipmentChatMembers:output_type -> loads.GetShipmentChatMembersResponse
-	49,  // 192: loads.LoadsService.GetDriverActiveLoads:output_type -> loads.GetDriverActiveLoadsResponse
-	51,  // 193: loads.LoadsService.GetDriverUnsettledLoads:output_type -> loads.GetDriverUnsettledLoadsResponse
-	53,  // 194: loads.LoadsService.GetDriverDocIssueLoads:output_type -> loads.GetDriverDocIssueLoadsResponse
-	55,  // 195: loads.LoadsService.GetTripChatInfo:output_type -> loads.GetTripChatInfoResponse
-	57,  // 196: loads.LoadsService.GetTripsForPayBatch:output_type -> loads.GetTripsForPayBatchResponse
-	59,  // 197: loads.LoadsService.GetTripsByIDs:output_type -> loads.GetTripsByIDsResponse
-	61,  // 198: loads.LoadsService.GetUnbilledDriverTrips:output_type -> loads.GetUnbilledDriverTripsResponse
-	63,  // 199: loads.LoadsService.GetShipmentsReadyForBilling:output_type -> loads.GetShipmentsReadyForBillingResponse
-	65,  // 200: loads.LoadsService.GetShipmentsByIDs:output_type -> loads.GetShipmentsByIDsResponse
-	73,  // 201: loads.LoadsService.GetShipmentFiles:output_type -> loads.GetShipmentFilesResponse
-	75,  // 202: loads.LoadsService.AttachShipmentFile:output_type -> loads.AttachShipmentFileResponse
-	140, // 203: loads.LoadsService.GetTripIDsByShipment:output_type -> filters.IDsResponse
-	69,  // 204: loads.LoadsService.GetCustomerLoadStats:output_type -> loads.GetCustomerLoadStatsResponse
-	140, // 205: loads.LoadsService.ResolveTruckIDs:output_type -> filters.IDsResponse
-	79,  // 206: loads.LoadsService.GetTruckOwnersByTruckIDs:output_type -> loads.GetTruckOwnersByTruckIDsResponse
-	81,  // 207: loads.LoadsService.GetVehicleNumbersByIDs:output_type -> loads.GetVehicleNumbersByIDsResponse
-	83,  // 208: loads.LoadsService.GetTrailerOwnershipByIDs:output_type -> loads.GetTrailerOwnershipByIDsResponse
-	85,  // 209: loads.LoadsService.GetTruckIDsByOwnerIDs:output_type -> loads.GetTruckIDsByOwnerIDsResponse
-	88,  // 210: loads.LoadsService.ListActiveTruckIDs:output_type -> loads.ListActiveTruckIDsResponse
-	90,  // 211: loads.LoadsService.ListFleetAssetIDs:output_type -> loads.ListFleetAssetIDsResponse
-	96,  // 212: loads.LoadsService.MatchTollRows:output_type -> loads.MatchTollRowsResponse
-	105, // 213: loads.LoadsService.ApplyTollDeviceHistory:output_type -> loads.ApplyTollDeviceHistoryResponse
-	102, // 214: loads.LoadsService.MatchTrucksByVinOrPlate:output_type -> loads.MatchTrucksByVinOrPlateResponse
-	108, // 215: loads.LoadsService.GetLotChargebacksByDispatchers:output_type -> loads.GetLotChargebacksByDispatchersResponse
-	110, // 216: loads.LoadsService.GetAssetOdometer:output_type -> loads.GetAssetOdometerResponse
-	112, // 217: loads.LoadsService.RecordAssetOdometer:output_type -> loads.RecordAssetOdometerResponse
-	114, // 218: loads.LoadsService.SetAssetStatus:output_type -> loads.SetAssetStatusResponse
-	116, // 219: loads.LoadsService.GetAssetTripMiles:output_type -> loads.GetAssetTripMilesResponse
-	118, // 220: loads.LoadsService.GetTruckSamsaraMiles:output_type -> loads.GetTruckSamsaraMilesResponse
-	121, // 221: loads.LoadsService.GetAssetComplianceFacts:output_type -> loads.GetAssetComplianceFactsResponse
-	123, // 222: loads.LoadsService.ApplyDriverAnswer:output_type -> loads.ApplyDriverAnswerResponse
-	126, // 223: loads.LoadsService.GetLoadDispatchFacts:output_type -> loads.GetLoadDispatchFactsResponse
-	176, // [176:224] is the sub-list for method output_type
-	128, // [128:176] is the sub-list for method input_type
-	128, // [128:128] is the sub-list for extension type_name
-	128, // [128:128] is the sub-list for extension extendee
-	0,   // [0:128] is the sub-list for field type_name
+	135, // 121: loads.GetAssetComplianceFactsResponse.facts_by_id:type_name -> loads.GetAssetComplianceFactsResponse.FactsByIdEntry
+	137, // 122: loads.LoadDispatchFact.first_pickup_at:type_name -> google.protobuf.Timestamp
+	136, // 123: loads.GetLoadDispatchFactsResponse.facts_by_id:type_name -> loads.GetLoadDispatchFactsResponse.FactsByIdEntry
+	137, // 124: loads.GetDriverScorecardLoadSignalsRequest.from:type_name -> google.protobuf.Timestamp
+	137, // 125: loads.GetDriverScorecardLoadSignalsRequest.to:type_name -> google.protobuf.Timestamp
+	128, // 126: loads.GetDriverScorecardLoadSignalsResponse.drivers:type_name -> loads.DriverScorecardLoadSignal
+	91,  // 127: loads.GetTruckOwnersByTruckIDsResponse.OwnersByTruckIdEntry.value:type_name -> loads.TruckOwner
+	86,  // 128: loads.GetTruckIDsByOwnerIDsResponse.TruckIdsByOwnerIdEntry.value:type_name -> loads.TruckIDList
+	120, // 129: loads.GetAssetComplianceFactsResponse.FactsByIdEntry.value:type_name -> loads.AssetComplianceFacts
+	125, // 130: loads.GetLoadDispatchFactsResponse.FactsByIdEntry.value:type_name -> loads.LoadDispatchFact
+	20,  // 131: loads.LoadsService.GetDriverTripDetails:input_type -> loads.GetDriverTripDetailsRequest
+	10,  // 132: loads.LoadsService.DriverHasActiveTrip:input_type -> loads.DriverHasActiveTripRequest
+	12,  // 133: loads.LoadsService.GetTripsOverlappingWindow:input_type -> loads.GetTripsOverlappingWindowRequest
+	15,  // 134: loads.LoadsService.ResolveDriverTripsForDay:input_type -> loads.ResolveDriverTripsForDayRequest
+	23,  // 135: loads.LoadsService.GetRecentBrokerIDs:input_type -> loads.GetRecentBrokerIDsRequest
+	26,  // 136: loads.LoadsService.GetBrokerCopyCancelState:input_type -> loads.GetBrokerCopyCancelStateRequest
+	25,  // 137: loads.LoadsService.GetShipment:input_type -> loads.GetShipmentRequest
+	29,  // 138: loads.LoadsService.ListShipments:input_type -> loads.ListShipmentsRequest
+	31,  // 139: loads.LoadsService.GetTrip:input_type -> loads.GetTripRequest
+	33,  // 140: loads.LoadsService.ListTrips:input_type -> loads.ListTripsRequest
+	35,  // 141: loads.LoadsService.GetVehicleAssignments:input_type -> loads.GetVehicleAssignmentsRequest
+	37,  // 142: loads.LoadsService.UpdateVehicleLocation:input_type -> loads.UpdateVehicleLocationRequest
+	38,  // 143: loads.LoadsService.StreamVehicleLocations:input_type -> loads.StreamVehicleLocationsRequest
+	18,  // 144: loads.LoadsService.ResolveShipmentIDs:input_type -> loads.ShipmentFilterRequest
+	19,  // 145: loads.LoadsService.ResolveTripIDs:input_type -> loads.TripFilterRequest
+	45,  // 146: loads.LoadsService.GetShipmentChatMembers:input_type -> loads.GetShipmentChatMembersRequest
+	48,  // 147: loads.LoadsService.GetDriverActiveLoads:input_type -> loads.GetDriverActiveLoadsRequest
+	50,  // 148: loads.LoadsService.GetDriverUnsettledLoads:input_type -> loads.GetDriverUnsettledLoadsRequest
+	52,  // 149: loads.LoadsService.GetDriverDocIssueLoads:input_type -> loads.GetDriverDocIssueLoadsRequest
+	54,  // 150: loads.LoadsService.GetTripChatInfo:input_type -> loads.GetTripChatInfoRequest
+	56,  // 151: loads.LoadsService.GetTripsForPayBatch:input_type -> loads.GetTripsForPayBatchRequest
+	58,  // 152: loads.LoadsService.GetTripsByIDs:input_type -> loads.GetTripsByIDsRequest
+	60,  // 153: loads.LoadsService.GetUnbilledDriverTrips:input_type -> loads.GetUnbilledDriverTripsRequest
+	62,  // 154: loads.LoadsService.GetShipmentsReadyForBilling:input_type -> loads.GetShipmentsReadyForBillingRequest
+	64,  // 155: loads.LoadsService.GetShipmentsByIDs:input_type -> loads.GetShipmentsByIDsRequest
+	71,  // 156: loads.LoadsService.GetShipmentFiles:input_type -> loads.GetShipmentFilesRequest
+	74,  // 157: loads.LoadsService.AttachShipmentFile:input_type -> loads.AttachShipmentFileRequest
+	76,  // 158: loads.LoadsService.GetTripIDsByShipment:input_type -> loads.GetTripIDsByShipmentRequest
+	68,  // 159: loads.LoadsService.GetCustomerLoadStats:input_type -> loads.GetCustomerLoadStatsRequest
+	77,  // 160: loads.LoadsService.ResolveTruckIDs:input_type -> loads.ResolveTruckIDsRequest
+	78,  // 161: loads.LoadsService.GetTruckOwnersByTruckIDs:input_type -> loads.GetTruckOwnersByTruckIDsRequest
+	80,  // 162: loads.LoadsService.GetVehicleNumbersByIDs:input_type -> loads.GetVehicleNumbersByIDsRequest
+	82,  // 163: loads.LoadsService.GetTrailerOwnershipByIDs:input_type -> loads.GetTrailerOwnershipByIDsRequest
+	84,  // 164: loads.LoadsService.GetTruckIDsByOwnerIDs:input_type -> loads.GetTruckIDsByOwnerIDsRequest
+	87,  // 165: loads.LoadsService.ListActiveTruckIDs:input_type -> loads.ListActiveTruckIDsRequest
+	89,  // 166: loads.LoadsService.ListFleetAssetIDs:input_type -> loads.ListFleetAssetIDsRequest
+	94,  // 167: loads.LoadsService.MatchTollRows:input_type -> loads.MatchTollRowsRequest
+	103, // 168: loads.LoadsService.ApplyTollDeviceHistory:input_type -> loads.ApplyTollDeviceHistoryRequest
+	100, // 169: loads.LoadsService.MatchTrucksByVinOrPlate:input_type -> loads.MatchTrucksByVinOrPlateRequest
+	106, // 170: loads.LoadsService.GetLotChargebacksByDispatchers:input_type -> loads.GetLotChargebacksByDispatchersRequest
+	109, // 171: loads.LoadsService.GetAssetOdometer:input_type -> loads.GetAssetOdometerRequest
+	111, // 172: loads.LoadsService.RecordAssetOdometer:input_type -> loads.RecordAssetOdometerRequest
+	113, // 173: loads.LoadsService.SetAssetStatus:input_type -> loads.SetAssetStatusRequest
+	115, // 174: loads.LoadsService.GetAssetTripMiles:input_type -> loads.GetAssetTripMilesRequest
+	117, // 175: loads.LoadsService.GetTruckSamsaraMiles:input_type -> loads.GetTruckSamsaraMilesRequest
+	119, // 176: loads.LoadsService.GetAssetComplianceFacts:input_type -> loads.GetAssetComplianceFactsRequest
+	122, // 177: loads.LoadsService.ApplyDriverAnswer:input_type -> loads.ApplyDriverAnswerRequest
+	124, // 178: loads.LoadsService.GetLoadDispatchFacts:input_type -> loads.GetLoadDispatchFactsRequest
+	127, // 179: loads.LoadsService.GetDriverScorecardLoadSignals:input_type -> loads.GetDriverScorecardLoadSignalsRequest
+	21,  // 180: loads.LoadsService.GetDriverTripDetails:output_type -> loads.GetDriverTripDetailsResponse
+	11,  // 181: loads.LoadsService.DriverHasActiveTrip:output_type -> loads.DriverHasActiveTripResponse
+	14,  // 182: loads.LoadsService.GetTripsOverlappingWindow:output_type -> loads.GetTripsOverlappingWindowResponse
+	17,  // 183: loads.LoadsService.ResolveDriverTripsForDay:output_type -> loads.ResolveDriverTripsForDayResponse
+	24,  // 184: loads.LoadsService.GetRecentBrokerIDs:output_type -> loads.GetRecentBrokerIDsResponse
+	27,  // 185: loads.LoadsService.GetBrokerCopyCancelState:output_type -> loads.GetBrokerCopyCancelStateResponse
+	28,  // 186: loads.LoadsService.GetShipment:output_type -> loads.ShipmentResponse
+	30,  // 187: loads.LoadsService.ListShipments:output_type -> loads.ListShipmentsResponse
+	32,  // 188: loads.LoadsService.GetTrip:output_type -> loads.TripResponse
+	34,  // 189: loads.LoadsService.ListTrips:output_type -> loads.ListTripsResponse
+	36,  // 190: loads.LoadsService.GetVehicleAssignments:output_type -> loads.GetVehicleAssignmentsResponse
+	142, // 191: loads.LoadsService.UpdateVehicleLocation:output_type -> google.protobuf.Empty
+	44,  // 192: loads.LoadsService.StreamVehicleLocations:output_type -> loads.VehicleLocation
+	143, // 193: loads.LoadsService.ResolveShipmentIDs:output_type -> filters.IDsResponse
+	143, // 194: loads.LoadsService.ResolveTripIDs:output_type -> filters.IDsResponse
+	46,  // 195: loads.LoadsService.GetShipmentChatMembers:output_type -> loads.GetShipmentChatMembersResponse
+	49,  // 196: loads.LoadsService.GetDriverActiveLoads:output_type -> loads.GetDriverActiveLoadsResponse
+	51,  // 197: loads.LoadsService.GetDriverUnsettledLoads:output_type -> loads.GetDriverUnsettledLoadsResponse
+	53,  // 198: loads.LoadsService.GetDriverDocIssueLoads:output_type -> loads.GetDriverDocIssueLoadsResponse
+	55,  // 199: loads.LoadsService.GetTripChatInfo:output_type -> loads.GetTripChatInfoResponse
+	57,  // 200: loads.LoadsService.GetTripsForPayBatch:output_type -> loads.GetTripsForPayBatchResponse
+	59,  // 201: loads.LoadsService.GetTripsByIDs:output_type -> loads.GetTripsByIDsResponse
+	61,  // 202: loads.LoadsService.GetUnbilledDriverTrips:output_type -> loads.GetUnbilledDriverTripsResponse
+	63,  // 203: loads.LoadsService.GetShipmentsReadyForBilling:output_type -> loads.GetShipmentsReadyForBillingResponse
+	65,  // 204: loads.LoadsService.GetShipmentsByIDs:output_type -> loads.GetShipmentsByIDsResponse
+	73,  // 205: loads.LoadsService.GetShipmentFiles:output_type -> loads.GetShipmentFilesResponse
+	75,  // 206: loads.LoadsService.AttachShipmentFile:output_type -> loads.AttachShipmentFileResponse
+	143, // 207: loads.LoadsService.GetTripIDsByShipment:output_type -> filters.IDsResponse
+	69,  // 208: loads.LoadsService.GetCustomerLoadStats:output_type -> loads.GetCustomerLoadStatsResponse
+	143, // 209: loads.LoadsService.ResolveTruckIDs:output_type -> filters.IDsResponse
+	79,  // 210: loads.LoadsService.GetTruckOwnersByTruckIDs:output_type -> loads.GetTruckOwnersByTruckIDsResponse
+	81,  // 211: loads.LoadsService.GetVehicleNumbersByIDs:output_type -> loads.GetVehicleNumbersByIDsResponse
+	83,  // 212: loads.LoadsService.GetTrailerOwnershipByIDs:output_type -> loads.GetTrailerOwnershipByIDsResponse
+	85,  // 213: loads.LoadsService.GetTruckIDsByOwnerIDs:output_type -> loads.GetTruckIDsByOwnerIDsResponse
+	88,  // 214: loads.LoadsService.ListActiveTruckIDs:output_type -> loads.ListActiveTruckIDsResponse
+	90,  // 215: loads.LoadsService.ListFleetAssetIDs:output_type -> loads.ListFleetAssetIDsResponse
+	96,  // 216: loads.LoadsService.MatchTollRows:output_type -> loads.MatchTollRowsResponse
+	105, // 217: loads.LoadsService.ApplyTollDeviceHistory:output_type -> loads.ApplyTollDeviceHistoryResponse
+	102, // 218: loads.LoadsService.MatchTrucksByVinOrPlate:output_type -> loads.MatchTrucksByVinOrPlateResponse
+	108, // 219: loads.LoadsService.GetLotChargebacksByDispatchers:output_type -> loads.GetLotChargebacksByDispatchersResponse
+	110, // 220: loads.LoadsService.GetAssetOdometer:output_type -> loads.GetAssetOdometerResponse
+	112, // 221: loads.LoadsService.RecordAssetOdometer:output_type -> loads.RecordAssetOdometerResponse
+	114, // 222: loads.LoadsService.SetAssetStatus:output_type -> loads.SetAssetStatusResponse
+	116, // 223: loads.LoadsService.GetAssetTripMiles:output_type -> loads.GetAssetTripMilesResponse
+	118, // 224: loads.LoadsService.GetTruckSamsaraMiles:output_type -> loads.GetTruckSamsaraMilesResponse
+	121, // 225: loads.LoadsService.GetAssetComplianceFacts:output_type -> loads.GetAssetComplianceFactsResponse
+	123, // 226: loads.LoadsService.ApplyDriverAnswer:output_type -> loads.ApplyDriverAnswerResponse
+	126, // 227: loads.LoadsService.GetLoadDispatchFacts:output_type -> loads.GetLoadDispatchFactsResponse
+	129, // 228: loads.LoadsService.GetDriverScorecardLoadSignals:output_type -> loads.GetDriverScorecardLoadSignalsResponse
+	180, // [180:229] is the sub-list for method output_type
+	131, // [131:180] is the sub-list for method input_type
+	131, // [131:131] is the sub-list for extension type_name
+	131, // [131:131] is the sub-list for extension extendee
+	0,   // [0:131] is the sub-list for field type_name
 }
 
 func init() { file_loads_loads_proto_init() }
@@ -10401,7 +10635,7 @@ func file_loads_loads_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_loads_loads_proto_rawDesc), len(file_loads_loads_proto_rawDesc)),
 			NumEnums:      10,
-			NumMessages:   124,
+			NumMessages:   127,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

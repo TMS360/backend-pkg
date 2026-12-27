@@ -101,6 +101,13 @@ message Customer {
   // to check whether the customer is still ACTIVE when spawning recurring loads.
   // Empty string only for an older server that does not populate it yet.
   string status = 12;
+  // CourierCustomer.default_trailer_source (DEV-6369): optional per-customer
+  // default TrailerSource (OURS / CUSTOMER / THIRD_PARTY). Absent when unset.
+  optional string default_trailer_source = 13;
+  // CourierCustomer.default_loading_mode (DEV-6369): optional per-customer
+  // default LoadingMode (LIVE_AT_DOCK / DROP_YARD_THEN_LOADED /
+  // PRELOADED_DROP_HOOK). Absent when unset.
+  optional string default_loading_mode = 14;
 }
 
 message Factoring {

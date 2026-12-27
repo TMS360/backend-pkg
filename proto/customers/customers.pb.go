@@ -313,9 +313,16 @@ type Customer struct {
 	// (ACTIVE / INACTIVE / BLOCKED) (DEV-6003). Used by backend-load (Load Lanes)
 	// to check whether the customer is still ACTIVE when spawning recurring loads.
 	// Empty string only for an older server that does not populate it yet.
-	Status        string `protobuf:"bytes,12,opt,name=status,proto3" json:"status,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Status string `protobuf:"bytes,12,opt,name=status,proto3" json:"status,omitempty"`
+	// CourierCustomer.default_trailer_source (DEV-6369): optional per-customer
+	// default TrailerSource (OURS / CUSTOMER / THIRD_PARTY). Absent when unset.
+	DefaultTrailerSource *string `protobuf:"bytes,13,opt,name=default_trailer_source,json=defaultTrailerSource,proto3,oneof" json:"default_trailer_source,omitempty"`
+	// CourierCustomer.default_loading_mode (DEV-6369): optional per-customer
+	// default LoadingMode (LIVE_AT_DOCK / DROP_YARD_THEN_LOADED /
+	// PRELOADED_DROP_HOOK). Absent when unset.
+	DefaultLoadingMode *string `protobuf:"bytes,14,opt,name=default_loading_mode,json=defaultLoadingMode,proto3,oneof" json:"default_loading_mode,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *Customer) Reset() {
@@ -428,6 +435,20 @@ func (x *Customer) GetDefaultHighValue() bool {
 func (x *Customer) GetStatus() string {
 	if x != nil {
 		return x.Status
+	}
+	return ""
+}
+
+func (x *Customer) GetDefaultTrailerSource() string {
+	if x != nil && x.DefaultTrailerSource != nil {
+		return *x.DefaultTrailerSource
+	}
+	return ""
+}
+
+func (x *Customer) GetDefaultLoadingMode() string {
+	if x != nil && x.DefaultLoadingMode != nil {
+		return *x.DefaultLoadingMode
 	}
 	return ""
 }
@@ -851,7 +872,7 @@ const file_customers_customers_proto_rawDesc = "" +
 	"\x13GetCustomersRequest\x12!\n" +
 	"\fcustomer_ids\x18\x01 \x03(\tR\vcustomerIds\"I\n" +
 	"\x14GetCustomersResponse\x121\n" +
-	"\tcustomers\x18\x01 \x03(\v2\x13.customers.CustomerR\tcustomers\"\xd3\x03\n" +
+	"\tcustomers\x18\x01 \x03(\v2\x13.customers.CustomerR\tcustomers\"\xf9\x04\n" +
 	"\bCustomer\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\fcompany_name\x18\x02 \x01(\tR\vcompanyName\x12\x1b\n" +
@@ -866,12 +887,16 @@ const file_customers_customers_proto_rawDesc = "" +
 	"\fbilling_type\x18\n" +
 	" \x01(\tH\x02R\vbillingType\x88\x01\x01\x12,\n" +
 	"\x12default_high_value\x18\v \x01(\bR\x10defaultHighValue\x12\x16\n" +
-	"\x06status\x18\f \x01(\tR\x06statusB\f\n" +
+	"\x06status\x18\f \x01(\tR\x06status\x129\n" +
+	"\x16default_trailer_source\x18\r \x01(\tH\x03R\x14defaultTrailerSource\x88\x01\x01\x125\n" +
+	"\x14default_loading_mode\x18\x0e \x01(\tH\x04R\x12defaultLoadingMode\x88\x01\x01B\f\n" +
 	"\n" +
 	"_factoringB\f\n" +
 	"\n" +
 	"_terms_dayB\x0f\n" +
-	"\r_billing_type\"I\n" +
+	"\r_billing_typeB\x19\n" +
+	"\x17_default_trailer_sourceB\x17\n" +
+	"\x15_default_loading_mode\"I\n" +
 	"\tFactoring\x12!\n" +
 	"\fcompany_name\x18\x01 \x01(\tR\vcompanyName\x12\x19\n" +
 	"\bremit_to\x18\x02 \x01(\tR\aremitTo\"a\n" +

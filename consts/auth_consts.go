@@ -3,6 +3,8 @@ package consts
 import (
 	"context"
 	"errors"
+	"slices"
+	"strings"
 
 	"github.com/TMS360/backend-pkg/enums"
 	"github.com/golang-jwt/jwt/v5"
@@ -119,8 +121,9 @@ type Actor struct {
 
 	// Connector marks a token whose audience is ConnectorAudience: the short
 	// internal token tms-auth issues to the AI connector. REST routes refuse it
-	// unless they opt in (middleware.AllowConnector). What it may do in GraphQL
-	// follows Claims.ReadOnly, not this flag.
+	// unless they opt in (middleware.AllowConnector). In GraphQL it may run
+	// queries, and only the mutations a service opens to its scope
+	// (tmsgraphql.WithConnectorMutations).
 	Connector bool
 }
 
@@ -128,9 +131,27 @@ type Actor struct {
 // gateway with. Ordinary session tokens carry no aud.
 const ConnectorAudience = "tms-mcp"
 
+// Connector scopes a service reads. The full list of grantable scopes is in
+// tms-auth.
+const (
+	ConnectorScopeWorkspacesRead  = "tms.read.workspaces"
+	ConnectorScopeWorkspacesWrite = "tms.write.workspaces"
+)
+
 // IsReadOnly reports whether the actor's token may only read (UserClaims.ReadOnly).
 func (actor *Actor) IsReadOnly() bool {
 	return actor != nil && actor.Claims != nil && actor.Claims.ReadOnly
+}
+
+// IsConnector reports whether the caller is the AI connector (Connector).
+func (actor *Actor) IsConnector() bool {
+	return actor != nil && actor.Connector
+}
+
+// HasScope reports whether the token's scp claim carries the scope.
+func (actor *Actor) HasScope(scope string) bool {
+	return actor != nil && actor.Claims != nil && scope != "" &&
+		slices.Contains(strings.Fields(actor.Claims.Scope), scope)
 }
 
 // IsSuperAdmin reports whether the actor carries the super-admin role.
@@ -181,15 +202,17 @@ type UserClaims struct {
 	Roles     []string   `json:"roles"`
 
 	// ReadOnly marks a token that may only read: every mutation and subscription
-	// made with it is rejected by tmsgraphql.ReadOnlyGuard.
+	// made with it is rejected by tmsgraphql.ReadOnlyGuard, except the mutations
+	// a service opens to a connector scope (tmsgraphql.WithConnectorMutations).
 	ReadOnly bool `json:"ro,omitempty"`
 
 	// Scope (scp) and ConnectorTokenID (cid) are set only on the short internal
 	// token tms-auth issues to the AI connector in exchange for a personal access
 	// token (DEV-3927). Scope is the PAT's scopes, space separated; cid is the PAT
-	// id. aud and jti ride in RegisteredClaims (Audience, ID). No service reads
-	// them: scopes are enforced only in backend-mcp. Web and mobile tokens never
-	// carry them, so their claims are unchanged.
+	// id. aud and jti ride in RegisteredClaims (Audience, ID). Read scopes are
+	// enforced in backend-mcp; a write scope is read by the service that opens
+	// mutations to it. Web and mobile tokens never carry them, so their claims
+	// are unchanged.
 	Scope            string `json:"scp,omitempty"`
 	ConnectorTokenID string `json:"cid,omitempty"`
 

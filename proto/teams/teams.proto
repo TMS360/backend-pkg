@@ -103,6 +103,22 @@ service TeamsService {
   // belonged to at a given point in time (e.g. a load's first pickup date),
   // reading the dated team_dispatchers history. company_id is required.
   rpc GetDispatcherTeamsAt(GetDispatcherTeamsAtRequest) returns (GetDispatcherTeamsAtResponse);
+
+  // DEV-6322: batched per-driver calendar working/idle/available days and
+  // solo/team cohort over a company-timezone window. company_id is required.
+  rpc GetDriverScorecardCalendarSignals(GetDriverScorecardCalendarSignalsRequest) returns (GetDriverScorecardCalendarSignalsResponse);
+
+  // Suggested & confirmed ELD driver links (DEV-6326 / DEV-6114).
+  rpc GetSuggestedEldDriverLinks(GetSuggestedEldDriverLinksRequest) returns (GetSuggestedEldDriverLinksResponse);
+  rpc ConfirmEldDriverLink(ConfirmEldDriverLinkRequest) returns (ConfirmEldDriverLinkResponse);
+  rpc BulkConfirmEldDriverLinks(BulkConfirmEldDriverLinksRequest) returns (BulkConfirmEldDriverLinksResponse);
+  rpc UnlinkEldDriver(UnlinkEldDriverRequest) returns (UnlinkEldDriverResponse);
+
+  // DEV-6338: best-effort synchronous driver creation from backend-auth right
+  // after createDriver commits so driver profile reads and Terminate work
+  // immediately without waiting for the async Kafka consumer batch window.
+  // Idempotent under row lock + version guard; outbox Kafka remains the fallback.
+  rpc SyncDriver(SyncDriverRequest) returns (SyncDriverResponse);
 }
 
 message DriverCrewFilter {
@@ -499,4 +515,98 @@ message DispatcherTeamAtResult {
 
 message GetDispatcherTeamsAtResponse {
   repeated DispatcherTeamAtResult items = 1;
+}
+
+// ── Driver Scorecard calendar signals (DEV-6322) ────────────────────────────
+
+message GetDriverScorecardCalendarSignalsRequest {
+  string company_id = 1;
+  repeated string driver_ids = 2;
+  google.protobuf.Timestamp from = 3;
+  google.protobuf.Timestamp to = 4;
+}
+
+message DriverScorecardCalendarSignal {
+  string driver_id = 1;
+  int32 working_days = 2;
+  int32 idle_days = 3;
+  int32 available_days = 4;
+  string solo_team = 5;    // "SOLO" | "TEAM"
+  string driver_type = 6;
+}
+
+message GetDriverScorecardCalendarSignalsResponse {
+  repeated DriverScorecardCalendarSignal drivers = 1;
+}
+
+// ── Suggested & Confirmed ELD Driver Links (DEV-6326 / DEV-6114) ────────────
+
+message SuggestedEldDriverLink {
+  string driver_id = 1;
+  string driver_name = 2;
+  string external_driver_id = 3;
+  string external_driver_name = 4;
+  string provider = 5;       // "samsara"
+  string match_reason = 6;   // "SAME_TRUCK" | "PHONE" | "LICENSE" | "CONFIRMED"
+  bool confirmed = 7;
+  bool terminated = 8;
+}
+
+message GetSuggestedEldDriverLinksRequest {
+  string company_id = 1;
+  string provider = 2;       // optional; defaults to "samsara"
+}
+
+message GetSuggestedEldDriverLinksResponse {
+  repeated SuggestedEldDriverLink links = 1;
+}
+
+message ConfirmEldDriverLinkRequest {
+  string company_id = 1;
+  string driver_id = 2;
+  string external_driver_id = 3;
+  string provider = 4;
+  string actor_id = 5;
+}
+
+message ConfirmEldDriverLinkResponse {
+  SuggestedEldDriverLink link = 1;
+}
+
+message BulkConfirmEldDriverLinksRequest {
+  string company_id = 1;
+  repeated ConfirmEldDriverLinkRequest inputs = 2;
+  string actor_id = 3;
+}
+
+message BulkConfirmEldDriverLinksResponse {
+  repeated SuggestedEldDriverLink links = 1;
+}
+
+message UnlinkEldDriverRequest {
+  string company_id = 1;
+  string driver_id = 2;
+  string provider = 3;
+  string reason = 4;
+  string actor_id = 5;
+}
+
+message UnlinkEldDriverResponse {
+  bool success = 1;
+}
+
+// ── Synchronous driver creation from backend-auth (DEV-6338) ────────────────
+
+message SyncDriverRequest {
+  string company_id = 1;
+  string driver_id = 2;
+  string name = 3;
+  optional string phone = 4;
+  optional string license_number = 5;
+  int32 status = 6;
+  int64 version = 7;
+}
+
+message SyncDriverResponse {
+  bool ok = 1;
 }

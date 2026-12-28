@@ -3,6 +3,8 @@ syntax = "proto3";
 
 package fuel;
 
+import "google/protobuf/timestamp.proto";
+
 option go_package = "github.com/TMS360/backend-pkg/proto/fuel";
 
 service FuelService {
@@ -26,6 +28,10 @@ service FuelService {
   // SendPlan posts a DRAFT plan to the crew's group. A plan already SENT comes
   // back as it is, without a second message.
   rpc SendPlan(SendPlanRequest) returns (PlanState);
+
+  // DEV-6322: batched per-driver Fuel Plan stop check adherence counts and
+  // extra fuel cost for a company window.
+  rpc GetDriverScorecardFuelSignals(GetDriverScorecardFuelSignalsRequest) returns (GetDriverScorecardFuelSignalsResponse);
 }
 
 message TripPlanRequest {
@@ -65,4 +71,33 @@ message TripFuelWarning {
 
 message GetTripFuelWarningsResponse {
   repeated TripFuelWarning warnings = 1;
+}
+
+// ── Driver Scorecard fuel signals (DEV-6322) ────────────────────────────────
+
+message GetDriverScorecardFuelSignalsRequest {
+  string company_id = 1;
+  repeated string driver_ids = 2;
+  google.protobuf.Timestamp from = 3;
+  google.protobuf.Timestamp to = 4;
+}
+
+message DriverScorecardFuelMissedItem {
+  string plan_id = 1;
+  google.protobuf.Timestamp stop_date = 2;
+  double extra_cost = 3;
+}
+
+message DriverScorecardFuelSignal {
+  string driver_id = 1;
+  bool has_fuel_plan_data = 2;
+  int32 planned_stops = 3;
+  int32 missed_stops = 4;
+  double extra_fuel_cost = 5;
+  repeated DriverScorecardFuelMissedItem missed_items = 6;
+}
+
+message GetDriverScorecardFuelSignalsResponse {
+  bool has_fuel_plan_data = 1;
+  repeated DriverScorecardFuelSignal drivers = 2;
 }

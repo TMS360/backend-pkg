@@ -22,26 +22,32 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	TeamsService_GetDriverCrew_FullMethodName                 = "/teams.TeamsService/GetDriverCrew"
-	TeamsService_GetDriverCrewWithDispatchers_FullMethodName  = "/teams.TeamsService/GetDriverCrewWithDispatchers"
-	TeamsService_GetBusyVehicles_FullMethodName               = "/teams.TeamsService/GetBusyVehicles"
-	TeamsService_GetCurrentDriversByTruckIds_FullMethodName   = "/teams.TeamsService/GetCurrentDriversByTruckIds"
-	TeamsService_GetCurrentDriversByTrailerIds_FullMethodName = "/teams.TeamsService/GetCurrentDriversByTrailerIds"
-	TeamsService_GetActiveCrewByDriver_FullMethodName         = "/teams.TeamsService/GetActiveCrewByDriver"
-	TeamsService_IsDriverCrewAvailable_FullMethodName         = "/teams.TeamsService/IsDriverCrewAvailable"
-	TeamsService_AreDriverCrewsAvailable_FullMethodName       = "/teams.TeamsService/AreDriverCrewsAvailable"
-	TeamsService_ResolveDriverCrewIDs_FullMethodName          = "/teams.TeamsService/ResolveDriverCrewIDs"
-	TeamsService_ResolveTruckIDs_FullMethodName               = "/teams.TeamsService/ResolveTruckIDs"
-	TeamsService_ResolveTrailerIDs_FullMethodName             = "/teams.TeamsService/ResolveTrailerIDs"
-	TeamsService_ResolveDriverIDs_FullMethodName              = "/teams.TeamsService/ResolveDriverIDs"
-	TeamsService_GetTeamWeeksForPayroll_FullMethodName        = "/teams.TeamsService/GetTeamWeeksForPayroll"
-	TeamsService_GetCrewAssignmentsHistory_FullMethodName     = "/teams.TeamsService/GetCrewAssignmentsHistory"
-	TeamsService_GetDriverCrewHistory_FullMethodName          = "/teams.TeamsService/GetDriverCrewHistory"
-	TeamsService_GetCrewAssignmentsHistoryBulk_FullMethodName = "/teams.TeamsService/GetCrewAssignmentsHistoryBulk"
-	TeamsService_GetDriverPreferences_FullMethodName          = "/teams.TeamsService/GetDriverPreferences"
-	TeamsService_GetDriverDispatchFacts_FullMethodName        = "/teams.TeamsService/GetDriverDispatchFacts"
-	TeamsService_GetCompanyLayoverSettings_FullMethodName     = "/teams.TeamsService/GetCompanyLayoverSettings"
-	TeamsService_GetDispatcherTeamsAt_FullMethodName          = "/teams.TeamsService/GetDispatcherTeamsAt"
+	TeamsService_GetDriverCrew_FullMethodName                     = "/teams.TeamsService/GetDriverCrew"
+	TeamsService_GetDriverCrewWithDispatchers_FullMethodName      = "/teams.TeamsService/GetDriverCrewWithDispatchers"
+	TeamsService_GetBusyVehicles_FullMethodName                   = "/teams.TeamsService/GetBusyVehicles"
+	TeamsService_GetCurrentDriversByTruckIds_FullMethodName       = "/teams.TeamsService/GetCurrentDriversByTruckIds"
+	TeamsService_GetCurrentDriversByTrailerIds_FullMethodName     = "/teams.TeamsService/GetCurrentDriversByTrailerIds"
+	TeamsService_GetActiveCrewByDriver_FullMethodName             = "/teams.TeamsService/GetActiveCrewByDriver"
+	TeamsService_IsDriverCrewAvailable_FullMethodName             = "/teams.TeamsService/IsDriverCrewAvailable"
+	TeamsService_AreDriverCrewsAvailable_FullMethodName           = "/teams.TeamsService/AreDriverCrewsAvailable"
+	TeamsService_ResolveDriverCrewIDs_FullMethodName              = "/teams.TeamsService/ResolveDriverCrewIDs"
+	TeamsService_ResolveTruckIDs_FullMethodName                   = "/teams.TeamsService/ResolveTruckIDs"
+	TeamsService_ResolveTrailerIDs_FullMethodName                 = "/teams.TeamsService/ResolveTrailerIDs"
+	TeamsService_ResolveDriverIDs_FullMethodName                  = "/teams.TeamsService/ResolveDriverIDs"
+	TeamsService_GetTeamWeeksForPayroll_FullMethodName            = "/teams.TeamsService/GetTeamWeeksForPayroll"
+	TeamsService_GetCrewAssignmentsHistory_FullMethodName         = "/teams.TeamsService/GetCrewAssignmentsHistory"
+	TeamsService_GetDriverCrewHistory_FullMethodName              = "/teams.TeamsService/GetDriverCrewHistory"
+	TeamsService_GetCrewAssignmentsHistoryBulk_FullMethodName     = "/teams.TeamsService/GetCrewAssignmentsHistoryBulk"
+	TeamsService_GetDriverPreferences_FullMethodName              = "/teams.TeamsService/GetDriverPreferences"
+	TeamsService_GetDriverDispatchFacts_FullMethodName            = "/teams.TeamsService/GetDriverDispatchFacts"
+	TeamsService_GetCompanyLayoverSettings_FullMethodName         = "/teams.TeamsService/GetCompanyLayoverSettings"
+	TeamsService_GetDispatcherTeamsAt_FullMethodName              = "/teams.TeamsService/GetDispatcherTeamsAt"
+	TeamsService_GetDriverScorecardCalendarSignals_FullMethodName = "/teams.TeamsService/GetDriverScorecardCalendarSignals"
+	TeamsService_GetSuggestedEldDriverLinks_FullMethodName        = "/teams.TeamsService/GetSuggestedEldDriverLinks"
+	TeamsService_ConfirmEldDriverLink_FullMethodName              = "/teams.TeamsService/ConfirmEldDriverLink"
+	TeamsService_BulkConfirmEldDriverLinks_FullMethodName         = "/teams.TeamsService/BulkConfirmEldDriverLinks"
+	TeamsService_UnlinkEldDriver_FullMethodName                   = "/teams.TeamsService/UnlinkEldDriver"
+	TeamsService_SyncDriver_FullMethodName                        = "/teams.TeamsService/SyncDriver"
 )
 
 // TeamsServiceClient is the client API for TeamsService service.
@@ -124,6 +130,19 @@ type TeamsServiceClient interface {
 	// belonged to at a given point in time (e.g. a load's first pickup date),
 	// reading the dated team_dispatchers history. company_id is required.
 	GetDispatcherTeamsAt(ctx context.Context, in *GetDispatcherTeamsAtRequest, opts ...grpc.CallOption) (*GetDispatcherTeamsAtResponse, error)
+	// DEV-6322: batched per-driver calendar working/idle/available days and
+	// solo/team cohort over a company-timezone window. company_id is required.
+	GetDriverScorecardCalendarSignals(ctx context.Context, in *GetDriverScorecardCalendarSignalsRequest, opts ...grpc.CallOption) (*GetDriverScorecardCalendarSignalsResponse, error)
+	// Suggested & confirmed ELD driver links (DEV-6326 / DEV-6114).
+	GetSuggestedEldDriverLinks(ctx context.Context, in *GetSuggestedEldDriverLinksRequest, opts ...grpc.CallOption) (*GetSuggestedEldDriverLinksResponse, error)
+	ConfirmEldDriverLink(ctx context.Context, in *ConfirmEldDriverLinkRequest, opts ...grpc.CallOption) (*ConfirmEldDriverLinkResponse, error)
+	BulkConfirmEldDriverLinks(ctx context.Context, in *BulkConfirmEldDriverLinksRequest, opts ...grpc.CallOption) (*BulkConfirmEldDriverLinksResponse, error)
+	UnlinkEldDriver(ctx context.Context, in *UnlinkEldDriverRequest, opts ...grpc.CallOption) (*UnlinkEldDriverResponse, error)
+	// DEV-6338: best-effort synchronous driver creation from backend-auth right
+	// after createDriver commits so driver profile reads and Terminate work
+	// immediately without waiting for the async Kafka consumer batch window.
+	// Idempotent under row lock + version guard; outbox Kafka remains the fallback.
+	SyncDriver(ctx context.Context, in *SyncDriverRequest, opts ...grpc.CallOption) (*SyncDriverResponse, error)
 }
 
 type teamsServiceClient struct {
@@ -334,6 +353,66 @@ func (c *teamsServiceClient) GetDispatcherTeamsAt(ctx context.Context, in *GetDi
 	return out, nil
 }
 
+func (c *teamsServiceClient) GetDriverScorecardCalendarSignals(ctx context.Context, in *GetDriverScorecardCalendarSignalsRequest, opts ...grpc.CallOption) (*GetDriverScorecardCalendarSignalsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetDriverScorecardCalendarSignalsResponse)
+	err := c.cc.Invoke(ctx, TeamsService_GetDriverScorecardCalendarSignals_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *teamsServiceClient) GetSuggestedEldDriverLinks(ctx context.Context, in *GetSuggestedEldDriverLinksRequest, opts ...grpc.CallOption) (*GetSuggestedEldDriverLinksResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetSuggestedEldDriverLinksResponse)
+	err := c.cc.Invoke(ctx, TeamsService_GetSuggestedEldDriverLinks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *teamsServiceClient) ConfirmEldDriverLink(ctx context.Context, in *ConfirmEldDriverLinkRequest, opts ...grpc.CallOption) (*ConfirmEldDriverLinkResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ConfirmEldDriverLinkResponse)
+	err := c.cc.Invoke(ctx, TeamsService_ConfirmEldDriverLink_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *teamsServiceClient) BulkConfirmEldDriverLinks(ctx context.Context, in *BulkConfirmEldDriverLinksRequest, opts ...grpc.CallOption) (*BulkConfirmEldDriverLinksResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BulkConfirmEldDriverLinksResponse)
+	err := c.cc.Invoke(ctx, TeamsService_BulkConfirmEldDriverLinks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *teamsServiceClient) UnlinkEldDriver(ctx context.Context, in *UnlinkEldDriverRequest, opts ...grpc.CallOption) (*UnlinkEldDriverResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UnlinkEldDriverResponse)
+	err := c.cc.Invoke(ctx, TeamsService_UnlinkEldDriver_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *teamsServiceClient) SyncDriver(ctx context.Context, in *SyncDriverRequest, opts ...grpc.CallOption) (*SyncDriverResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SyncDriverResponse)
+	err := c.cc.Invoke(ctx, TeamsService_SyncDriver_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TeamsServiceServer is the server API for TeamsService service.
 // All implementations must embed UnimplementedTeamsServiceServer
 // for forward compatibility.
@@ -414,6 +493,19 @@ type TeamsServiceServer interface {
 	// belonged to at a given point in time (e.g. a load's first pickup date),
 	// reading the dated team_dispatchers history. company_id is required.
 	GetDispatcherTeamsAt(context.Context, *GetDispatcherTeamsAtRequest) (*GetDispatcherTeamsAtResponse, error)
+	// DEV-6322: batched per-driver calendar working/idle/available days and
+	// solo/team cohort over a company-timezone window. company_id is required.
+	GetDriverScorecardCalendarSignals(context.Context, *GetDriverScorecardCalendarSignalsRequest) (*GetDriverScorecardCalendarSignalsResponse, error)
+	// Suggested & confirmed ELD driver links (DEV-6326 / DEV-6114).
+	GetSuggestedEldDriverLinks(context.Context, *GetSuggestedEldDriverLinksRequest) (*GetSuggestedEldDriverLinksResponse, error)
+	ConfirmEldDriverLink(context.Context, *ConfirmEldDriverLinkRequest) (*ConfirmEldDriverLinkResponse, error)
+	BulkConfirmEldDriverLinks(context.Context, *BulkConfirmEldDriverLinksRequest) (*BulkConfirmEldDriverLinksResponse, error)
+	UnlinkEldDriver(context.Context, *UnlinkEldDriverRequest) (*UnlinkEldDriverResponse, error)
+	// DEV-6338: best-effort synchronous driver creation from backend-auth right
+	// after createDriver commits so driver profile reads and Terminate work
+	// immediately without waiting for the async Kafka consumer batch window.
+	// Idempotent under row lock + version guard; outbox Kafka remains the fallback.
+	SyncDriver(context.Context, *SyncDriverRequest) (*SyncDriverResponse, error)
 	mustEmbedUnimplementedTeamsServiceServer()
 }
 
@@ -483,6 +575,24 @@ func (UnimplementedTeamsServiceServer) GetCompanyLayoverSettings(context.Context
 }
 func (UnimplementedTeamsServiceServer) GetDispatcherTeamsAt(context.Context, *GetDispatcherTeamsAtRequest) (*GetDispatcherTeamsAtResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetDispatcherTeamsAt not implemented")
+}
+func (UnimplementedTeamsServiceServer) GetDriverScorecardCalendarSignals(context.Context, *GetDriverScorecardCalendarSignalsRequest) (*GetDriverScorecardCalendarSignalsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetDriverScorecardCalendarSignals not implemented")
+}
+func (UnimplementedTeamsServiceServer) GetSuggestedEldDriverLinks(context.Context, *GetSuggestedEldDriverLinksRequest) (*GetSuggestedEldDriverLinksResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetSuggestedEldDriverLinks not implemented")
+}
+func (UnimplementedTeamsServiceServer) ConfirmEldDriverLink(context.Context, *ConfirmEldDriverLinkRequest) (*ConfirmEldDriverLinkResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ConfirmEldDriverLink not implemented")
+}
+func (UnimplementedTeamsServiceServer) BulkConfirmEldDriverLinks(context.Context, *BulkConfirmEldDriverLinksRequest) (*BulkConfirmEldDriverLinksResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BulkConfirmEldDriverLinks not implemented")
+}
+func (UnimplementedTeamsServiceServer) UnlinkEldDriver(context.Context, *UnlinkEldDriverRequest) (*UnlinkEldDriverResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UnlinkEldDriver not implemented")
+}
+func (UnimplementedTeamsServiceServer) SyncDriver(context.Context, *SyncDriverRequest) (*SyncDriverResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SyncDriver not implemented")
 }
 func (UnimplementedTeamsServiceServer) mustEmbedUnimplementedTeamsServiceServer() {}
 func (UnimplementedTeamsServiceServer) testEmbeddedByValue()                      {}
@@ -865,6 +975,114 @@ func _TeamsService_GetDispatcherTeamsAt_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TeamsService_GetDriverScorecardCalendarSignals_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetDriverScorecardCalendarSignalsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TeamsServiceServer).GetDriverScorecardCalendarSignals(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TeamsService_GetDriverScorecardCalendarSignals_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TeamsServiceServer).GetDriverScorecardCalendarSignals(ctx, req.(*GetDriverScorecardCalendarSignalsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TeamsService_GetSuggestedEldDriverLinks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSuggestedEldDriverLinksRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TeamsServiceServer).GetSuggestedEldDriverLinks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TeamsService_GetSuggestedEldDriverLinks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TeamsServiceServer).GetSuggestedEldDriverLinks(ctx, req.(*GetSuggestedEldDriverLinksRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TeamsService_ConfirmEldDriverLink_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ConfirmEldDriverLinkRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TeamsServiceServer).ConfirmEldDriverLink(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TeamsService_ConfirmEldDriverLink_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TeamsServiceServer).ConfirmEldDriverLink(ctx, req.(*ConfirmEldDriverLinkRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TeamsService_BulkConfirmEldDriverLinks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BulkConfirmEldDriverLinksRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TeamsServiceServer).BulkConfirmEldDriverLinks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TeamsService_BulkConfirmEldDriverLinks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TeamsServiceServer).BulkConfirmEldDriverLinks(ctx, req.(*BulkConfirmEldDriverLinksRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TeamsService_UnlinkEldDriver_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UnlinkEldDriverRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TeamsServiceServer).UnlinkEldDriver(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TeamsService_UnlinkEldDriver_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TeamsServiceServer).UnlinkEldDriver(ctx, req.(*UnlinkEldDriverRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TeamsService_SyncDriver_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SyncDriverRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TeamsServiceServer).SyncDriver(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TeamsService_SyncDriver_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TeamsServiceServer).SyncDriver(ctx, req.(*SyncDriverRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TeamsService_ServiceDesc is the grpc.ServiceDesc for TeamsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -951,6 +1169,30 @@ var TeamsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetDispatcherTeamsAt",
 			Handler:    _TeamsService_GetDispatcherTeamsAt_Handler,
+		},
+		{
+			MethodName: "GetDriverScorecardCalendarSignals",
+			Handler:    _TeamsService_GetDriverScorecardCalendarSignals_Handler,
+		},
+		{
+			MethodName: "GetSuggestedEldDriverLinks",
+			Handler:    _TeamsService_GetSuggestedEldDriverLinks_Handler,
+		},
+		{
+			MethodName: "ConfirmEldDriverLink",
+			Handler:    _TeamsService_ConfirmEldDriverLink_Handler,
+		},
+		{
+			MethodName: "BulkConfirmEldDriverLinks",
+			Handler:    _TeamsService_BulkConfirmEldDriverLinks_Handler,
+		},
+		{
+			MethodName: "UnlinkEldDriver",
+			Handler:    _TeamsService_UnlinkEldDriver_Handler,
+		},
+		{
+			MethodName: "SyncDriver",
+			Handler:    _TeamsService_SyncDriver_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

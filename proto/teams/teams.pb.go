@@ -3041,6 +3041,878 @@ func (x *GetDispatcherTeamsAtResponse) GetItems() []*DispatcherTeamAtResult {
 	return nil
 }
 
+type GetDriverScorecardCalendarSignalsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId     string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	DriverIds     []string               `protobuf:"bytes,2,rep,name=driver_ids,json=driverIds,proto3" json:"driver_ids,omitempty"`
+	From          *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=from,proto3" json:"from,omitempty"`
+	To            *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=to,proto3" json:"to,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDriverScorecardCalendarSignalsRequest) Reset() {
+	*x = GetDriverScorecardCalendarSignalsRequest{}
+	mi := &file_teams_teams_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDriverScorecardCalendarSignalsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDriverScorecardCalendarSignalsRequest) ProtoMessage() {}
+
+func (x *GetDriverScorecardCalendarSignalsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_teams_teams_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDriverScorecardCalendarSignalsRequest.ProtoReflect.Descriptor instead.
+func (*GetDriverScorecardCalendarSignalsRequest) Descriptor() ([]byte, []int) {
+	return file_teams_teams_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *GetDriverScorecardCalendarSignalsRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *GetDriverScorecardCalendarSignalsRequest) GetDriverIds() []string {
+	if x != nil {
+		return x.DriverIds
+	}
+	return nil
+}
+
+func (x *GetDriverScorecardCalendarSignalsRequest) GetFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.From
+	}
+	return nil
+}
+
+func (x *GetDriverScorecardCalendarSignalsRequest) GetTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.To
+	}
+	return nil
+}
+
+type DriverScorecardCalendarSignal struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DriverId      string                 `protobuf:"bytes,1,opt,name=driver_id,json=driverId,proto3" json:"driver_id,omitempty"`
+	WorkingDays   int32                  `protobuf:"varint,2,opt,name=working_days,json=workingDays,proto3" json:"working_days,omitempty"`
+	IdleDays      int32                  `protobuf:"varint,3,opt,name=idle_days,json=idleDays,proto3" json:"idle_days,omitempty"`
+	AvailableDays int32                  `protobuf:"varint,4,opt,name=available_days,json=availableDays,proto3" json:"available_days,omitempty"`
+	SoloTeam      string                 `protobuf:"bytes,5,opt,name=solo_team,json=soloTeam,proto3" json:"solo_team,omitempty"` // "SOLO" | "TEAM"
+	DriverType    string                 `protobuf:"bytes,6,opt,name=driver_type,json=driverType,proto3" json:"driver_type,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DriverScorecardCalendarSignal) Reset() {
+	*x = DriverScorecardCalendarSignal{}
+	mi := &file_teams_teams_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DriverScorecardCalendarSignal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DriverScorecardCalendarSignal) ProtoMessage() {}
+
+func (x *DriverScorecardCalendarSignal) ProtoReflect() protoreflect.Message {
+	mi := &file_teams_teams_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DriverScorecardCalendarSignal.ProtoReflect.Descriptor instead.
+func (*DriverScorecardCalendarSignal) Descriptor() ([]byte, []int) {
+	return file_teams_teams_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *DriverScorecardCalendarSignal) GetDriverId() string {
+	if x != nil {
+		return x.DriverId
+	}
+	return ""
+}
+
+func (x *DriverScorecardCalendarSignal) GetWorkingDays() int32 {
+	if x != nil {
+		return x.WorkingDays
+	}
+	return 0
+}
+
+func (x *DriverScorecardCalendarSignal) GetIdleDays() int32 {
+	if x != nil {
+		return x.IdleDays
+	}
+	return 0
+}
+
+func (x *DriverScorecardCalendarSignal) GetAvailableDays() int32 {
+	if x != nil {
+		return x.AvailableDays
+	}
+	return 0
+}
+
+func (x *DriverScorecardCalendarSignal) GetSoloTeam() string {
+	if x != nil {
+		return x.SoloTeam
+	}
+	return ""
+}
+
+func (x *DriverScorecardCalendarSignal) GetDriverType() string {
+	if x != nil {
+		return x.DriverType
+	}
+	return ""
+}
+
+type GetDriverScorecardCalendarSignalsResponse struct {
+	state         protoimpl.MessageState           `protogen:"open.v1"`
+	Drivers       []*DriverScorecardCalendarSignal `protobuf:"bytes,1,rep,name=drivers,proto3" json:"drivers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDriverScorecardCalendarSignalsResponse) Reset() {
+	*x = GetDriverScorecardCalendarSignalsResponse{}
+	mi := &file_teams_teams_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDriverScorecardCalendarSignalsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDriverScorecardCalendarSignalsResponse) ProtoMessage() {}
+
+func (x *GetDriverScorecardCalendarSignalsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_teams_teams_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDriverScorecardCalendarSignalsResponse.ProtoReflect.Descriptor instead.
+func (*GetDriverScorecardCalendarSignalsResponse) Descriptor() ([]byte, []int) {
+	return file_teams_teams_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *GetDriverScorecardCalendarSignalsResponse) GetDrivers() []*DriverScorecardCalendarSignal {
+	if x != nil {
+		return x.Drivers
+	}
+	return nil
+}
+
+type SuggestedEldDriverLink struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	DriverId           string                 `protobuf:"bytes,1,opt,name=driver_id,json=driverId,proto3" json:"driver_id,omitempty"`
+	DriverName         string                 `protobuf:"bytes,2,opt,name=driver_name,json=driverName,proto3" json:"driver_name,omitempty"`
+	ExternalDriverId   string                 `protobuf:"bytes,3,opt,name=external_driver_id,json=externalDriverId,proto3" json:"external_driver_id,omitempty"`
+	ExternalDriverName string                 `protobuf:"bytes,4,opt,name=external_driver_name,json=externalDriverName,proto3" json:"external_driver_name,omitempty"`
+	Provider           string                 `protobuf:"bytes,5,opt,name=provider,proto3" json:"provider,omitempty"`                          // "samsara"
+	MatchReason        string                 `protobuf:"bytes,6,opt,name=match_reason,json=matchReason,proto3" json:"match_reason,omitempty"` // "SAME_TRUCK" | "PHONE" | "LICENSE" | "CONFIRMED"
+	Confirmed          bool                   `protobuf:"varint,7,opt,name=confirmed,proto3" json:"confirmed,omitempty"`
+	Terminated         bool                   `protobuf:"varint,8,opt,name=terminated,proto3" json:"terminated,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *SuggestedEldDriverLink) Reset() {
+	*x = SuggestedEldDriverLink{}
+	mi := &file_teams_teams_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SuggestedEldDriverLink) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SuggestedEldDriverLink) ProtoMessage() {}
+
+func (x *SuggestedEldDriverLink) ProtoReflect() protoreflect.Message {
+	mi := &file_teams_teams_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SuggestedEldDriverLink.ProtoReflect.Descriptor instead.
+func (*SuggestedEldDriverLink) Descriptor() ([]byte, []int) {
+	return file_teams_teams_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *SuggestedEldDriverLink) GetDriverId() string {
+	if x != nil {
+		return x.DriverId
+	}
+	return ""
+}
+
+func (x *SuggestedEldDriverLink) GetDriverName() string {
+	if x != nil {
+		return x.DriverName
+	}
+	return ""
+}
+
+func (x *SuggestedEldDriverLink) GetExternalDriverId() string {
+	if x != nil {
+		return x.ExternalDriverId
+	}
+	return ""
+}
+
+func (x *SuggestedEldDriverLink) GetExternalDriverName() string {
+	if x != nil {
+		return x.ExternalDriverName
+	}
+	return ""
+}
+
+func (x *SuggestedEldDriverLink) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+func (x *SuggestedEldDriverLink) GetMatchReason() string {
+	if x != nil {
+		return x.MatchReason
+	}
+	return ""
+}
+
+func (x *SuggestedEldDriverLink) GetConfirmed() bool {
+	if x != nil {
+		return x.Confirmed
+	}
+	return false
+}
+
+func (x *SuggestedEldDriverLink) GetTerminated() bool {
+	if x != nil {
+		return x.Terminated
+	}
+	return false
+}
+
+type GetSuggestedEldDriverLinksRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId     string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	Provider      string                 `protobuf:"bytes,2,opt,name=provider,proto3" json:"provider,omitempty"` // optional; defaults to "samsara"
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSuggestedEldDriverLinksRequest) Reset() {
+	*x = GetSuggestedEldDriverLinksRequest{}
+	mi := &file_teams_teams_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSuggestedEldDriverLinksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSuggestedEldDriverLinksRequest) ProtoMessage() {}
+
+func (x *GetSuggestedEldDriverLinksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_teams_teams_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSuggestedEldDriverLinksRequest.ProtoReflect.Descriptor instead.
+func (*GetSuggestedEldDriverLinksRequest) Descriptor() ([]byte, []int) {
+	return file_teams_teams_proto_rawDescGZIP(), []int{47}
+}
+
+func (x *GetSuggestedEldDriverLinksRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *GetSuggestedEldDriverLinksRequest) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+type GetSuggestedEldDriverLinksResponse struct {
+	state         protoimpl.MessageState    `protogen:"open.v1"`
+	Links         []*SuggestedEldDriverLink `protobuf:"bytes,1,rep,name=links,proto3" json:"links,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSuggestedEldDriverLinksResponse) Reset() {
+	*x = GetSuggestedEldDriverLinksResponse{}
+	mi := &file_teams_teams_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSuggestedEldDriverLinksResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSuggestedEldDriverLinksResponse) ProtoMessage() {}
+
+func (x *GetSuggestedEldDriverLinksResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_teams_teams_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSuggestedEldDriverLinksResponse.ProtoReflect.Descriptor instead.
+func (*GetSuggestedEldDriverLinksResponse) Descriptor() ([]byte, []int) {
+	return file_teams_teams_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *GetSuggestedEldDriverLinksResponse) GetLinks() []*SuggestedEldDriverLink {
+	if x != nil {
+		return x.Links
+	}
+	return nil
+}
+
+type ConfirmEldDriverLinkRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId        string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	DriverId         string                 `protobuf:"bytes,2,opt,name=driver_id,json=driverId,proto3" json:"driver_id,omitempty"`
+	ExternalDriverId string                 `protobuf:"bytes,3,opt,name=external_driver_id,json=externalDriverId,proto3" json:"external_driver_id,omitempty"`
+	Provider         string                 `protobuf:"bytes,4,opt,name=provider,proto3" json:"provider,omitempty"`
+	ActorId          string                 `protobuf:"bytes,5,opt,name=actor_id,json=actorId,proto3" json:"actor_id,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *ConfirmEldDriverLinkRequest) Reset() {
+	*x = ConfirmEldDriverLinkRequest{}
+	mi := &file_teams_teams_proto_msgTypes[49]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfirmEldDriverLinkRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfirmEldDriverLinkRequest) ProtoMessage() {}
+
+func (x *ConfirmEldDriverLinkRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_teams_teams_proto_msgTypes[49]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfirmEldDriverLinkRequest.ProtoReflect.Descriptor instead.
+func (*ConfirmEldDriverLinkRequest) Descriptor() ([]byte, []int) {
+	return file_teams_teams_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *ConfirmEldDriverLinkRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *ConfirmEldDriverLinkRequest) GetDriverId() string {
+	if x != nil {
+		return x.DriverId
+	}
+	return ""
+}
+
+func (x *ConfirmEldDriverLinkRequest) GetExternalDriverId() string {
+	if x != nil {
+		return x.ExternalDriverId
+	}
+	return ""
+}
+
+func (x *ConfirmEldDriverLinkRequest) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+func (x *ConfirmEldDriverLinkRequest) GetActorId() string {
+	if x != nil {
+		return x.ActorId
+	}
+	return ""
+}
+
+type ConfirmEldDriverLinkResponse struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Link          *SuggestedEldDriverLink `protobuf:"bytes,1,opt,name=link,proto3" json:"link,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfirmEldDriverLinkResponse) Reset() {
+	*x = ConfirmEldDriverLinkResponse{}
+	mi := &file_teams_teams_proto_msgTypes[50]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfirmEldDriverLinkResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfirmEldDriverLinkResponse) ProtoMessage() {}
+
+func (x *ConfirmEldDriverLinkResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_teams_teams_proto_msgTypes[50]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfirmEldDriverLinkResponse.ProtoReflect.Descriptor instead.
+func (*ConfirmEldDriverLinkResponse) Descriptor() ([]byte, []int) {
+	return file_teams_teams_proto_rawDescGZIP(), []int{50}
+}
+
+func (x *ConfirmEldDriverLinkResponse) GetLink() *SuggestedEldDriverLink {
+	if x != nil {
+		return x.Link
+	}
+	return nil
+}
+
+type BulkConfirmEldDriverLinksRequest struct {
+	state         protoimpl.MessageState         `protogen:"open.v1"`
+	CompanyId     string                         `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	Inputs        []*ConfirmEldDriverLinkRequest `protobuf:"bytes,2,rep,name=inputs,proto3" json:"inputs,omitempty"`
+	ActorId       string                         `protobuf:"bytes,3,opt,name=actor_id,json=actorId,proto3" json:"actor_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BulkConfirmEldDriverLinksRequest) Reset() {
+	*x = BulkConfirmEldDriverLinksRequest{}
+	mi := &file_teams_teams_proto_msgTypes[51]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BulkConfirmEldDriverLinksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BulkConfirmEldDriverLinksRequest) ProtoMessage() {}
+
+func (x *BulkConfirmEldDriverLinksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_teams_teams_proto_msgTypes[51]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BulkConfirmEldDriverLinksRequest.ProtoReflect.Descriptor instead.
+func (*BulkConfirmEldDriverLinksRequest) Descriptor() ([]byte, []int) {
+	return file_teams_teams_proto_rawDescGZIP(), []int{51}
+}
+
+func (x *BulkConfirmEldDriverLinksRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *BulkConfirmEldDriverLinksRequest) GetInputs() []*ConfirmEldDriverLinkRequest {
+	if x != nil {
+		return x.Inputs
+	}
+	return nil
+}
+
+func (x *BulkConfirmEldDriverLinksRequest) GetActorId() string {
+	if x != nil {
+		return x.ActorId
+	}
+	return ""
+}
+
+type BulkConfirmEldDriverLinksResponse struct {
+	state         protoimpl.MessageState    `protogen:"open.v1"`
+	Links         []*SuggestedEldDriverLink `protobuf:"bytes,1,rep,name=links,proto3" json:"links,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BulkConfirmEldDriverLinksResponse) Reset() {
+	*x = BulkConfirmEldDriverLinksResponse{}
+	mi := &file_teams_teams_proto_msgTypes[52]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BulkConfirmEldDriverLinksResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BulkConfirmEldDriverLinksResponse) ProtoMessage() {}
+
+func (x *BulkConfirmEldDriverLinksResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_teams_teams_proto_msgTypes[52]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BulkConfirmEldDriverLinksResponse.ProtoReflect.Descriptor instead.
+func (*BulkConfirmEldDriverLinksResponse) Descriptor() ([]byte, []int) {
+	return file_teams_teams_proto_rawDescGZIP(), []int{52}
+}
+
+func (x *BulkConfirmEldDriverLinksResponse) GetLinks() []*SuggestedEldDriverLink {
+	if x != nil {
+		return x.Links
+	}
+	return nil
+}
+
+type UnlinkEldDriverRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId     string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	DriverId      string                 `protobuf:"bytes,2,opt,name=driver_id,json=driverId,proto3" json:"driver_id,omitempty"`
+	Provider      string                 `protobuf:"bytes,3,opt,name=provider,proto3" json:"provider,omitempty"`
+	Reason        string                 `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	ActorId       string                 `protobuf:"bytes,5,opt,name=actor_id,json=actorId,proto3" json:"actor_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnlinkEldDriverRequest) Reset() {
+	*x = UnlinkEldDriverRequest{}
+	mi := &file_teams_teams_proto_msgTypes[53]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnlinkEldDriverRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnlinkEldDriverRequest) ProtoMessage() {}
+
+func (x *UnlinkEldDriverRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_teams_teams_proto_msgTypes[53]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnlinkEldDriverRequest.ProtoReflect.Descriptor instead.
+func (*UnlinkEldDriverRequest) Descriptor() ([]byte, []int) {
+	return file_teams_teams_proto_rawDescGZIP(), []int{53}
+}
+
+func (x *UnlinkEldDriverRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *UnlinkEldDriverRequest) GetDriverId() string {
+	if x != nil {
+		return x.DriverId
+	}
+	return ""
+}
+
+func (x *UnlinkEldDriverRequest) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+func (x *UnlinkEldDriverRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *UnlinkEldDriverRequest) GetActorId() string {
+	if x != nil {
+		return x.ActorId
+	}
+	return ""
+}
+
+type UnlinkEldDriverResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Success       bool                   `protobuf:"varint,1,opt,name=success,proto3" json:"success,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnlinkEldDriverResponse) Reset() {
+	*x = UnlinkEldDriverResponse{}
+	mi := &file_teams_teams_proto_msgTypes[54]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnlinkEldDriverResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnlinkEldDriverResponse) ProtoMessage() {}
+
+func (x *UnlinkEldDriverResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_teams_teams_proto_msgTypes[54]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnlinkEldDriverResponse.ProtoReflect.Descriptor instead.
+func (*UnlinkEldDriverResponse) Descriptor() ([]byte, []int) {
+	return file_teams_teams_proto_rawDescGZIP(), []int{54}
+}
+
+func (x *UnlinkEldDriverResponse) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+type SyncDriverRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId     string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	DriverId      string                 `protobuf:"bytes,2,opt,name=driver_id,json=driverId,proto3" json:"driver_id,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Phone         *string                `protobuf:"bytes,4,opt,name=phone,proto3,oneof" json:"phone,omitempty"`
+	LicenseNumber *string                `protobuf:"bytes,5,opt,name=license_number,json=licenseNumber,proto3,oneof" json:"license_number,omitempty"`
+	Status        int32                  `protobuf:"varint,6,opt,name=status,proto3" json:"status,omitempty"`
+	Version       int64                  `protobuf:"varint,7,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SyncDriverRequest) Reset() {
+	*x = SyncDriverRequest{}
+	mi := &file_teams_teams_proto_msgTypes[55]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyncDriverRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyncDriverRequest) ProtoMessage() {}
+
+func (x *SyncDriverRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_teams_teams_proto_msgTypes[55]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyncDriverRequest.ProtoReflect.Descriptor instead.
+func (*SyncDriverRequest) Descriptor() ([]byte, []int) {
+	return file_teams_teams_proto_rawDescGZIP(), []int{55}
+}
+
+func (x *SyncDriverRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *SyncDriverRequest) GetDriverId() string {
+	if x != nil {
+		return x.DriverId
+	}
+	return ""
+}
+
+func (x *SyncDriverRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SyncDriverRequest) GetPhone() string {
+	if x != nil && x.Phone != nil {
+		return *x.Phone
+	}
+	return ""
+}
+
+func (x *SyncDriverRequest) GetLicenseNumber() string {
+	if x != nil && x.LicenseNumber != nil {
+		return *x.LicenseNumber
+	}
+	return ""
+}
+
+func (x *SyncDriverRequest) GetStatus() int32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *SyncDriverRequest) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+type SyncDriverResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ok            bool                   `protobuf:"varint,1,opt,name=ok,proto3" json:"ok,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SyncDriverResponse) Reset() {
+	*x = SyncDriverResponse{}
+	mi := &file_teams_teams_proto_msgTypes[56]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SyncDriverResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SyncDriverResponse) ProtoMessage() {}
+
+func (x *SyncDriverResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_teams_teams_proto_msgTypes[56]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SyncDriverResponse.ProtoReflect.Descriptor instead.
+func (*SyncDriverResponse) Descriptor() ([]byte, []int) {
+	return file_teams_teams_proto_rawDescGZIP(), []int{56}
+}
+
+func (x *SyncDriverResponse) GetOk() bool {
+	if x != nil {
+		return x.Ok
+	}
+	return false
+}
+
 var File_teams_teams_proto protoreflect.FileDescriptor
 
 const file_teams_teams_proto_rawDesc = "" +
@@ -3315,11 +4187,84 @@ const file_teams_teams_proto_rawDesc = "" +
 	"\n" +
 	"\b_team_id\"S\n" +
 	"\x1cGetDispatcherTeamsAtResponse\x123\n" +
-	"\x05items\x18\x01 \x03(\v2\x1d.teams.DispatcherTeamAtResultR\x05items*h\n" +
+	"\x05items\x18\x01 \x03(\v2\x1d.teams.DispatcherTeamAtResultR\x05items\"\xc4\x01\n" +
+	"(GetDriverScorecardCalendarSignalsRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x1d\n" +
+	"\n" +
+	"driver_ids\x18\x02 \x03(\tR\tdriverIds\x12.\n" +
+	"\x04from\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
+	"\x02to\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\"\xe1\x01\n" +
+	"\x1dDriverScorecardCalendarSignal\x12\x1b\n" +
+	"\tdriver_id\x18\x01 \x01(\tR\bdriverId\x12!\n" +
+	"\fworking_days\x18\x02 \x01(\x05R\vworkingDays\x12\x1b\n" +
+	"\tidle_days\x18\x03 \x01(\x05R\bidleDays\x12%\n" +
+	"\x0eavailable_days\x18\x04 \x01(\x05R\ravailableDays\x12\x1b\n" +
+	"\tsolo_team\x18\x05 \x01(\tR\bsoloTeam\x12\x1f\n" +
+	"\vdriver_type\x18\x06 \x01(\tR\n" +
+	"driverType\"k\n" +
+	")GetDriverScorecardCalendarSignalsResponse\x12>\n" +
+	"\adrivers\x18\x01 \x03(\v2$.teams.DriverScorecardCalendarSignalR\adrivers\"\xb3\x02\n" +
+	"\x16SuggestedEldDriverLink\x12\x1b\n" +
+	"\tdriver_id\x18\x01 \x01(\tR\bdriverId\x12\x1f\n" +
+	"\vdriver_name\x18\x02 \x01(\tR\n" +
+	"driverName\x12,\n" +
+	"\x12external_driver_id\x18\x03 \x01(\tR\x10externalDriverId\x120\n" +
+	"\x14external_driver_name\x18\x04 \x01(\tR\x12externalDriverName\x12\x1a\n" +
+	"\bprovider\x18\x05 \x01(\tR\bprovider\x12!\n" +
+	"\fmatch_reason\x18\x06 \x01(\tR\vmatchReason\x12\x1c\n" +
+	"\tconfirmed\x18\a \x01(\bR\tconfirmed\x12\x1e\n" +
+	"\n" +
+	"terminated\x18\b \x01(\bR\n" +
+	"terminated\"^\n" +
+	"!GetSuggestedEldDriverLinksRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x1a\n" +
+	"\bprovider\x18\x02 \x01(\tR\bprovider\"Y\n" +
+	"\"GetSuggestedEldDriverLinksResponse\x123\n" +
+	"\x05links\x18\x01 \x03(\v2\x1d.teams.SuggestedEldDriverLinkR\x05links\"\xbe\x01\n" +
+	"\x1bConfirmEldDriverLinkRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x1b\n" +
+	"\tdriver_id\x18\x02 \x01(\tR\bdriverId\x12,\n" +
+	"\x12external_driver_id\x18\x03 \x01(\tR\x10externalDriverId\x12\x1a\n" +
+	"\bprovider\x18\x04 \x01(\tR\bprovider\x12\x19\n" +
+	"\bactor_id\x18\x05 \x01(\tR\aactorId\"Q\n" +
+	"\x1cConfirmEldDriverLinkResponse\x121\n" +
+	"\x04link\x18\x01 \x01(\v2\x1d.teams.SuggestedEldDriverLinkR\x04link\"\x98\x01\n" +
+	" BulkConfirmEldDriverLinksRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x12:\n" +
+	"\x06inputs\x18\x02 \x03(\v2\".teams.ConfirmEldDriverLinkRequestR\x06inputs\x12\x19\n" +
+	"\bactor_id\x18\x03 \x01(\tR\aactorId\"X\n" +
+	"!BulkConfirmEldDriverLinksResponse\x123\n" +
+	"\x05links\x18\x01 \x03(\v2\x1d.teams.SuggestedEldDriverLinkR\x05links\"\xa3\x01\n" +
+	"\x16UnlinkEldDriverRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x1b\n" +
+	"\tdriver_id\x18\x02 \x01(\tR\bdriverId\x12\x1a\n" +
+	"\bprovider\x18\x03 \x01(\tR\bprovider\x12\x16\n" +
+	"\x06reason\x18\x04 \x01(\tR\x06reason\x12\x19\n" +
+	"\bactor_id\x18\x05 \x01(\tR\aactorId\"3\n" +
+	"\x17UnlinkEldDriverResponse\x12\x18\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess\"\xf9\x01\n" +
+	"\x11SyncDriverRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x1b\n" +
+	"\tdriver_id\x18\x02 \x01(\tR\bdriverId\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x19\n" +
+	"\x05phone\x18\x04 \x01(\tH\x00R\x05phone\x88\x01\x01\x12*\n" +
+	"\x0elicense_number\x18\x05 \x01(\tH\x01R\rlicenseNumber\x88\x01\x01\x12\x16\n" +
+	"\x06status\x18\x06 \x01(\x05R\x06status\x12\x18\n" +
+	"\aversion\x18\a \x01(\x03R\aversionB\b\n" +
+	"\x06_phoneB\x11\n" +
+	"\x0f_license_number\"$\n" +
+	"\x12SyncDriverResponse\x12\x0e\n" +
+	"\x02ok\x18\x01 \x01(\bR\x02ok*h\n" +
 	"\rCrewAssetType\x12\x1f\n" +
 	"\x1bCREW_ASSET_TYPE_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15CREW_ASSET_TYPE_TRUCK\x10\x01\x12\x1b\n" +
-	"\x17CREW_ASSET_TYPE_TRAILER\x10\x022\x8c\x0f\n" +
+	"\x17CREW_ASSET_TYPE_TRAILER\x10\x022\xee\x13\n" +
 	"\fTeamsService\x12J\n" +
 	"\rGetDriverCrew\x12\x1b.teams.GetDriverCrewRequest\x1a\x1c.teams.GetDriverCrewResponse\x12h\n" +
 	"\x1cGetDriverCrewWithDispatchers\x12\x1b.teams.GetDriverCrewRequest\x1a+.teams.GetDriverCrewWithDispatchersResponse\x12P\n" +
@@ -3340,7 +4285,14 @@ const file_teams_teams_proto_rawDesc = "" +
 	"\x14GetDriverPreferences\x12\".teams.GetDriverPreferencesRequest\x1a#.teams.GetDriverPreferencesResponse\x12e\n" +
 	"\x16GetDriverDispatchFacts\x12$.teams.GetDriverDispatchFactsRequest\x1a%.teams.GetDriverDispatchFactsResponse\x12n\n" +
 	"\x19GetCompanyLayoverSettings\x12'.teams.GetCompanyLayoverSettingsRequest\x1a(.teams.GetCompanyLayoverSettingsResponse\x12_\n" +
-	"\x14GetDispatcherTeamsAt\x12\".teams.GetDispatcherTeamsAtRequest\x1a#.teams.GetDispatcherTeamsAtResponseB+Z)github.com/TMS360/backend-pkg/proto/teamsb\x06proto3"
+	"\x14GetDispatcherTeamsAt\x12\".teams.GetDispatcherTeamsAtRequest\x1a#.teams.GetDispatcherTeamsAtResponse\x12\x86\x01\n" +
+	"!GetDriverScorecardCalendarSignals\x12/.teams.GetDriverScorecardCalendarSignalsRequest\x1a0.teams.GetDriverScorecardCalendarSignalsResponse\x12q\n" +
+	"\x1aGetSuggestedEldDriverLinks\x12(.teams.GetSuggestedEldDriverLinksRequest\x1a).teams.GetSuggestedEldDriverLinksResponse\x12_\n" +
+	"\x14ConfirmEldDriverLink\x12\".teams.ConfirmEldDriverLinkRequest\x1a#.teams.ConfirmEldDriverLinkResponse\x12n\n" +
+	"\x19BulkConfirmEldDriverLinks\x12'.teams.BulkConfirmEldDriverLinksRequest\x1a(.teams.BulkConfirmEldDriverLinksResponse\x12P\n" +
+	"\x0fUnlinkEldDriver\x12\x1d.teams.UnlinkEldDriverRequest\x1a\x1e.teams.UnlinkEldDriverResponse\x12A\n" +
+	"\n" +
+	"SyncDriver\x12\x18.teams.SyncDriverRequest\x1a\x19.teams.SyncDriverResponseB+Z)github.com/TMS360/backend-pkg/proto/teamsb\x06proto3"
 
 var (
 	file_teams_teams_proto_rawDescOnce sync.Once
@@ -3355,85 +4307,99 @@ func file_teams_teams_proto_rawDescGZIP() []byte {
 }
 
 var file_teams_teams_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_teams_teams_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
+var file_teams_teams_proto_msgTypes = make([]protoimpl.MessageInfo, 58)
 var file_teams_teams_proto_goTypes = []any{
-	(CrewAssetType)(0),                            // 0: teams.CrewAssetType
-	(*DriverCrewFilter)(nil),                      // 1: teams.DriverCrewFilter
-	(*TruckFilter)(nil),                           // 2: teams.TruckFilter
-	(*TrailerFilter)(nil),                         // 3: teams.TrailerFilter
-	(*DriverFilter)(nil),                          // 4: teams.DriverFilter
-	(*GetDriverCrewRequest)(nil),                  // 5: teams.GetDriverCrewRequest
-	(*GetDriverCrewResponse)(nil),                 // 6: teams.GetDriverCrewResponse
-	(*GetDriverCrewWithDispatchersResponse)(nil),  // 7: teams.GetDriverCrewWithDispatchersResponse
-	(*GetBusyVehiclesRequest)(nil),                // 8: teams.GetBusyVehiclesRequest
-	(*GetBusyVehiclesResponse)(nil),               // 9: teams.GetBusyVehiclesResponse
-	(*GetCurrentDriversByTruckIdsRequest)(nil),    // 10: teams.GetCurrentDriversByTruckIdsRequest
-	(*GetCurrentDriversByTruckIdsResponse)(nil),   // 11: teams.GetCurrentDriversByTruckIdsResponse
-	(*GetCurrentDriversByTrailerIdsRequest)(nil),  // 12: teams.GetCurrentDriversByTrailerIdsRequest
-	(*GetCurrentDriversByTrailerIdsResponse)(nil), // 13: teams.GetCurrentDriversByTrailerIdsResponse
-	(*DriverCrewInfo)(nil),                        // 14: teams.DriverCrewInfo
-	(*DriverPreferences)(nil),                     // 15: teams.DriverPreferences
-	(*AvoidedCity)(nil),                           // 16: teams.AvoidedCity
-	(*AvoidedMountainArea)(nil),                   // 17: teams.AvoidedMountainArea
-	(*GetDriverPreferencesRequest)(nil),           // 18: teams.GetDriverPreferencesRequest
-	(*GetDriverPreferencesResponse)(nil),          // 19: teams.GetDriverPreferencesResponse
-	(*TrailerInfo)(nil),                           // 20: teams.TrailerInfo
-	(*IsDriverCrewAvailableRequest)(nil),          // 21: teams.IsDriverCrewAvailableRequest
-	(*IsDriverCrewAvailableResponse)(nil),         // 22: teams.IsDriverCrewAvailableResponse
-	(*AreDriverCrewsAvailableRequest)(nil),        // 23: teams.AreDriverCrewsAvailableRequest
-	(*AreDriverCrewsAvailableResponse)(nil),       // 24: teams.AreDriverCrewsAvailableResponse
-	(*GetActiveCrewByDriverRequest)(nil),          // 25: teams.GetActiveCrewByDriverRequest
-	(*GetActiveCrewByDriverResponse)(nil),         // 26: teams.GetActiveCrewByDriverResponse
-	(*GetTeamWeeksForPayrollRequest)(nil),         // 27: teams.GetTeamWeeksForPayrollRequest
-	(*TeamWeekPayroll)(nil),                       // 28: teams.TeamWeekPayroll
-	(*GetTeamWeeksForPayrollResponse)(nil),        // 29: teams.GetTeamWeeksForPayrollResponse
-	(*GetCrewAssignmentsHistoryRequest)(nil),      // 30: teams.GetCrewAssignmentsHistoryRequest
-	(*CrewAssignmentHistoryRow)(nil),              // 31: teams.CrewAssignmentHistoryRow
-	(*GetCrewAssignmentsHistoryBulkRequest)(nil),  // 32: teams.GetCrewAssignmentsHistoryBulkRequest
-	(*GetCrewAssignmentsHistoryResponse)(nil),     // 33: teams.GetCrewAssignmentsHistoryResponse
-	(*GetDriverCrewHistoryRequest)(nil),           // 34: teams.GetDriverCrewHistoryRequest
-	(*GetDriverDispatchFactsRequest)(nil),         // 35: teams.GetDriverDispatchFactsRequest
-	(*DriverDispatchFacts)(nil),                   // 36: teams.DriverDispatchFacts
-	(*GetDriverDispatchFactsResponse)(nil),        // 37: teams.GetDriverDispatchFactsResponse
-	(*GetCompanyLayoverSettingsRequest)(nil),      // 38: teams.GetCompanyLayoverSettingsRequest
-	(*GetCompanyLayoverSettingsResponse)(nil),     // 39: teams.GetCompanyLayoverSettingsResponse
-	(*DispatcherTeamAtQuery)(nil),                 // 40: teams.DispatcherTeamAtQuery
-	(*GetDispatcherTeamsAtRequest)(nil),           // 41: teams.GetDispatcherTeamsAtRequest
-	(*DispatcherTeamAtResult)(nil),                // 42: teams.DispatcherTeamAtResult
-	(*GetDispatcherTeamsAtResponse)(nil),          // 43: teams.GetDispatcherTeamsAtResponse
-	nil,                                           // 44: teams.AreDriverCrewsAvailableResponse.ByCrewIdEntry
-	(*filters.IDFilter)(nil),                      // 45: filters.IDFilter
-	(*filters.StringFilter)(nil),                  // 46: filters.StringFilter
-	(*filters.IntFilter)(nil),                     // 47: filters.IntFilter
-	(*timestamppb.Timestamp)(nil),                 // 48: google.protobuf.Timestamp
-	(*filters.IDsResponse)(nil),                   // 49: filters.IDsResponse
+	(CrewAssetType)(0),                                // 0: teams.CrewAssetType
+	(*DriverCrewFilter)(nil),                          // 1: teams.DriverCrewFilter
+	(*TruckFilter)(nil),                               // 2: teams.TruckFilter
+	(*TrailerFilter)(nil),                             // 3: teams.TrailerFilter
+	(*DriverFilter)(nil),                              // 4: teams.DriverFilter
+	(*GetDriverCrewRequest)(nil),                      // 5: teams.GetDriverCrewRequest
+	(*GetDriverCrewResponse)(nil),                     // 6: teams.GetDriverCrewResponse
+	(*GetDriverCrewWithDispatchersResponse)(nil),      // 7: teams.GetDriverCrewWithDispatchersResponse
+	(*GetBusyVehiclesRequest)(nil),                    // 8: teams.GetBusyVehiclesRequest
+	(*GetBusyVehiclesResponse)(nil),                   // 9: teams.GetBusyVehiclesResponse
+	(*GetCurrentDriversByTruckIdsRequest)(nil),        // 10: teams.GetCurrentDriversByTruckIdsRequest
+	(*GetCurrentDriversByTruckIdsResponse)(nil),       // 11: teams.GetCurrentDriversByTruckIdsResponse
+	(*GetCurrentDriversByTrailerIdsRequest)(nil),      // 12: teams.GetCurrentDriversByTrailerIdsRequest
+	(*GetCurrentDriversByTrailerIdsResponse)(nil),     // 13: teams.GetCurrentDriversByTrailerIdsResponse
+	(*DriverCrewInfo)(nil),                            // 14: teams.DriverCrewInfo
+	(*DriverPreferences)(nil),                         // 15: teams.DriverPreferences
+	(*AvoidedCity)(nil),                               // 16: teams.AvoidedCity
+	(*AvoidedMountainArea)(nil),                       // 17: teams.AvoidedMountainArea
+	(*GetDriverPreferencesRequest)(nil),               // 18: teams.GetDriverPreferencesRequest
+	(*GetDriverPreferencesResponse)(nil),              // 19: teams.GetDriverPreferencesResponse
+	(*TrailerInfo)(nil),                               // 20: teams.TrailerInfo
+	(*IsDriverCrewAvailableRequest)(nil),              // 21: teams.IsDriverCrewAvailableRequest
+	(*IsDriverCrewAvailableResponse)(nil),             // 22: teams.IsDriverCrewAvailableResponse
+	(*AreDriverCrewsAvailableRequest)(nil),            // 23: teams.AreDriverCrewsAvailableRequest
+	(*AreDriverCrewsAvailableResponse)(nil),           // 24: teams.AreDriverCrewsAvailableResponse
+	(*GetActiveCrewByDriverRequest)(nil),              // 25: teams.GetActiveCrewByDriverRequest
+	(*GetActiveCrewByDriverResponse)(nil),             // 26: teams.GetActiveCrewByDriverResponse
+	(*GetTeamWeeksForPayrollRequest)(nil),             // 27: teams.GetTeamWeeksForPayrollRequest
+	(*TeamWeekPayroll)(nil),                           // 28: teams.TeamWeekPayroll
+	(*GetTeamWeeksForPayrollResponse)(nil),            // 29: teams.GetTeamWeeksForPayrollResponse
+	(*GetCrewAssignmentsHistoryRequest)(nil),          // 30: teams.GetCrewAssignmentsHistoryRequest
+	(*CrewAssignmentHistoryRow)(nil),                  // 31: teams.CrewAssignmentHistoryRow
+	(*GetCrewAssignmentsHistoryBulkRequest)(nil),      // 32: teams.GetCrewAssignmentsHistoryBulkRequest
+	(*GetCrewAssignmentsHistoryResponse)(nil),         // 33: teams.GetCrewAssignmentsHistoryResponse
+	(*GetDriverCrewHistoryRequest)(nil),               // 34: teams.GetDriverCrewHistoryRequest
+	(*GetDriverDispatchFactsRequest)(nil),             // 35: teams.GetDriverDispatchFactsRequest
+	(*DriverDispatchFacts)(nil),                       // 36: teams.DriverDispatchFacts
+	(*GetDriverDispatchFactsResponse)(nil),            // 37: teams.GetDriverDispatchFactsResponse
+	(*GetCompanyLayoverSettingsRequest)(nil),          // 38: teams.GetCompanyLayoverSettingsRequest
+	(*GetCompanyLayoverSettingsResponse)(nil),         // 39: teams.GetCompanyLayoverSettingsResponse
+	(*DispatcherTeamAtQuery)(nil),                     // 40: teams.DispatcherTeamAtQuery
+	(*GetDispatcherTeamsAtRequest)(nil),               // 41: teams.GetDispatcherTeamsAtRequest
+	(*DispatcherTeamAtResult)(nil),                    // 42: teams.DispatcherTeamAtResult
+	(*GetDispatcherTeamsAtResponse)(nil),              // 43: teams.GetDispatcherTeamsAtResponse
+	(*GetDriverScorecardCalendarSignalsRequest)(nil),  // 44: teams.GetDriverScorecardCalendarSignalsRequest
+	(*DriverScorecardCalendarSignal)(nil),             // 45: teams.DriverScorecardCalendarSignal
+	(*GetDriverScorecardCalendarSignalsResponse)(nil), // 46: teams.GetDriverScorecardCalendarSignalsResponse
+	(*SuggestedEldDriverLink)(nil),                    // 47: teams.SuggestedEldDriverLink
+	(*GetSuggestedEldDriverLinksRequest)(nil),         // 48: teams.GetSuggestedEldDriverLinksRequest
+	(*GetSuggestedEldDriverLinksResponse)(nil),        // 49: teams.GetSuggestedEldDriverLinksResponse
+	(*ConfirmEldDriverLinkRequest)(nil),               // 50: teams.ConfirmEldDriverLinkRequest
+	(*ConfirmEldDriverLinkResponse)(nil),              // 51: teams.ConfirmEldDriverLinkResponse
+	(*BulkConfirmEldDriverLinksRequest)(nil),          // 52: teams.BulkConfirmEldDriverLinksRequest
+	(*BulkConfirmEldDriverLinksResponse)(nil),         // 53: teams.BulkConfirmEldDriverLinksResponse
+	(*UnlinkEldDriverRequest)(nil),                    // 54: teams.UnlinkEldDriverRequest
+	(*UnlinkEldDriverResponse)(nil),                   // 55: teams.UnlinkEldDriverResponse
+	(*SyncDriverRequest)(nil),                         // 56: teams.SyncDriverRequest
+	(*SyncDriverResponse)(nil),                        // 57: teams.SyncDriverResponse
+	nil,                                               // 58: teams.AreDriverCrewsAvailableResponse.ByCrewIdEntry
+	(*filters.IDFilter)(nil),                          // 59: filters.IDFilter
+	(*filters.StringFilter)(nil),                      // 60: filters.StringFilter
+	(*filters.IntFilter)(nil),                         // 61: filters.IntFilter
+	(*timestamppb.Timestamp)(nil),                     // 62: google.protobuf.Timestamp
+	(*filters.IDsResponse)(nil),                       // 63: filters.IDsResponse
 }
 var file_teams_teams_proto_depIdxs = []int32{
-	45, // 0: teams.DriverCrewFilter.primary_driver_id:type_name -> filters.IDFilter
-	45, // 1: teams.DriverCrewFilter.truck_id:type_name -> filters.IDFilter
-	45, // 2: teams.DriverCrewFilter.trailer_id:type_name -> filters.IDFilter
-	46, // 3: teams.TruckFilter.number:type_name -> filters.StringFilter
-	46, // 4: teams.TruckFilter.vin:type_name -> filters.StringFilter
-	46, // 5: teams.TruckFilter.make:type_name -> filters.StringFilter
-	46, // 6: teams.TruckFilter.model:type_name -> filters.StringFilter
-	46, // 7: teams.TruckFilter.status:type_name -> filters.StringFilter
-	47, // 8: teams.TruckFilter.year:type_name -> filters.IntFilter
-	46, // 9: teams.TrailerFilter.number:type_name -> filters.StringFilter
-	46, // 10: teams.TrailerFilter.vin:type_name -> filters.StringFilter
-	46, // 11: teams.TrailerFilter.make:type_name -> filters.StringFilter
-	46, // 12: teams.TrailerFilter.model:type_name -> filters.StringFilter
-	46, // 13: teams.TrailerFilter.status:type_name -> filters.StringFilter
-	46, // 14: teams.TrailerFilter.trailer_type:type_name -> filters.StringFilter
-	46, // 15: teams.DriverFilter.first_name:type_name -> filters.StringFilter
-	46, // 16: teams.DriverFilter.last_name:type_name -> filters.StringFilter
-	46, // 17: teams.DriverFilter.email:type_name -> filters.StringFilter
-	46, // 18: teams.DriverFilter.phone:type_name -> filters.StringFilter
-	46, // 19: teams.DriverFilter.status:type_name -> filters.StringFilter
-	46, // 20: teams.DriverFilter.license_number:type_name -> filters.StringFilter
+	59, // 0: teams.DriverCrewFilter.primary_driver_id:type_name -> filters.IDFilter
+	59, // 1: teams.DriverCrewFilter.truck_id:type_name -> filters.IDFilter
+	59, // 2: teams.DriverCrewFilter.trailer_id:type_name -> filters.IDFilter
+	60, // 3: teams.TruckFilter.number:type_name -> filters.StringFilter
+	60, // 4: teams.TruckFilter.vin:type_name -> filters.StringFilter
+	60, // 5: teams.TruckFilter.make:type_name -> filters.StringFilter
+	60, // 6: teams.TruckFilter.model:type_name -> filters.StringFilter
+	60, // 7: teams.TruckFilter.status:type_name -> filters.StringFilter
+	61, // 8: teams.TruckFilter.year:type_name -> filters.IntFilter
+	60, // 9: teams.TrailerFilter.number:type_name -> filters.StringFilter
+	60, // 10: teams.TrailerFilter.vin:type_name -> filters.StringFilter
+	60, // 11: teams.TrailerFilter.make:type_name -> filters.StringFilter
+	60, // 12: teams.TrailerFilter.model:type_name -> filters.StringFilter
+	60, // 13: teams.TrailerFilter.status:type_name -> filters.StringFilter
+	60, // 14: teams.TrailerFilter.trailer_type:type_name -> filters.StringFilter
+	60, // 15: teams.DriverFilter.first_name:type_name -> filters.StringFilter
+	60, // 16: teams.DriverFilter.last_name:type_name -> filters.StringFilter
+	60, // 17: teams.DriverFilter.email:type_name -> filters.StringFilter
+	60, // 18: teams.DriverFilter.phone:type_name -> filters.StringFilter
+	60, // 19: teams.DriverFilter.status:type_name -> filters.StringFilter
+	60, // 20: teams.DriverFilter.license_number:type_name -> filters.StringFilter
 	14, // 21: teams.GetDriverCrewResponse.data:type_name -> teams.DriverCrewInfo
 	14, // 22: teams.GetDriverCrewWithDispatchersResponse.data:type_name -> teams.DriverCrewInfo
-	48, // 23: teams.GetBusyVehiclesRequest.from:type_name -> google.protobuf.Timestamp
-	48, // 24: teams.GetBusyVehiclesRequest.to:type_name -> google.protobuf.Timestamp
+	62, // 23: teams.GetBusyVehiclesRequest.from:type_name -> google.protobuf.Timestamp
+	62, // 24: teams.GetBusyVehiclesRequest.to:type_name -> google.protobuf.Timestamp
 	14, // 25: teams.GetCurrentDriversByTruckIdsResponse.data:type_name -> teams.DriverCrewInfo
 	14, // 26: teams.GetCurrentDriversByTrailerIdsResponse.data:type_name -> teams.DriverCrewInfo
 	15, // 27: teams.DriverCrewInfo.primary_driver_preferences:type_name -> teams.DriverPreferences
@@ -3441,66 +4407,85 @@ var file_teams_teams_proto_depIdxs = []int32{
 	16, // 29: teams.DriverPreferences.avoided_cities:type_name -> teams.AvoidedCity
 	17, // 30: teams.DriverPreferences.avoided_mountain_areas:type_name -> teams.AvoidedMountainArea
 	15, // 31: teams.GetDriverPreferencesResponse.data:type_name -> teams.DriverPreferences
-	44, // 32: teams.AreDriverCrewsAvailableResponse.by_crew_id:type_name -> teams.AreDriverCrewsAvailableResponse.ByCrewIdEntry
+	58, // 32: teams.AreDriverCrewsAvailableResponse.by_crew_id:type_name -> teams.AreDriverCrewsAvailableResponse.ByCrewIdEntry
 	28, // 33: teams.GetTeamWeeksForPayrollResponse.data:type_name -> teams.TeamWeekPayroll
 	0,  // 34: teams.GetCrewAssignmentsHistoryRequest.asset_type:type_name -> teams.CrewAssetType
 	0,  // 35: teams.GetCrewAssignmentsHistoryBulkRequest.asset_type:type_name -> teams.CrewAssetType
 	31, // 36: teams.GetCrewAssignmentsHistoryResponse.data:type_name -> teams.CrewAssignmentHistoryRow
-	48, // 37: teams.GetDriverDispatchFactsRequest.as_of:type_name -> google.protobuf.Timestamp
-	48, // 38: teams.DriverDispatchFacts.last_off_end:type_name -> google.protobuf.Timestamp
-	48, // 39: teams.DriverDispatchFacts.onboarded_at:type_name -> google.protobuf.Timestamp
-	48, // 40: teams.DriverDispatchFacts.hire_date:type_name -> google.protobuf.Timestamp
-	48, // 41: teams.DriverDispatchFacts.solo_until:type_name -> google.protobuf.Timestamp
+	62, // 37: teams.GetDriverDispatchFactsRequest.as_of:type_name -> google.protobuf.Timestamp
+	62, // 38: teams.DriverDispatchFacts.last_off_end:type_name -> google.protobuf.Timestamp
+	62, // 39: teams.DriverDispatchFacts.onboarded_at:type_name -> google.protobuf.Timestamp
+	62, // 40: teams.DriverDispatchFacts.hire_date:type_name -> google.protobuf.Timestamp
+	62, // 41: teams.DriverDispatchFacts.solo_until:type_name -> google.protobuf.Timestamp
 	36, // 42: teams.GetDriverDispatchFactsResponse.data:type_name -> teams.DriverDispatchFacts
-	48, // 43: teams.DispatcherTeamAtQuery.at:type_name -> google.protobuf.Timestamp
+	62, // 43: teams.DispatcherTeamAtQuery.at:type_name -> google.protobuf.Timestamp
 	40, // 44: teams.GetDispatcherTeamsAtRequest.items:type_name -> teams.DispatcherTeamAtQuery
 	42, // 45: teams.GetDispatcherTeamsAtResponse.items:type_name -> teams.DispatcherTeamAtResult
-	22, // 46: teams.AreDriverCrewsAvailableResponse.ByCrewIdEntry.value:type_name -> teams.IsDriverCrewAvailableResponse
-	5,  // 47: teams.TeamsService.GetDriverCrew:input_type -> teams.GetDriverCrewRequest
-	5,  // 48: teams.TeamsService.GetDriverCrewWithDispatchers:input_type -> teams.GetDriverCrewRequest
-	8,  // 49: teams.TeamsService.GetBusyVehicles:input_type -> teams.GetBusyVehiclesRequest
-	10, // 50: teams.TeamsService.GetCurrentDriversByTruckIds:input_type -> teams.GetCurrentDriversByTruckIdsRequest
-	12, // 51: teams.TeamsService.GetCurrentDriversByTrailerIds:input_type -> teams.GetCurrentDriversByTrailerIdsRequest
-	25, // 52: teams.TeamsService.GetActiveCrewByDriver:input_type -> teams.GetActiveCrewByDriverRequest
-	21, // 53: teams.TeamsService.IsDriverCrewAvailable:input_type -> teams.IsDriverCrewAvailableRequest
-	23, // 54: teams.TeamsService.AreDriverCrewsAvailable:input_type -> teams.AreDriverCrewsAvailableRequest
-	1,  // 55: teams.TeamsService.ResolveDriverCrewIDs:input_type -> teams.DriverCrewFilter
-	2,  // 56: teams.TeamsService.ResolveTruckIDs:input_type -> teams.TruckFilter
-	3,  // 57: teams.TeamsService.ResolveTrailerIDs:input_type -> teams.TrailerFilter
-	4,  // 58: teams.TeamsService.ResolveDriverIDs:input_type -> teams.DriverFilter
-	27, // 59: teams.TeamsService.GetTeamWeeksForPayroll:input_type -> teams.GetTeamWeeksForPayrollRequest
-	30, // 60: teams.TeamsService.GetCrewAssignmentsHistory:input_type -> teams.GetCrewAssignmentsHistoryRequest
-	34, // 61: teams.TeamsService.GetDriverCrewHistory:input_type -> teams.GetDriverCrewHistoryRequest
-	32, // 62: teams.TeamsService.GetCrewAssignmentsHistoryBulk:input_type -> teams.GetCrewAssignmentsHistoryBulkRequest
-	18, // 63: teams.TeamsService.GetDriverPreferences:input_type -> teams.GetDriverPreferencesRequest
-	35, // 64: teams.TeamsService.GetDriverDispatchFacts:input_type -> teams.GetDriverDispatchFactsRequest
-	38, // 65: teams.TeamsService.GetCompanyLayoverSettings:input_type -> teams.GetCompanyLayoverSettingsRequest
-	41, // 66: teams.TeamsService.GetDispatcherTeamsAt:input_type -> teams.GetDispatcherTeamsAtRequest
-	6,  // 67: teams.TeamsService.GetDriverCrew:output_type -> teams.GetDriverCrewResponse
-	7,  // 68: teams.TeamsService.GetDriverCrewWithDispatchers:output_type -> teams.GetDriverCrewWithDispatchersResponse
-	9,  // 69: teams.TeamsService.GetBusyVehicles:output_type -> teams.GetBusyVehiclesResponse
-	11, // 70: teams.TeamsService.GetCurrentDriversByTruckIds:output_type -> teams.GetCurrentDriversByTruckIdsResponse
-	13, // 71: teams.TeamsService.GetCurrentDriversByTrailerIds:output_type -> teams.GetCurrentDriversByTrailerIdsResponse
-	26, // 72: teams.TeamsService.GetActiveCrewByDriver:output_type -> teams.GetActiveCrewByDriverResponse
-	22, // 73: teams.TeamsService.IsDriverCrewAvailable:output_type -> teams.IsDriverCrewAvailableResponse
-	24, // 74: teams.TeamsService.AreDriverCrewsAvailable:output_type -> teams.AreDriverCrewsAvailableResponse
-	49, // 75: teams.TeamsService.ResolveDriverCrewIDs:output_type -> filters.IDsResponse
-	49, // 76: teams.TeamsService.ResolveTruckIDs:output_type -> filters.IDsResponse
-	49, // 77: teams.TeamsService.ResolveTrailerIDs:output_type -> filters.IDsResponse
-	49, // 78: teams.TeamsService.ResolveDriverIDs:output_type -> filters.IDsResponse
-	29, // 79: teams.TeamsService.GetTeamWeeksForPayroll:output_type -> teams.GetTeamWeeksForPayrollResponse
-	33, // 80: teams.TeamsService.GetCrewAssignmentsHistory:output_type -> teams.GetCrewAssignmentsHistoryResponse
-	33, // 81: teams.TeamsService.GetDriverCrewHistory:output_type -> teams.GetCrewAssignmentsHistoryResponse
-	33, // 82: teams.TeamsService.GetCrewAssignmentsHistoryBulk:output_type -> teams.GetCrewAssignmentsHistoryResponse
-	19, // 83: teams.TeamsService.GetDriverPreferences:output_type -> teams.GetDriverPreferencesResponse
-	37, // 84: teams.TeamsService.GetDriverDispatchFacts:output_type -> teams.GetDriverDispatchFactsResponse
-	39, // 85: teams.TeamsService.GetCompanyLayoverSettings:output_type -> teams.GetCompanyLayoverSettingsResponse
-	43, // 86: teams.TeamsService.GetDispatcherTeamsAt:output_type -> teams.GetDispatcherTeamsAtResponse
-	67, // [67:87] is the sub-list for method output_type
-	47, // [47:67] is the sub-list for method input_type
-	47, // [47:47] is the sub-list for extension type_name
-	47, // [47:47] is the sub-list for extension extendee
-	0,  // [0:47] is the sub-list for field type_name
+	62, // 46: teams.GetDriverScorecardCalendarSignalsRequest.from:type_name -> google.protobuf.Timestamp
+	62, // 47: teams.GetDriverScorecardCalendarSignalsRequest.to:type_name -> google.protobuf.Timestamp
+	45, // 48: teams.GetDriverScorecardCalendarSignalsResponse.drivers:type_name -> teams.DriverScorecardCalendarSignal
+	47, // 49: teams.GetSuggestedEldDriverLinksResponse.links:type_name -> teams.SuggestedEldDriverLink
+	47, // 50: teams.ConfirmEldDriverLinkResponse.link:type_name -> teams.SuggestedEldDriverLink
+	50, // 51: teams.BulkConfirmEldDriverLinksRequest.inputs:type_name -> teams.ConfirmEldDriverLinkRequest
+	47, // 52: teams.BulkConfirmEldDriverLinksResponse.links:type_name -> teams.SuggestedEldDriverLink
+	22, // 53: teams.AreDriverCrewsAvailableResponse.ByCrewIdEntry.value:type_name -> teams.IsDriverCrewAvailableResponse
+	5,  // 54: teams.TeamsService.GetDriverCrew:input_type -> teams.GetDriverCrewRequest
+	5,  // 55: teams.TeamsService.GetDriverCrewWithDispatchers:input_type -> teams.GetDriverCrewRequest
+	8,  // 56: teams.TeamsService.GetBusyVehicles:input_type -> teams.GetBusyVehiclesRequest
+	10, // 57: teams.TeamsService.GetCurrentDriversByTruckIds:input_type -> teams.GetCurrentDriversByTruckIdsRequest
+	12, // 58: teams.TeamsService.GetCurrentDriversByTrailerIds:input_type -> teams.GetCurrentDriversByTrailerIdsRequest
+	25, // 59: teams.TeamsService.GetActiveCrewByDriver:input_type -> teams.GetActiveCrewByDriverRequest
+	21, // 60: teams.TeamsService.IsDriverCrewAvailable:input_type -> teams.IsDriverCrewAvailableRequest
+	23, // 61: teams.TeamsService.AreDriverCrewsAvailable:input_type -> teams.AreDriverCrewsAvailableRequest
+	1,  // 62: teams.TeamsService.ResolveDriverCrewIDs:input_type -> teams.DriverCrewFilter
+	2,  // 63: teams.TeamsService.ResolveTruckIDs:input_type -> teams.TruckFilter
+	3,  // 64: teams.TeamsService.ResolveTrailerIDs:input_type -> teams.TrailerFilter
+	4,  // 65: teams.TeamsService.ResolveDriverIDs:input_type -> teams.DriverFilter
+	27, // 66: teams.TeamsService.GetTeamWeeksForPayroll:input_type -> teams.GetTeamWeeksForPayrollRequest
+	30, // 67: teams.TeamsService.GetCrewAssignmentsHistory:input_type -> teams.GetCrewAssignmentsHistoryRequest
+	34, // 68: teams.TeamsService.GetDriverCrewHistory:input_type -> teams.GetDriverCrewHistoryRequest
+	32, // 69: teams.TeamsService.GetCrewAssignmentsHistoryBulk:input_type -> teams.GetCrewAssignmentsHistoryBulkRequest
+	18, // 70: teams.TeamsService.GetDriverPreferences:input_type -> teams.GetDriverPreferencesRequest
+	35, // 71: teams.TeamsService.GetDriverDispatchFacts:input_type -> teams.GetDriverDispatchFactsRequest
+	38, // 72: teams.TeamsService.GetCompanyLayoverSettings:input_type -> teams.GetCompanyLayoverSettingsRequest
+	41, // 73: teams.TeamsService.GetDispatcherTeamsAt:input_type -> teams.GetDispatcherTeamsAtRequest
+	44, // 74: teams.TeamsService.GetDriverScorecardCalendarSignals:input_type -> teams.GetDriverScorecardCalendarSignalsRequest
+	48, // 75: teams.TeamsService.GetSuggestedEldDriverLinks:input_type -> teams.GetSuggestedEldDriverLinksRequest
+	50, // 76: teams.TeamsService.ConfirmEldDriverLink:input_type -> teams.ConfirmEldDriverLinkRequest
+	52, // 77: teams.TeamsService.BulkConfirmEldDriverLinks:input_type -> teams.BulkConfirmEldDriverLinksRequest
+	54, // 78: teams.TeamsService.UnlinkEldDriver:input_type -> teams.UnlinkEldDriverRequest
+	56, // 79: teams.TeamsService.SyncDriver:input_type -> teams.SyncDriverRequest
+	6,  // 80: teams.TeamsService.GetDriverCrew:output_type -> teams.GetDriverCrewResponse
+	7,  // 81: teams.TeamsService.GetDriverCrewWithDispatchers:output_type -> teams.GetDriverCrewWithDispatchersResponse
+	9,  // 82: teams.TeamsService.GetBusyVehicles:output_type -> teams.GetBusyVehiclesResponse
+	11, // 83: teams.TeamsService.GetCurrentDriversByTruckIds:output_type -> teams.GetCurrentDriversByTruckIdsResponse
+	13, // 84: teams.TeamsService.GetCurrentDriversByTrailerIds:output_type -> teams.GetCurrentDriversByTrailerIdsResponse
+	26, // 85: teams.TeamsService.GetActiveCrewByDriver:output_type -> teams.GetActiveCrewByDriverResponse
+	22, // 86: teams.TeamsService.IsDriverCrewAvailable:output_type -> teams.IsDriverCrewAvailableResponse
+	24, // 87: teams.TeamsService.AreDriverCrewsAvailable:output_type -> teams.AreDriverCrewsAvailableResponse
+	63, // 88: teams.TeamsService.ResolveDriverCrewIDs:output_type -> filters.IDsResponse
+	63, // 89: teams.TeamsService.ResolveTruckIDs:output_type -> filters.IDsResponse
+	63, // 90: teams.TeamsService.ResolveTrailerIDs:output_type -> filters.IDsResponse
+	63, // 91: teams.TeamsService.ResolveDriverIDs:output_type -> filters.IDsResponse
+	29, // 92: teams.TeamsService.GetTeamWeeksForPayroll:output_type -> teams.GetTeamWeeksForPayrollResponse
+	33, // 93: teams.TeamsService.GetCrewAssignmentsHistory:output_type -> teams.GetCrewAssignmentsHistoryResponse
+	33, // 94: teams.TeamsService.GetDriverCrewHistory:output_type -> teams.GetCrewAssignmentsHistoryResponse
+	33, // 95: teams.TeamsService.GetCrewAssignmentsHistoryBulk:output_type -> teams.GetCrewAssignmentsHistoryResponse
+	19, // 96: teams.TeamsService.GetDriverPreferences:output_type -> teams.GetDriverPreferencesResponse
+	37, // 97: teams.TeamsService.GetDriverDispatchFacts:output_type -> teams.GetDriverDispatchFactsResponse
+	39, // 98: teams.TeamsService.GetCompanyLayoverSettings:output_type -> teams.GetCompanyLayoverSettingsResponse
+	43, // 99: teams.TeamsService.GetDispatcherTeamsAt:output_type -> teams.GetDispatcherTeamsAtResponse
+	46, // 100: teams.TeamsService.GetDriverScorecardCalendarSignals:output_type -> teams.GetDriverScorecardCalendarSignalsResponse
+	49, // 101: teams.TeamsService.GetSuggestedEldDriverLinks:output_type -> teams.GetSuggestedEldDriverLinksResponse
+	51, // 102: teams.TeamsService.ConfirmEldDriverLink:output_type -> teams.ConfirmEldDriverLinkResponse
+	53, // 103: teams.TeamsService.BulkConfirmEldDriverLinks:output_type -> teams.BulkConfirmEldDriverLinksResponse
+	55, // 104: teams.TeamsService.UnlinkEldDriver:output_type -> teams.UnlinkEldDriverResponse
+	57, // 105: teams.TeamsService.SyncDriver:output_type -> teams.SyncDriverResponse
+	80, // [80:106] is the sub-list for method output_type
+	54, // [54:80] is the sub-list for method input_type
+	54, // [54:54] is the sub-list for extension type_name
+	54, // [54:54] is the sub-list for extension extendee
+	0,  // [0:54] is the sub-list for field type_name
 }
 
 func init() { file_teams_teams_proto_init() }
@@ -3516,13 +4501,14 @@ func file_teams_teams_proto_init() {
 	file_teams_teams_proto_msgTypes[20].OneofWrappers = []any{}
 	file_teams_teams_proto_msgTypes[22].OneofWrappers = []any{}
 	file_teams_teams_proto_msgTypes[41].OneofWrappers = []any{}
+	file_teams_teams_proto_msgTypes[55].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_teams_teams_proto_rawDesc), len(file_teams_teams_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   44,
+			NumMessages:   58,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

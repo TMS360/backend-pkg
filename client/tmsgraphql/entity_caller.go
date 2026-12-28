@@ -25,6 +25,8 @@ type Option func(*handlerOptions)
 
 type handlerOptions struct {
 	guestTypes map[string]bool
+	// connectorMutations maps an open mutation to the connector scope it needs.
+	connectorMutations map[string]string
 }
 
 // WithGuestEntityLookups lets a share-link guest through the entity caller

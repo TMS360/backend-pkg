@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "claude-kit": {
+      "source": {
+        "source": "github",
+        "repo": "TMS360/claude-kit"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "tms360-dev@claude-kit": true
+  }
+}

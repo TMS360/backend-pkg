@@ -24,7 +24,7 @@ type HTTPAuthClient struct {
 
 // NewHTTPAuthClient takes the tms-auth base URL (e.g. "http://auth.railway.internal:8080")
 // without any trailing path. Hits /api/me/permissions under the hood.
-// Prefer the private network URL in every env — public hostnames (auth.tms360.io /
+// Prefer the private network URL in every env — public hostnames (auth.chassiq.io /
 // *.up.railway.app) add edge/WAF failure modes that surface as intermittent 403s
 // (DEV-1556).
 func NewHTTPAuthClient(baseURL string) *HTTPAuthClient {

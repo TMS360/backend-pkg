@@ -1,5 +1,5 @@
 // Package explorelinks is the shared, code-defined graph of links between
-// TMS360 record types (DEV-4665).
+// Chassiq record types (DEV-4665).
 //
 // It sits next to fieldcatalog so Context Explorer (backend-load) and later
 // Board Builder (backend-workspaces) share one source of truth for how record

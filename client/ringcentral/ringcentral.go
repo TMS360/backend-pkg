@@ -72,7 +72,7 @@ func (forbiddenError) Is(target error) bool {
 	return target == ErrInsufficientPermissions || target == ErrInvalidCredentials
 }
 
-// Permission is one RingCentral app permission TMS360 needs: the id the token
+// Permission is one RingCentral app permission Chassiq needs: the id the token
 // response lists, and the name the developer console shows an admin.
 type Permission struct {
 	ID   string
@@ -80,7 +80,7 @@ type Permission struct {
 }
 
 // RequiredPermissions is every permission a company's app needs for the
-// features TMS360 offers. Order is the order an admin is told about them.
+// features Chassiq offers. Order is the order an admin is told about them.
 var RequiredPermissions = []Permission{
 	{ID: "ReadAccounts", Name: "Read Accounts"},
 	{ID: "ReadCallLog", Name: "Read Call Log"},

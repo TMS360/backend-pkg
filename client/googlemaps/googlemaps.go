@@ -1,5 +1,5 @@
 // Package googlemaps is a thin server-side client for the Google Maps Platform
-// APIs that TMS360 uses as a fallback when HERE is unavailable: Geocoding for
+// APIs that Chassiq uses as a fallback when HERE is unavailable: Geocoding for
 // stop resolution, Places Autocomplete for address search, and Routes v2 for
 // multi-stop distance.
 //

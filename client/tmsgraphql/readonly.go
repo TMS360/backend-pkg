@@ -20,7 +20,8 @@ const (
 )
 
 // ReadOnlyGuard rejects every mutation and subscription made with a read-only
-// token (UserClaims.ReadOnly), before any resolver runs. Only queries pass.
+// token (UserClaims.ReadOnly) or with a connector token, before any resolver
+// runs. Only queries pass.
 //
 // The RMS service identity (DEV-3270) reads the gateway for one company and
 // must never write. Its permissions are view-only, but that relies on every
@@ -33,7 +34,7 @@ func ReadOnlyGuard() graphql.OperationMiddleware {
 			return next(ctx)
 		}
 		actor, err := consts.GetActor(ctx)
-		if err != nil || !actor.IsReadOnly() {
+		if err != nil || (!actor.IsReadOnly() && !actor.IsConnector()) {
 			return next(ctx)
 		}
 		// The response context (and its presenter) is created after operation

@@ -524,6 +524,14 @@ const (
 	// above. Held by default by admin, safety and hr.
 	PermComplianceRestrictedView UserPermissionEnum = "compliance_restricted_view"
 
+	// PermTruckTrailerDocumentsView opens the documents of trucks and trailers,
+	// view only (DEV-6403). settings.compliance.view covers every kind of record;
+	// this one covers trucks and trailers and no other kind. FLAT for the same
+	// reason as PermAssetOutOfServiceOverride: a dotted code would be implied by
+	// a module. No built-in role holds it by default; a company switches it on
+	// in Settings -> Roles.
+	PermTruckTrailerDocumentsView UserPermissionEnum = "truck_trailer_documents_view"
+
 	// PermPrivateDataView gates the full value of a private record detail — SSN,
 	// bank and account numbers, birth date, emergency contact, tax details
 	// (DEV-3506, BL §21.21). A reader without it sees dots; a holder sees the
@@ -1083,6 +1091,7 @@ var CustomPermissionCatalog = []CustomPermissionEntry{
 	{Code: string(PermLatenessExcuse), Label: "Mark a late stop as not the driver's fault"},
 	{Code: string(PermLatenessExcuseApprove), Label: "Approve or reject \"not the driver's fault\" marks"},
 	{Code: string(PermComplianceRestrictedView), Label: "Open restricted documents (drug test)"},
+	{Code: string(PermTruckTrailerDocumentsView), Label: "View truck and trailer documents"},
 	{Code: string(PermPrivateDataView), Label: "See private data (SSN, bank, birth date, emergency contact)"},
 	{Code: string(PermComplianceReceiveAlerts), Label: "Compliance: receive customer document alerts"},
 	{Code: string(PermChatRoomsCreateSecret), Label: "Chat: create a secret room"},

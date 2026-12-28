@@ -1,5 +1,5 @@
 // Package importeddetail holds the values a migrated record brought from the
-// old system that TMS360 has no field for (DEV-3506, BL §21.21). Every
+// old system that Chassiq has no field for (DEV-3506, BL §21.21). Every
 // service that owns imported records (auth drivers, load trucks / trailers /
 // Truck Owners, accounting vendors, mediator-cb customers) keeps them in its
 // own imported_details table and reads them through this package.

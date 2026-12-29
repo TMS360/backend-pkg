@@ -89,19 +89,27 @@ func Init(cfg Config) bool {
 	return true
 }
 
-// privateHeaders are the headers that only services of the platform exchange.
-var privateHeaders = []string{middleware.HeaderRouterSecret, middleware.HeaderInternalToken}
+// reportedHeaders are the request headers a report keeps. Every other header is
+// left out, so a new header is reported only after it is added here.
+var reportedHeaders = []string{
+	"Accept",
+	"Content-Length",
+	"Content-Type",
+	"Host",
+	"User-Agent",
+	middleware.HeaderClientUserAgent,
+	middleware.RequestIDHeader,
+}
 
 // trimRequest keeps the parts of an event's request that explain an error (the
-// method, the address, the public headers) and removes the body and the
-// private headers.
+// method, the address, reportedHeaders) and removes the body and the rest.
 func trimRequest(event *sentry.Event) {
 	if event.Request == nil {
 		return
 	}
 	event.Request.Data = ""
 	for k := range event.Request.Headers {
-		if slices.ContainsFunc(privateHeaders, func(h string) bool { return strings.EqualFold(k, h) }) {
+		if !slices.ContainsFunc(reportedHeaders, func(h string) bool { return strings.EqualFold(k, h) }) {
 			delete(event.Request.Headers, k)
 		}
 	}

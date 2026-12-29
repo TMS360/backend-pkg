@@ -27,7 +27,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ConnectorTokens_Exchange_FullMethodName = "/connectortoken.v1.ConnectorTokens/Exchange"
+	ConnectorTokens_Exchange_FullMethodName       = "/connectortoken.v1.ConnectorTokens/Exchange"
+	ConnectorTokens_RecordToolCall_FullMethodName = "/connectortoken.v1.ConnectorTokens/RecordToolCall"
 )
 
 // ConnectorTokensClient is the client API for ConnectorTokens service.
@@ -44,6 +45,15 @@ type ConnectorTokensClient interface {
 	// expired or ineligible token (one answer for all, so nothing is learned
 	// from it); Unavailable when a dependency is down. Never a partial answer.
 	Exchange(ctx context.Context, in *ExchangeRequest, opts ...grpc.CallOption) (*ExchangeResponse, error)
+	// RecordToolCall adds one tool call to the company's activity history. The
+	// user and the company are read from the token's own row, not from the request.
+	// The answer comes after the record is stored. A repeated request with the
+	// same call_id may be stored twice; readers tell that by call_id.
+	//
+	// Refusals: Unauthenticated for a bad exchange secret; InvalidArgument for a
+	// malformed field; NotFound for an unknown token; Unavailable when the record
+	// could not be stored.
+	RecordToolCall(ctx context.Context, in *RecordToolCallRequest, opts ...grpc.CallOption) (*RecordToolCallResponse, error)
 }
 
 type connectorTokensClient struct {
@@ -64,6 +74,16 @@ func (c *connectorTokensClient) Exchange(ctx context.Context, in *ExchangeReques
 	return out, nil
 }
 
+func (c *connectorTokensClient) RecordToolCall(ctx context.Context, in *RecordToolCallRequest, opts ...grpc.CallOption) (*RecordToolCallResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RecordToolCallResponse)
+	err := c.cc.Invoke(ctx, ConnectorTokens_RecordToolCall_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ConnectorTokensServer is the server API for ConnectorTokens service.
 // All implementations must embed UnimplementedConnectorTokensServer
 // for forward compatibility.
@@ -78,6 +98,15 @@ type ConnectorTokensServer interface {
 	// expired or ineligible token (one answer for all, so nothing is learned
 	// from it); Unavailable when a dependency is down. Never a partial answer.
 	Exchange(context.Context, *ExchangeRequest) (*ExchangeResponse, error)
+	// RecordToolCall adds one tool call to the company's activity history. The
+	// user and the company are read from the token's own row, not from the request.
+	// The answer comes after the record is stored. A repeated request with the
+	// same call_id may be stored twice; readers tell that by call_id.
+	//
+	// Refusals: Unauthenticated for a bad exchange secret; InvalidArgument for a
+	// malformed field; NotFound for an unknown token; Unavailable when the record
+	// could not be stored.
+	RecordToolCall(context.Context, *RecordToolCallRequest) (*RecordToolCallResponse, error)
 	mustEmbedUnimplementedConnectorTokensServer()
 }
 
@@ -90,6 +119,9 @@ type UnimplementedConnectorTokensServer struct{}
 
 func (UnimplementedConnectorTokensServer) Exchange(context.Context, *ExchangeRequest) (*ExchangeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Exchange not implemented")
+}
+func (UnimplementedConnectorTokensServer) RecordToolCall(context.Context, *RecordToolCallRequest) (*RecordToolCallResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RecordToolCall not implemented")
 }
 func (UnimplementedConnectorTokensServer) mustEmbedUnimplementedConnectorTokensServer() {}
 func (UnimplementedConnectorTokensServer) testEmbeddedByValue()                         {}
@@ -130,6 +162,24 @@ func _ConnectorTokens_Exchange_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ConnectorTokens_RecordToolCall_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RecordToolCallRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ConnectorTokensServer).RecordToolCall(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ConnectorTokens_RecordToolCall_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ConnectorTokensServer).RecordToolCall(ctx, req.(*RecordToolCallRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ConnectorTokens_ServiceDesc is the grpc.ServiceDesc for ConnectorTokens service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -140,6 +190,10 @@ var ConnectorTokens_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Exchange",
 			Handler:    _ConnectorTokens_Exchange_Handler,
+		},
+		{
+			MethodName: "RecordToolCall",
+			Handler:    _ConnectorTokens_RecordToolCall_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -409,6 +410,11 @@ type WebhookEvent struct {
 	OrgID     int              `json:"orgId,omitempty"`
 	WebhookID string           `json:"webhookId,omitempty"`
 	Event     json.RawMessage  `json:"event"`
+
+	// Webhooks 2.0 sends these two instead of eventMs and event.
+	// ParseWebhookRequest copies them into EventMs and Event.
+	EventTime string          `json:"eventTime,omitempty"`
+	Data      json.RawMessage `json:"data,omitempty"`
 }
 
 // AlertEvent - событие алерта
@@ -422,17 +428,20 @@ type AlertEvent struct {
 	StartMs                   int64            `json:"startMs"`
 	Summary                   string           `json:"summary"`
 
-	Device *struct {
-		ID     int64  `json:"id"`
-		Name   string `json:"name"`
-		Serial string `json:"serial"`
-		VIN    string `json:"vin,omitempty"`
-	} `json:"device,omitempty"`
+	Device *AlertDevice `json:"device,omitempty"`
 
 	Driver *struct {
 		ID   int    `json:"id"`
 		Name string `json:"name"`
 	} `json:"driver,omitempty"`
+}
+
+// AlertDevice is the vehicle an alert is about. Webhooks 2.0 sends no VIN.
+type AlertDevice struct {
+	ID     int64  `json:"id"`
+	Name   string `json:"name"`
+	Serial string `json:"serial"`
+	VIN    string `json:"vin,omitempty"`
 }
 
 // Alert Trigger Type IDs.
@@ -1257,6 +1266,8 @@ func (c *Client) GetHOSLogs(ctx context.Context, driverIDs []string, startTime, 
 // HMAC-SHA256 keyed by the secret. The signatureHeader is the raw header value
 // (currently "X-Samsara-Signature" — Samsara may include a "v1=" prefix).
 // Returns true on match, false otherwise. Constant-time compare.
+//
+// Deprecated: use VerifyWebhookDelivery, the scheme Samsara documents.
 func VerifyWebhookSignature(body []byte, secretKey, signatureHeader string) bool {
 	if secretKey == "" || signatureHeader == "" {
 		return false
@@ -1272,6 +1283,26 @@ func VerifyWebhookSignature(body []byte, secretKey, signatureHeader string) bool
 	expected := hex.EncodeToString(mac.Sum(nil))
 
 	return hmac.Equal([]byte(strings.ToLower(provided)), []byte(expected))
+}
+
+// VerifyWebhookDelivery checks a delivery the way
+// https://developers.samsara.com/docs/webhooks describes: HMAC-SHA256 keyed by
+// the base64-decoded secret over "v1:<timestamp>:<body>", sent as "v1=<hex>".
+// timestamp and signature are the raw X-Samsara-Timestamp and
+// X-Samsara-Signature headers.
+func VerifyWebhookDelivery(body []byte, secretKey, timestamp, signature string) bool {
+	if secretKey == "" || timestamp == "" || signature == "" {
+		return false
+	}
+	key, err := base64.StdEncoding.DecodeString(secretKey)
+	if err != nil {
+		return false
+	}
+	mac := hmac.New(sha256.New, key)
+	mac.Write([]byte("v1:" + timestamp + ":"))
+	mac.Write(body)
+	expected := "v1=" + hex.EncodeToString(mac.Sum(nil))
+	return hmac.Equal([]byte(signature), []byte(expected))
 }
 
 // ============================================================================
@@ -2276,14 +2307,29 @@ func (h *WebhookHandler) ParseWebhookRequest(body []byte) (*WebhookEvent, error)
 	if err := json.Unmarshal(body, &event); err != nil {
 		return nil, fmt.Errorf("failed to parse webhook event: %w", err)
 	}
+	if len(event.Event) == 0 {
+		event.Event = event.Data
+	}
+	if event.EventMs == 0 {
+		event.EventMs = rfc3339Ms(event.EventTime)
+	}
 	return &event, nil
+}
+
+// rfc3339Ms returns 0, "time unknown", for a missing or unreadable time.
+func rfc3339Ms(s string) int64 {
+	t, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		return 0
+	}
+	return t.UnixMilli()
 }
 
 // HandleWebhook обрабатывает входящее webhook событие
 func (h *WebhookHandler) HandleWebhook(event *WebhookEvent) error {
 	switch event.EventType {
 	case EventTypeAlert:
-		return h.handleAlertEvent(event)
+		return h.handleAlert(event)
 	case EventTypeAddressCreated:
 		if h.OnAddressCreated != nil {
 			var data struct {
@@ -2358,6 +2404,75 @@ func (h *WebhookHandler) HandleWebhook(event *WebhookEvent) error {
 	case EventTypeDvirSubmitted:
 		if h.OnDvirSubmitted != nil {
 			return h.OnDvirSubmitted(event.EventID, event.EventMs, event.Event)
+		}
+	}
+	return nil
+}
+
+// handleAlert reads both formats of an AlertIncident.
+func (h *WebhookHandler) handleAlert(event *WebhookEvent) error {
+	var incident alertIncident
+	if err := json.Unmarshal(event.Event, &incident); err != nil {
+		return fmt.Errorf("failed to parse alert event: %w", err)
+	}
+	if len(incident.Conditions) > 0 {
+		return h.handleAlertIncident(event, &incident)
+	}
+	return h.handleAlertEvent(event)
+}
+
+// alertIncident is the Webhooks 2.0 content of an AlertIncident:
+// https://developers.samsara.com/docs/alertincident
+// Of the condition details only harshEvent is read, the one alert we order.
+type alertIncident struct {
+	HappenedAtTime string `json:"happenedAtTime"`
+	IncidentURL    string `json:"incidentUrl"`
+	IsResolved     bool   `json:"isResolved"`
+	Conditions     []struct {
+		Description string `json:"description"`
+		Details     struct {
+			HarshEvent *struct {
+				Vehicle *struct {
+					ID     string `json:"id"`
+					Name   string `json:"name"`
+					Serial string `json:"serial"`
+				} `json:"vehicle"`
+			} `json:"harshEvent"`
+		} `json:"details"`
+	} `json:"conditions"`
+}
+
+// handleAlertIncident passes each harsh event on in the shape of the older format.
+func (h *WebhookHandler) handleAlertIncident(event *WebhookEvent, incident *alertIncident) error {
+	if h.OnHarshEvent == nil {
+		return nil
+	}
+	startMs := rfc3339Ms(incident.HappenedAtTime)
+	if startMs == 0 {
+		startMs = event.EventMs
+	}
+	for _, cond := range incident.Conditions {
+		harsh := cond.Details.HarshEvent
+		if harsh == nil {
+			continue
+		}
+		alert := &AlertEvent{
+			AlertEventURL:             incident.IncidentURL,
+			AlertConditionDescription: cond.Description,
+			AlertConditionID:          AlertConditionHarshEvent,
+			OrgID:                     event.OrgID,
+			Resolved:                  incident.IsResolved,
+			StartMs:                   startMs,
+		}
+		if v := harsh.Vehicle; v != nil {
+			id, err := strconv.ParseInt(v.ID, 10, 64)
+			if err != nil {
+				return fmt.Errorf("failed to parse alert vehicle id: %w", err)
+			}
+			alert.Device = &AlertDevice{ID: id, Name: v.Name, Serial: v.Serial}
+		}
+		if err := h.OnHarshEvent(alert); err != nil {
+			return err
 		}
 	}
 	return nil

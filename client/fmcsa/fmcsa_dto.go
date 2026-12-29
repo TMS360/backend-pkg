@@ -3,6 +3,7 @@ package fmcsa
 import (
 	"log/slog"
 	"strings"
+	"unicode"
 )
 
 // SearchParams encapsulates query arguments for clean API usage.
@@ -68,13 +69,84 @@ func (result *Result) VerificationUnavailable() bool {
 		result.LiveDataAvailable != nil && !*result.LiveDataAvailable
 }
 
+// usdotStoppedStatuses mean the company may not operate at all, whatever it is.
+var usdotStoppedStatuses = map[string]struct{}{
+	"OUT OF SERVICE": {},
+	"NOT ACTIVE":     {},
+	"INACTIVE":       {},
+}
+
+// noAuthorityStatuses mean the company has no active operating authority. With
+// usdotStoppedStatuses it matches the office screen's block list (frontend,
+// create-broker/operating-status.ts).
+var noAuthorityStatuses = map[string]struct{}{
+	"NO ACTIVE AUTHORITY": {},
+	"NO AUTHORITY":        {},
+	"NOT AUTHORIZED":      {},
+}
+
+// normalizeStatus makes two spellings of one operating status equal: case,
+// hyphens, underscores and extra spaces do not count. Nil gives "".
+func normalizeStatus(status *string) string {
+	if status == nil {
+		return ""
+	}
+	return strings.Join(strings.FieldsFunc(strings.ToUpper(*status), func(r rune) bool {
+		return r == '-' || r == '_' || unicode.IsSpace(r)
+	}), " ")
+}
+
+// HasNoAuthority reports whether an operating status says that the company has
+// no active operating authority. A blank or unknown status says nothing: see
+// AuthorityUnknown.
+func HasNoAuthority(status *string) bool {
+	normalized := normalizeStatus(status)
+	_, stopped := usdotStoppedStatuses[normalized]
+	_, none := noAuthorityStatuses[normalized]
+	return stopped || none
+}
+
+// AuthorityUnknown reports whether the answer leaves open if a broker has
+// active operating authority: the status is blank, is a value this package does
+// not know, or is only the USDOT status ("ACTIVE"), which is what comes back
+// when the authority records could not be read. The caller should say "try
+// later". A company that may not operate is refused, not unknown. Other entity
+// types do not need the authority, so nothing is unknown for them.
+func (result *Result) AuthorityUnknown(entityType string) bool {
+	if !isBroker(entityType) || result.mayNotOperate() || HasNoAuthority(result.OperatingStatus) {
+		return false
+	}
+	return !strings.HasPrefix(normalizeStatus(result.OperatingStatus), "AUTHORIZED")
+}
+
+// IsValidFor is IsValid plus the rule of the entity type: a broker needs active
+// operating authority. A carrier does not: one that works inside a single state
+// runs on an active USDOT without it.
+func (result *Result) IsValidFor(entityType string) bool {
+	if !result.IsValid() {
+		return false
+	}
+	return !isBroker(entityType) ||
+		(!HasNoAuthority(result.OperatingStatus) && !result.AuthorityUnknown(entityType))
+}
+
+func isBroker(entityType string) bool {
+	return strings.EqualFold(strings.TrimSpace(entityType), "broker")
+}
+
+// mayNotOperate is true for every kind of company FMCSA has stopped.
+func (result *Result) mayNotOperate() bool {
+	_, stopped := usdotStoppedStatuses[normalizeStatus(result.OperatingStatus)]
+	return stopped || (result.AllowedToOperate != nil && !*result.AllowedToOperate)
+}
+
 func (result *Result) IsValid() bool {
-	if result.OperatingStatus == nil || strings.TrimSpace(strings.ToUpper(*result.OperatingStatus)) == "NOT AUTHORIZED" {
+	if result.OperatingStatus == nil || normalizeStatus(result.OperatingStatus) == "NOT AUTHORIZED" {
 		slog.Error("FMCSA result is not authorized", "DOT", result.DotNumber, "MC", result.McNumber)
 		return false
 	}
 
-	if result.AllowedToOperate != nil && *result.AllowedToOperate == false {
+	if result.mayNotOperate() {
 		slog.Error("FMCSA result is not allowed to operate", "DOT", result.DotNumber, "MC", result.McNumber)
 		return false
 	}

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/TMS360/backend-pkg/callerip"
 	"github.com/TMS360/backend-pkg/consts"
 	"github.com/TMS360/backend-pkg/ratelimit"
 	"github.com/gin-gonic/gin"
@@ -168,8 +169,8 @@ func RateLimitAuthenticated(opts ...RateLimitOption) gin.HandlerFunc {
 			ip = origin.IP
 		}
 		key := "auth:" + actor.ID.String()
-		if ip != "" {
-			key += ":" + ratelimit.AddressKey(ip)
+		if address, ok := callerip.LimitKey(reqCtx, ip); ok {
+			key += ":" + address
 		}
 
 		allowed, rlErr := cfg.allow(reqCtx, key, cfg.max, cfg.window)

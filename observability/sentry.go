@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"time"
 
@@ -88,18 +89,22 @@ func Init(cfg Config) bool {
 	return true
 }
 
-// dropGatewayHeader removes the gateway header (middleware.HeaderRouterSecret)
-// from an event's request, so its value never reaches Sentry, also in a
-// service that receives the header but does not mount RequireRouterSecret.
-func dropGatewayHeader(event *sentry.Event, _ *sentry.EventHint) *sentry.Event {
-	if event != nil && event.Request != nil {
-		for k := range event.Request.Headers {
-			if strings.EqualFold(k, middleware.HeaderRouterSecret) {
-				delete(event.Request.Headers, k)
-			}
+// privateHeaders are the headers that only services of the platform exchange.
+var privateHeaders = []string{middleware.HeaderRouterSecret, middleware.HeaderInternalToken}
+
+// trimRequest keeps the parts of an event's request that explain an error (the
+// method, the address, the public headers) and removes the body and the
+// private headers.
+func trimRequest(event *sentry.Event) {
+	if event.Request == nil {
+		return
+	}
+	event.Request.Data = ""
+	for k := range event.Request.Headers {
+		if slices.ContainsFunc(privateHeaders, func(h string) bool { return strings.EqualFold(k, h) }) {
+			delete(event.Request.Headers, k)
 		}
 	}
-	return event
 }
 
 // Flush waits up to timeout for buffered events to be sent. Call from main on

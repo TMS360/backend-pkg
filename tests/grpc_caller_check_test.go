@@ -11,8 +11,10 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/TMS360/backend-pkg/consts"
@@ -26,6 +28,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 )
 
@@ -36,6 +39,7 @@ const callerCheckToken = "caller-check-internal-token"
 
 type seenCaller struct {
 	caller, actor *consts.Actor
+	kind          middleware.CallerKind
 	internalToken bool // the call carried an internal token
 }
 
@@ -47,10 +51,11 @@ type callerServer struct {
 
 func (s *callerServer) saw(ctx context.Context) {
 	actor, _ := middleware.GetActor(ctx)
+	caller, kind := middleware.VerifiedCaller(ctx)
 	md, _ := metadata.FromIncomingContext(ctx)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.seen = append(s.seen, seenCaller{caller: middleware.VerifiedCaller(ctx), actor: actor, internalToken: len(md.Get("x-internal-token")) > 0})
+	s.seen = append(s.seen, seenCaller{caller: caller, kind: kind, actor: actor, internalToken: len(md.Get("x-internal-token")) > 0})
 }
 
 func (s *callerServer) take() []seenCaller {
@@ -99,14 +104,19 @@ func startCallerServer(t *testing.T, cfg middleware.CallerCheckConfig) (*callerS
 // serveCallers starts a checked gRPC server for handler and returns its address.
 func serveCallers(t *testing.T, cfg middleware.CallerCheckConfig, handler healthpb.HealthServer) string {
 	t.Helper()
+	lis, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	serveCallersOn(t, lis, cfg, handler)
+	return lis.Addr().String()
+}
+
+func serveCallersOn(t *testing.T, lis net.Listener, cfg middleware.CallerCheckConfig, handler healthpb.HealthServer) {
+	t.Helper()
 	check := middleware.NewCallerCheck(cfg)
 	srv := grpc.NewServer(grpc.UnaryInterceptor(check.Unary()), grpc.StreamInterceptor(check.Stream()))
 	healthpb.RegisterHealthServer(srv, handler)
-	lis, err := net.Listen("tcp", "127.0.0.1:0")
-	require.NoError(t, err)
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(srv.Stop)
-	return lis.Addr().String()
 }
 
 func dialCaller(t *testing.T, addr string, opts ...grpc.DialOption) healthpb.HealthClient {
@@ -129,12 +139,16 @@ func callBoth(ctx context.Context, c healthpb.HealthClient) (unary, stream error
 	return unary, stream
 }
 
-func callerToken(t *testing.T, key *rsa.PrivateKey, user, company uuid.UUID, exp time.Time) string {
+func callerToken(t *testing.T, key *rsa.PrivateKey, user, company uuid.UUID, exp time.Time, change ...func(*consts.UserClaims)) string {
 	t.Helper()
-	token, err := jwt.NewWithClaims(jwt.SigningMethodRS256, &consts.UserClaims{
+	claims := &consts.UserClaims{
 		UserID: user, CompanyID: &company,
 		RegisteredClaims: jwt.RegisteredClaims{ExpiresAt: jwt.NewNumericDate(exp)},
-	}).SignedString(key)
+	}
+	for _, c := range change {
+		c(claims)
+	}
+	token, err := jwt.NewWithClaims(jwt.SigningMethodRS256, claims).SignedString(key)
 	require.NoError(t, err)
 	return token
 }
@@ -147,6 +161,10 @@ func TestCallerCheck(t *testing.T) {
 	user, company := uuid.New(), uuid.New()
 	valid := callerToken(t, key, user, company, time.Now().Add(time.Hour))
 	expired := callerToken(t, key, user, company, time.Now().Add(-time.Hour))
+	connector := callerToken(t, key, user, company, time.Now().Add(time.Hour), func(c *consts.UserClaims) {
+		c.Audience = jwt.ClaimStrings{consts.ConnectorAudience}
+	})
+	broker := callerToken(t, key, user, company, time.Now().Add(time.Hour), func(c *consts.UserClaims) { c.ActorType = consts.ActorBroker })
 	foreign := callerToken(t, otherKey, user, company, time.Now().Add(time.Hour))
 
 	full := middleware.CallerCheckConfig{PublicKey: &key.PublicKey, InternalToken: callerCheckToken}
@@ -154,26 +172,27 @@ func TestCallerCheck(t *testing.T) {
 	noToken := middleware.CallerCheckConfig{PublicKey: &key.PublicKey}
 
 	cases := []struct {
-		name     string
-		cfg      middleware.CallerCheckConfig
-		md       []string
-		verified bool
-		system   bool
-		log      string
+		name string
+		cfg  middleware.CallerCheckConfig
+		md   []string
+		kind middleware.CallerKind // "" when nobody is verified
+		log  string
 	}{
-		{"user token", full, []string{"authorization", "Bearer " + valid}, true, false, `proof="user token"`},
-		{"internal token", full, []string{"x-internal-token", callerCheckToken, "x-actor-id", user.String(), "x-company-id", company.String()}, true, true, `proof="internal token"`},
-		{"internal token without a key", noKey, []string{"x-internal-token", callerCheckToken}, true, true, `proof="internal token"`},
-		{"no proof", full, nil, false, false, `reason="no caller proof"`},
-		{"wrong internal token", full, []string{"x-internal-token", "wrong-secret"}, false, false, `reason="internal token mismatch"`},
-		{"wrong internal token beside a valid user", full, []string{"x-internal-token", "wrong-secret", "authorization", "Bearer " + valid}, false, false, `reason="internal token mismatch"`},
-		{"empty internal token, none configured", noToken, []string{"x-internal-token", ""}, false, false, `reason="internal token not configured"`},
-		{"expired user token", full, []string{"authorization", "Bearer " + expired}, false, false, `reason="expired user token"`},
-		{"user token of another key", full, []string{"authorization", "Bearer " + foreign}, false, false, `reason="invalid user token"`},
-		{"not a token", full, []string{"authorization", "Bearer not-a-jwt"}, false, false, `reason="invalid user token"`},
-		{"user token without a key", noKey, []string{"authorization", "Bearer " + valid}, false, false, `reason="public key not configured"`},
+		{"user token", full, []string{"authorization", "Bearer " + valid}, middleware.CallerUser, "kind=user"},
+		{"connector token", full, []string{"authorization", "Bearer " + connector}, middleware.CallerConnector, "kind=connector"},
+		{"broker token", full, []string{"authorization", "Bearer " + broker}, middleware.CallerBroker, "kind=broker"},
+		{"internal token", full, []string{"x-internal-token", callerCheckToken, "x-actor-id", user.String(), "x-company-id", company.String()}, middleware.CallerInternal, "kind=internal"},
+		{"internal token without a key", noKey, []string{"x-internal-token", callerCheckToken}, middleware.CallerInternal, "kind=internal"},
+		{"no proof", full, nil, "", `reason="no caller proof"`},
+		{"wrong internal token", full, []string{"x-internal-token", "wrong-secret"}, "", `reason="internal token mismatch"`},
+		{"wrong internal token beside a valid user", full, []string{"x-internal-token", "wrong-secret", "authorization", "Bearer " + valid}, "", `reason="internal token mismatch"`},
+		{"empty internal token, none configured", noToken, []string{"x-internal-token", ""}, "", `reason="internal token not configured"`},
+		{"expired user token", full, []string{"authorization", "Bearer " + expired}, "", `reason="expired user token"`},
+		{"user token of another key", full, []string{"authorization", "Bearer " + foreign}, "", `reason="invalid user token"`},
+		{"not a token", full, []string{"authorization", "Bearer not-a-jwt"}, "", `reason="invalid user token"`},
+		{"user token without a key", noKey, []string{"authorization", "Bearer " + valid}, "", `reason="public key not configured"`},
 	}
-	for _, mode := range []string{"", "observe", middleware.CallerCheckEnforce} {
+	for _, mode := range []string{"", " Log-Only ", "unknown", middleware.CallerCheckEnforce, " Enforce "} {
 		for _, tc := range cases {
 			t.Run("mode="+mode+"/"+tc.name, func(t *testing.T) {
 				tc.cfg.Mode = mode
@@ -183,7 +202,7 @@ func TestCallerCheck(t *testing.T) {
 
 				unary, stream := callBoth(ctx, client)
 				seen := srv.take()
-				if mode == middleware.CallerCheckEnforce && !tc.verified {
+				if strings.EqualFold(strings.TrimSpace(mode), middleware.CallerCheckEnforce) && tc.kind == "" {
 					require.Equal(t, codes.Unauthenticated, status.Code(unary))
 					require.Equal(t, codes.Unauthenticated, status.Code(stream))
 					require.Empty(t, seen)
@@ -194,16 +213,17 @@ func TestCallerCheck(t *testing.T) {
 				}
 				for _, s := range seen {
 					require.Nil(t, s.actor, "the check must not put an Actor into the context")
-					require.Equal(t, tc.verified, s.caller != nil)
-					if tc.verified {
-						require.Equal(t, tc.system, s.caller.IsSystem)
+					require.Equal(t, tc.kind, s.kind)
+					require.Equal(t, tc.kind != "", s.caller != nil)
+					if s.caller != nil {
+						require.Equal(t, tc.kind == middleware.CallerInternal, s.caller.IsSystem)
 					}
 				}
 				out := logs.String()
 				require.Contains(t, out, tc.log)
 				require.Contains(t, out, "method=/grpc.health.v1.Health/Check")
 				require.Contains(t, out, "method=/grpc.health.v1.Health/Watch")
-				for _, secret := range []string{valid, expired, foreign, callerCheckToken, "wrong-secret", "not-a-jwt"} {
+				for _, secret := range []string{valid, connector, broker, expired, foreign, callerCheckToken, "wrong-secret", "not-a-jwt"} {
 					require.NotContains(t, out, secret)
 				}
 
@@ -341,7 +361,10 @@ type relayServer struct {
 
 func (s *relayServer) relay(ctx context.Context) error {
 	if s.passOn {
-		ctx = middleware.WithActor(ctx, middleware.VerifiedCaller(ctx))
+		ctx = middleware.WithVerifiedCaller(ctx)
+		if actor, err := middleware.GetActor(ctx); err == nil && actor == nil {
+			return errors.New("a nil actor was put into the context")
+		}
 	}
 	unary, stream := callBoth(ctx, s.next)
 	return errors.Join(unary, stream)
@@ -396,4 +419,116 @@ func TestCallerSentOnwardByAHandler(t *testing.T) {
 			})
 		}
 	}
+}
+
+func TestCallerCheckMode(t *testing.T) {
+	for mode, want := range map[string]string{
+		"": "mode=log-only", "LOG-ONLY": "mode=log-only", "ENFORCE ": "mode=enforce", "true": "mode=log-only",
+	} {
+		_, _, logs := startCallerServer(t, middleware.CallerCheckConfig{Mode: mode})
+		out := logs.String()
+		require.Equal(t, 1, strings.Count(out, "grpc caller check active"))
+		require.Contains(t, out, want)
+		require.Equal(t, mode == "true", strings.Contains(out, "unknown mode"), mode)
+	}
+}
+
+func TestCallerCheckExemptMethod(t *testing.T) {
+	srv, addr, logs := startCallerServer(t, middleware.CallerCheckConfig{
+		Mode: middleware.CallerCheckEnforce, Exempt: []string{healthpb.Health_Check_FullMethodName},
+	})
+	unary, stream := callBoth(context.Background(), dialCaller(t, addr))
+	require.NoError(t, unary)
+	require.Equal(t, codes.Unauthenticated, status.Code(stream), "only the listed method is exempt")
+	require.Len(t, srv.take(), 1)
+	require.NotContains(t, logs.String(), "method="+healthpb.Health_Check_FullMethodName)
+}
+
+// panicHandler is a log handler that always fails.
+type panicHandler struct{ slog.Handler }
+
+func (panicHandler) Enabled(context.Context, slog.Level) bool  { return true }
+func (panicHandler) Handle(context.Context, slog.Record) error { panic("log handler") }
+
+// A failing log changes no outcome and leaves the server running.
+func TestCallerCheckSurvivesAFailingLog(t *testing.T) {
+	proof := metadata.AppendToOutgoingContext(context.Background(), "x-internal-token", callerCheckToken)
+	for _, mode := range []string{middleware.CallerCheckLogOnly, middleware.CallerCheckEnforce} {
+		srv := &callerServer{}
+		client := dialCaller(t, serveCallers(t, middleware.CallerCheckConfig{
+			InternalToken: callerCheckToken, Mode: mode, Log: slog.New(panicHandler{}),
+		}, srv))
+		for range 2 {
+			unary, stream := callBoth(context.Background(), client)
+			want := codes.OK
+			if mode == middleware.CallerCheckEnforce {
+				want = codes.Unauthenticated
+			}
+			require.Equal(t, want, status.Code(unary))
+			require.Equal(t, want, status.Code(stream))
+			unary, stream = callBoth(proof, client)
+			require.NoError(t, unary)
+			require.NoError(t, stream)
+		}
+	}
+}
+
+// noAddrListener hands out connections that do not know their peer's address.
+type noAddrListener struct{ net.Listener }
+
+type noAddrConn struct{ net.Conn }
+
+func (noAddrConn) RemoteAddr() net.Addr { return nil }
+
+func (l noAddrListener) Accept() (net.Conn, error) {
+	conn, err := l.Listener.Accept()
+	if err != nil {
+		return nil, err
+	}
+	return noAddrConn{conn}, nil
+}
+
+func TestCallerCheckWithoutAPeerAddress(t *testing.T) {
+	lis, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	srv := &callerServer{}
+	serveCallersOn(t, noAddrListener{lis}, middleware.CallerCheckConfig{}, srv)
+	unary, stream := callBoth(context.Background(), dialCaller(t, lis.Addr().String()))
+	require.NoError(t, unary)
+	require.NoError(t, stream)
+	require.Len(t, srv.take(), 2)
+}
+
+// Every caller has its own address here, as with many short-lived containers.
+func TestCallerCheckLineLimit(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		logs := &lockedBuffer{}
+		check := middleware.NewCallerCheck(middleware.CallerCheckConfig{Log: slog.New(slog.NewTextHandler(logs, nil))}).Unary()
+		call := func(host int, method string) {
+			ctx := peer.NewContext(context.Background(), &peer.Peer{Addr: &net.TCPAddr{IP: net.IPv4(10, 0, byte(host>>8), byte(host)), Port: 1}})
+			served := false
+			_, err := check(ctx, nil, &grpc.UnaryServerInfo{FullMethod: method}, func(context.Context, any) (any, error) {
+				served = true
+				return nil, nil
+			})
+			require.NoError(t, err)
+			require.True(t, served)
+		}
+		for i := range 5000 {
+			call(i, "/a.B/C")
+		}
+		call(0, "/a.B/D")
+		out := logs.String()
+		require.Equal(t, 500, strings.Count(out, "caller not verified"))
+		require.Equal(t, 1, strings.Count(out, "line limit reached"))
+		require.NotContains(t, out, "left out")
+
+		time.Sleep(time.Hour + time.Second)
+		call(0, "/a.B/C")
+		out = logs.String()
+		require.Contains(t, out, "total=4501")
+		require.Contains(t, out, "/a.B/C no caller proof:4500")
+		require.Contains(t, out, "/a.B/D no caller proof:1")
+		require.Equal(t, 501, strings.Count(out, "caller not verified"))
+	})
 }

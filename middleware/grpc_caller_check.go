@@ -7,6 +7,7 @@ import (
 	"errors"
 	"log/slog"
 	"net"
+	"strings"
 	"sync"
 	"time"
 
@@ -19,9 +20,22 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// CallerCheckEnforce is the CallerCheckConfig.Mode that refuses calls. Any
-// other value, the empty one included, only logs.
-const CallerCheckEnforce = "enforce"
+// The modes of a CallerCheck. Case and surrounding spaces do not matter. Empty
+// means log-only; an unknown value does too, and is warned about at start.
+const (
+	CallerCheckLogOnly = "log-only"
+	CallerCheckEnforce = "enforce"
+)
+
+// CallerKind is the kind of proof a verified caller gave.
+type CallerKind string
+
+const (
+	CallerUser      CallerKind = "user"      // a signed-in user's token
+	CallerConnector CallerKind = "connector" // a user's token held by the AI connector
+	CallerBroker    CallerKind = "broker"    // a broker user's token
+	CallerInternal  CallerKind = "internal"  // the internal token of a service
+)
 
 // CallerCheckConfig configures a CallerCheck.
 type CallerCheckConfig struct {
@@ -32,6 +46,9 @@ type CallerCheckConfig struct {
 	InternalToken string
 	// Mode is the service's GRPC_CALLER_CHECK setting.
 	Mode string
+	// Exempt lists full method names that are neither checked nor logged, for
+	// example "/grpc.health.v1.Health/Check". Empty by default.
+	Exempt []string
 	// Log defaults to slog.Default().
 	Log *slog.Logger
 }
@@ -41,28 +58,48 @@ type CallerCheckConfig struct {
 // not put an Actor into the context, so tenant scoping in the handlers stays as
 // it was; read the result with VerifiedCaller.
 //
+// Verified says who is calling, not what they may do. Every CallerKind counts,
+// connector and broker tokens included, so a handler that writes checks the
+// kind and the permission itself.
+//
 // In log-only mode every call reaches its handler, whatever proof it carries.
 // With CallerCheckEnforce a call without a verified caller is refused with
-// codes.Unauthenticated.
+// codes.Unauthenticated. The check never panics: a call it fails on counts as
+// not verified, and a failing log does not change the outcome.
 type CallerCheck struct {
 	publicKey     *rsa.PublicKey
 	internalToken string
 	enforce       bool
+	exempt        map[string]struct{}
 	log           *callerLog
 }
 
-// NewCallerCheck builds the check. Use one per server for both interceptors.
+// NewCallerCheck builds the check and logs its mode. Use one per server for both
+// interceptors.
 func NewCallerCheck(cfg CallerCheckConfig) *CallerCheck {
 	log := cfg.Log
 	if log == nil {
 		log = slog.Default()
 	}
-	return &CallerCheck{
+	c := &CallerCheck{
 		publicKey:     cfg.PublicKey,
 		internalToken: cfg.InternalToken,
-		enforce:       cfg.Mode == CallerCheckEnforce,
-		log:           &callerLog{log: log, seen: map[string]struct{}{}, since: time.Now()},
+		exempt:        make(map[string]struct{}, len(cfg.Exempt)),
+		log:           &callerLog{log: log, since: time.Now(), seen: map[string]struct{}{}, leftOut: map[string]int{}},
 	}
+	for _, method := range cfg.Exempt {
+		c.exempt[method] = struct{}{}
+	}
+	mode := CallerCheckLogOnly
+	switch strings.ToLower(strings.TrimSpace(cfg.Mode)) {
+	case CallerCheckEnforce:
+		mode, c.enforce = CallerCheckEnforce, true
+	case CallerCheckLogOnly, "":
+	default:
+		c.log.write(context.Background(), slog.LevelWarn, "grpc caller check: unknown mode, only logging", "configured", cfg.Mode)
+	}
+	c.log.write(context.Background(), slog.LevelInfo, "grpc caller check active", "mode", mode, "exempt", cfg.Exempt)
+	return c
 }
 
 // Unary is the check for unary calls.
@@ -87,106 +124,160 @@ func (c *CallerCheck) Stream() grpc.StreamServerInterceptor {
 	}
 }
 
+type verifiedCaller struct {
+	actor *consts.Actor
+	kind  CallerKind
+}
+
 type verifiedCallerKey struct{}
 
-// VerifiedCaller is the caller CallerCheck verified, nil when it verified none.
-// A handler that calls another service on the caller's behalf passes it on with
-// WithActor(ctx, VerifiedCaller(ctx)); AuthClientInterceptor does the rest.
-func VerifiedCaller(ctx context.Context) *consts.Actor {
-	actor, _ := ctx.Value(verifiedCallerKey{}).(*consts.Actor)
-	return actor
+// VerifiedCaller is the caller CallerCheck verified and the kind of proof it
+// gave, or nil and "" when it verified none.
+func VerifiedCaller(ctx context.Context) (*consts.Actor, CallerKind) {
+	caller, _ := ctx.Value(verifiedCallerKey{}).(verifiedCaller)
+	return caller.actor, caller.kind
+}
+
+// WithVerifiedCaller returns a context for calls to other services on behalf of
+// the verified caller: AuthClientInterceptor then sends that caller's proof. It
+// returns ctx unchanged when no caller was verified.
+//
+// Use it for outgoing calls only. It sets the Actor, which changes the company
+// filter of database work done on the returned context.
+func WithVerifiedCaller(ctx context.Context) context.Context {
+	actor, _ := VerifiedCaller(ctx)
+	if actor == nil {
+		return ctx
+	}
+	return WithActor(ctx, actor)
 }
 
 func (c *CallerCheck) check(ctx context.Context, method string) (context.Context, error) {
-	actor, detail := c.verify(ctx)
+	if _, ok := c.exempt[method]; ok {
+		return ctx, nil
+	}
+	actor, kind, reason := c.verify(ctx)
 	switch {
 	case actor != nil:
-		c.log.once(ctx, slog.LevelInfo, "grpc caller verified", method, "proof", detail)
-		return context.WithValue(ctx, verifiedCallerKey{}, actor), nil
+		c.log.once(ctx, slog.LevelInfo, "grpc caller verified", method, "kind", string(kind))
+		return context.WithValue(ctx, verifiedCallerKey{}, verifiedCaller{actor, kind}), nil
 	case c.enforce:
-		c.log.once(ctx, slog.LevelWarn, "grpc call refused: caller not verified", method, "reason", detail)
+		c.log.once(ctx, slog.LevelWarn, "grpc call refused: caller not verified", method, "reason", reason)
 		return nil, status.Error(codes.Unauthenticated, "caller not verified")
 	default:
-		c.log.once(ctx, slog.LevelWarn, "grpc call served: caller not verified", method, "reason", detail)
+		c.log.once(ctx, slog.LevelWarn, "grpc call served: caller not verified", method, "reason", reason)
 		return ctx, nil
 	}
 }
 
-// verify returns the caller and the kind of proof, or nil and the reason. As in
+// verify returns the caller and its kind, or nil and the reason. As in
 // AuthServerInterceptor, a call that sends an internal token is judged by it
 // alone. The reasons never carry any part of a token.
-func (c *CallerCheck) verify(ctx context.Context) (*consts.Actor, string) {
+func (c *CallerCheck) verify(ctx context.Context) (actor *consts.Actor, kind CallerKind, reason string) {
+	defer func() {
+		if recover() != nil {
+			actor, kind, reason = nil, "", "check failed"
+		}
+	}()
 	md, _ := metadata.FromIncomingContext(ctx)
 	if sent := md.Get("x-internal-token"); len(sent) > 0 {
 		switch {
 		case c.internalToken == "":
-			return nil, "internal token not configured"
+			return nil, "", "internal token not configured"
 		case subtle.ConstantTimeCompare([]byte(sent[0]), []byte(c.internalToken)) != 1:
-			return nil, "internal token mismatch"
+			return nil, "", "internal token mismatch"
 		}
-		return buildSystemActorFromMetadata(md), "internal token"
+		return buildSystemActorFromMetadata(md), CallerInternal, ""
 	}
 	auth := md.Get("authorization")
 	switch {
 	case len(auth) == 0:
-		return nil, "no caller proof"
+		return nil, "", "no caller proof"
 	case c.publicKey == nil:
-		return nil, "public key not configured"
+		return nil, "", "public key not configured"
 	}
 	actor, err := parseAuthToken(auth[0], c.publicKey)
 	switch {
 	case errors.Is(err, jwt.ErrTokenExpired):
-		return nil, "expired user token"
+		return nil, "", "expired user token"
 	case err != nil:
-		return nil, "invalid user token"
+		return nil, "", "invalid user token"
+	case actor.Connector:
+		return actor, CallerConnector, ""
+	case actor.Claims.ActorType == consts.ActorBroker:
+		return actor, CallerBroker, ""
 	}
-	return actor, "user token"
+	return actor, CallerUser, ""
 }
 
 const (
-	callerLogWindow  = time.Hour
-	callerLogMaxKeys = 500
+	callerLogWindow   = time.Hour
+	callerLogMaxLines = 500
 )
 
-// callerLog writes each (message, method, caller host, detail) once per window,
-// so a busy method does not flood the log. The window ends after an hour or at
-// callerLogMaxKeys keys, with a count of the lines held back.
+// callerLog writes each (message, method, caller host, detail) once per window
+// and at most callerLogMaxLines lines in a window, so neither a busy method nor
+// many callers flood the log. The first call after the window logs how many
+// calls it left out, per method and detail.
 type callerLog struct {
-	log      *slog.Logger
-	mu       sync.Mutex
-	seen     map[string]struct{}
-	heldBack int
-	since    time.Time
+	log     *slog.Logger
+	mu      sync.Mutex
+	since   time.Time
+	seen    map[string]struct{}
+	leftOut map[string]int
 }
 
 func (l *callerLog) once(ctx context.Context, level slog.Level, msg, method, detailKey, detail string) {
-	host := ""
-	if p, ok := peer.FromContext(ctx); ok {
-		host = p.Addr.String()
-		if h, _, err := net.SplitHostPort(host); err == nil {
-			host = h // the port changes per connection
+	defer func() { _ = recover() }()
+	host := peerHost(ctx)
+	ended, first, full := l.admit(msg+"|"+method+"|"+host+"|"+detail, method+" "+detail)
+	if len(ended) > 0 {
+		total := 0
+		for _, n := range ended {
+			total += n
 		}
+		l.write(ctx, slog.LevelInfo, "grpc caller check: calls left out of the log", "total", total, "calls", ended)
 	}
-	key := msg + "|" + method + "|" + host + "|" + detail
+	if first {
+		l.write(ctx, level, msg, "method", method, "peer", host, detailKey, detail)
+	}
+	if full {
+		l.write(ctx, slog.LevelWarn, "grpc caller check: line limit reached, new callers are only counted", "limit", callerLogMaxLines)
+	}
+}
 
+// admit counts one call. It returns the counts of a window that just ended,
+// whether to write this call's line, and whether that line is the last one.
+func (l *callerLog) admit(key, group string) (ended map[string]int, first, full bool) {
 	l.mu.Lock()
-	ended := 0
-	if time.Since(l.since) > callerLogWindow || len(l.seen) >= callerLogMaxKeys {
-		ended = l.heldBack
-		l.seen, l.heldBack, l.since = map[string]struct{}{}, 0, time.Now()
+	defer l.mu.Unlock()
+	if time.Since(l.since) > callerLogWindow {
+		ended = l.leftOut
+		l.since, l.seen, l.leftOut = time.Now(), map[string]struct{}{}, map[string]int{}
 	}
-	_, repeat := l.seen[key]
-	if repeat {
-		l.heldBack++
-	} else {
-		l.seen[key] = struct{}{}
+	if _, repeat := l.seen[key]; repeat || len(l.seen) >= callerLogMaxLines {
+		l.leftOut[group]++
+		return ended, false, false
 	}
-	l.mu.Unlock()
+	l.seen[key] = struct{}{}
+	return ended, true, len(l.seen) == callerLogMaxLines
+}
 
-	if ended > 0 {
-		l.log.InfoContext(ctx, "grpc caller check: repeated lines held back", "count", ended)
+func (l *callerLog) write(ctx context.Context, level slog.Level, msg string, args ...any) {
+	defer func() { _ = recover() }()
+	l.log.Log(ctx, level, msg, args...)
+}
+
+// peerHost is the caller's address without the port, which changes per
+// connection; "" when it is not known.
+func peerHost(ctx context.Context) string {
+	p, ok := peer.FromContext(ctx)
+	if !ok || p.Addr == nil {
+		return ""
 	}
-	if !repeat {
-		l.log.Log(ctx, level, msg, "method", method, "peer", host, detailKey, detail)
+	addr := p.Addr.String()
+	if host, _, err := net.SplitHostPort(addr); err == nil {
+		return host
 	}
+	return addr
 }

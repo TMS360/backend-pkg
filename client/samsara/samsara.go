@@ -670,7 +670,7 @@ func NewClient(cfg config.SamsaraConfig, apiKey string) (*Client, error) {
 		return nil, ErrOff
 	}
 	return &Client{
-		httpClient: &http.Client{Timeout: 30 * time.Second},
+		httpClient: &http.Client{Timeout: 30 * time.Second, Transport: modeTransport{}},
 		host:       cfg.Host,
 		apiKey:     apiKey,
 	}, nil
@@ -682,7 +682,7 @@ func NewClientWithToken(apiKey string) (*Client, error) {
 		return nil, ErrOff
 	}
 	return &Client{
-		httpClient: &http.Client{Timeout: 30 * time.Second},
+		httpClient: &http.Client{Timeout: 30 * time.Second, Transport: modeTransport{}},
 		host:       "https://api.samsara.com",
 		apiKey:     apiKey,
 	}, nil

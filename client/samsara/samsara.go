@@ -1899,17 +1899,18 @@ func (c *Client) GetAlertConfiguration(ctx context.Context, alertID string) (*Al
 	return nil, fmt.Errorf("%w: alert configuration %s", ErrNotFound, alertID)
 }
 
-// UpdateAlertConfiguration обновляет существующую конфигурацию алерта
-func (c *Client) UpdateAlertConfiguration(ctx context.Context, alertID string, updates map[string]interface{}) (*AlertConfiguration, error) {
-	if alertID == "" {
-		return nil, errors.New("samsara: alert configuration id is empty")
+// UpdateAlertConfiguration обновляет существующую конфигурацию алерта. Like
+// DeleteAlertConfiguration, it refuses an alert that is not only the caller's.
+func (c *Client) UpdateAlertConfiguration(ctx context.Context, alert AlertConfiguration, ownWebhookIDs []string, updates map[string]interface{}) (*AlertConfiguration, error) {
+	if err := alert.checkOwned(ownWebhookIDs); err != nil {
+		return nil, err
 	}
 	// Samsara reads the id from the body, not from the path.
 	payload := maps.Clone(updates)
 	if payload == nil {
 		payload = map[string]interface{}{}
 	}
-	payload["id"] = alertID
+	payload["id"] = alert.ID
 	bodyBytes, err := json.Marshal(payload)
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal updates: %w", err)
@@ -1946,42 +1947,71 @@ func (c *Client) UpdateAlertConfiguration(ctx context.Context, alertID string, u
 	return &alertResponse.Data, nil
 }
 
-// ErrAlertNotOwned is returned by DeleteAlertConfiguration for an alert that does
-// not send only to the caller's own webhooks.
+// ErrAlertNotOwned is returned, before any request, for a change or a delete of an
+// alert that does not send only to the caller's own webhooks.
 var ErrAlertNotOwned = errors.New("samsara: alert configuration does not belong to the caller")
 
-// WebhookIDs lists the webhooks the alert sends to.
+// WebhookIDs lists the webhooks the alert sends to. The alert may do more than
+// that: use SendsOnlyTo to decide whose it is.
 func (a AlertConfiguration) WebhookIDs() []string {
 	var out []string
 	for _, action := range a.Actions {
-		webhooks, ok := action.ActionParams["webhooks"].(map[string]interface{})
-		if !ok {
-			continue
-		}
-		switch ids := webhooks["webhookIds"].(type) {
-		case []string: // built in Go
-			out = append(out, ids...)
-		case []interface{}: // read from JSON
-			for _, raw := range ids {
-				if id, ok := raw.(string); ok {
-					out = append(out, id)
-				}
-			}
-		}
+		ids, _ := action.webhookIDs()
+		out = append(out, ids...)
 	}
 	return out
 }
 
-// SendsOnlyTo reports whether the alert has a webhook and every one of its
-// webhooks is in webhookIDs.
+// SendsOnlyTo reports whether everything the alert does is known and goes to
+// webhookIDs: every action is a webhook action with a well-formed, non-empty list
+// of ids, and every id is in webhookIDs. Anything else, such as an e-mail action
+// added in the dashboard or an action this client does not know, makes it false.
 func (a AlertConfiguration) SendsOnlyTo(webhookIDs []string) bool {
-	ids := a.WebhookIDs()
-	for _, id := range ids {
-		if id == "" || !slices.Contains(webhookIDs, id) {
+	for _, action := range a.Actions {
+		ids, ok := action.webhookIDs()
+		if !ok {
 			return false
 		}
+		for _, id := range ids {
+			if !slices.Contains(webhookIDs, id) {
+				return false
+			}
+		}
 	}
-	return len(ids) > 0
+	return len(a.Actions) > 0
+}
+
+func (a AlertConfiguration) checkOwned(ownWebhookIDs []string) error {
+	if a.ID == "" {
+		return errors.New("samsara: alert configuration id is empty")
+	}
+	if !a.SendsOnlyTo(ownWebhookIDs) {
+		return fmt.Errorf("%w: %s", ErrAlertNotOwned, a.ID)
+	}
+	return nil
+}
+
+// webhookIDs returns the ids of a webhook action, or false when the action is of
+// another type or its list is missing, empty or malformed.
+func (a AlertAction) webhookIDs() ([]string, bool) {
+	webhooks, ok := a.ActionParams["webhooks"].(map[string]interface{})
+	if !ok || a.ActionTypeID != ActionTypeWebhook {
+		return nil, false
+	}
+	var ids []string
+	switch list := webhooks["webhookIds"].(type) {
+	case []string: // built in Go
+		ids = list
+	case []interface{}: // read from JSON
+		for _, raw := range list {
+			id, _ := raw.(string) // not a text: empty, refused below
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 || slices.Contains(ids, "") {
+		return nil, false
+	}
+	return ids, true
 }
 
 // DeleteAlertConfiguration deletes an alert, as read from the account, that sends
@@ -1993,11 +2023,8 @@ func (a AlertConfiguration) SendsOnlyTo(webhookIDs []string) bool {
 // An alert that is already gone is not an error. Samsara answers 404 for that and
 // for a wrong address alike, so after a 404 the list is read to tell them apart.
 func (c *Client) DeleteAlertConfiguration(ctx context.Context, alert AlertConfiguration, ownWebhookIDs []string) error {
-	if alert.ID == "" {
-		return errors.New("samsara: alert configuration id is empty")
-	}
-	if !alert.SendsOnlyTo(ownWebhookIDs) {
-		return fmt.Errorf("%w: %s", ErrAlertNotOwned, alert.ID)
+	if err := alert.checkOwned(ownWebhookIDs); err != nil {
+		return err
 	}
 
 	resp, err := c.doRequest(ctx, http.MethodDelete, alertConfigurationsPath+"?"+url.Values{"id": {alert.ID}}.Encode(), nil)

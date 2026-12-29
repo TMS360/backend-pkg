@@ -220,12 +220,61 @@ func TestDeleteAlertConfiguration_500StillFails(t *testing.T) {
 	}
 }
 
+// An alert with anything on it that is not a plain webhook action to the caller's
+// own webhooks is neither changed nor deleted. The actions are JSON, as read.
+func TestAlertWithOtherActionsIsLeftAlone(t *testing.T) {
+	const own = `{"actionTypeId":4,"actionParams":{"webhooks":{"webhookIds":["wh-own"]}}}`
+	cases := map[string]struct {
+		actions string
+		owned   bool
+	}{
+		"own webhook":                 {own, true},
+		"own webhook twice":           {own + "," + own, true},
+		"plus e-mail":                 {own + `,{"actionTypeId":1,"actionParams":{"recipients":[{"type":"email"}]}}`, false},
+		"e-mail first":                {`{"actionTypeId":1,"actionParams":{"recipients":[{"type":"email"}]}},` + own, false},
+		"plus SMS":                    {own + `,{"actionTypeId":2,"actionParams":{}}`, false},
+		"plus unknown type":           {own + `,{"actionTypeId":99,"actionParams":{"other":true}}`, false},
+		"unknown type, own id":        {`{"actionTypeId":99,"actionParams":{"webhooks":{"webhookIds":["wh-own"]}}}`, false},
+		"no type":                     {`{"actionParams":{"webhooks":{"webhookIds":["wh-own"]}}}`, false},
+		"plus webhook without params": {own + `,{"actionTypeId":4}`, false},
+		"webhooks is not an object":   {`{"actionTypeId":4,"actionParams":{"webhooks":["wh-own"]}}`, false},
+		"list missing":                {`{"actionTypeId":4,"actionParams":{"webhooks":{}}}`, false},
+		"list empty":                  {`{"actionTypeId":4,"actionParams":{"webhooks":{"webhookIds":[]}}}`, false},
+		"list null":                   {`{"actionTypeId":4,"actionParams":{"webhooks":{"webhookIds":null}}}`, false},
+		"list is a text":              {`{"actionTypeId":4,"actionParams":{"webhooks":{"webhookIds":"wh-own"}}}`, false},
+		"empty id":                    {`{"actionTypeId":4,"actionParams":{"webhooks":{"webhookIds":["wh-own",""]}}}`, false},
+		"number id":                   {`{"actionTypeId":4,"actionParams":{"webhooks":{"webhookIds":["wh-own",7]}}}`, false},
+		"null id":                     {`{"actionTypeId":4,"actionParams":{"webhooks":{"webhookIds":["wh-own",null]}}}`, false},
+		"no actions":                  {``, false},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			var alert AlertConfiguration
+			if err := json.Unmarshal([]byte(`{"id":"a","name":"before","actions":[`+c.actions+`]}`), &alert); err != nil {
+				t.Fatal(err)
+			}
+			account := alertAccount{alerts: []AlertConfiguration{alert}}
+			client := newAlertTestClient(t, account.serve)
+			ownIDs := []string{"wh-own", ""} // an empty own id must not open the check
+
+			_, updateErr := client.UpdateAlertConfiguration(context.Background(), alert, ownIDs, map[string]interface{}{"name": "after"})
+			if errors.Is(updateErr, ErrAlertNotOwned) == c.owned || (account.alerts[0].Name == "after") != c.owned {
+				t.Fatalf("update: err = %v, name = %q, owned %v", updateErr, account.alerts[0].Name, c.owned)
+			}
+			deleteErr := client.DeleteAlertConfiguration(context.Background(), alert, ownIDs)
+			if errors.Is(deleteErr, ErrAlertNotOwned) == c.owned || (len(account.alerts) == 0) != c.owned {
+				t.Fatalf("delete: err = %v, left %d, owned %v", deleteErr, len(account.alerts), c.owned)
+			}
+		})
+	}
+}
+
 func TestGetAndUpdateAlertConfiguration_UseTheDocumentedRoutes(t *testing.T) {
 	account := alertAccount{alerts: []AlertConfiguration{alertTo("a", "wh-own"), alertTo("b", "wh-own")}}
 	client := newAlertTestClient(t, account.serve)
 	updates := map[string]interface{}{"name": "renamed"}
 
-	if _, err := client.UpdateAlertConfiguration(context.Background(), "b", updates); err != nil {
+	if _, err := client.UpdateAlertConfiguration(context.Background(), account.alerts[1], []string{"wh-own"}, updates); err != nil {
 		t.Fatalf("update: %v", err)
 	}
 	if len(updates) != 1 {

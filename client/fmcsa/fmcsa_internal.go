@@ -142,7 +142,7 @@ func (c *client) GetCompany(ctx context.Context, dotNumber string) (*Result, err
 	fmt.Printf("Fmcsa Body: %s\n", string(bodyBytes))
 
 	if resp.StatusCode > 300 {
-		return nil, c.handleAPIError(resp.StatusCode, bodyBytes)
+		return nil, c.handleAPIError(ctx, resp.StatusCode, bodyBytes)
 	}
 
 	var result Result

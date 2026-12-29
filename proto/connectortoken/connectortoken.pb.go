@@ -136,6 +136,167 @@ func (x *ExchangeResponse) GetExpiresAtUnix() int64 {
 	return 0
 }
 
+// Counts and names only: no arguments, no values and no error text.
+type RecordToolCallRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UUID of the call, made by the caller.
+	CallId string `protobuf:"bytes,1,opt,name=call_id,json=callId,proto3" json:"call_id,omitempty"`
+	// The cid claim of the internal token: the id of the personal access token.
+	TokenId string `protobuf:"bytes,2,opt,name=token_id,json=tokenId,proto3" json:"token_id,omitempty"`
+	// Name of the tool, lower case letters and underscores.
+	Tool string `protobuf:"bytes,3,opt,name=tool,proto3" json:"tool,omitempty"`
+	// called, refused, throttled or failed.
+	Outcome string `protobuf:"bytes,4,opt,name=outcome,proto3" json:"outcome,omitempty"`
+	// UUID of the board the call read; empty when there is none.
+	BoardId  string `protobuf:"bytes,5,opt,name=board_id,json=boardId,proto3" json:"board_id,omitempty"`
+	RowCount int32  `protobuf:"varint,6,opt,name=row_count,json=rowCount,proto3" json:"row_count,omitempty"`
+	// Values left out of the answer because the user may not see them there.
+	MaskedCount int32 `protobuf:"varint,7,opt,name=masked_count,json=maskedCount,proto3" json:"masked_count,omitempty"`
+	DurationMs  int32 `protobuf:"varint,8,opt,name=duration_ms,json=durationMs,proto3" json:"duration_ms,omitempty"`
+	// Number of calls this record stands for; 0 means 1. Throttled calls are
+	// recorded once per user and minute, with the tool of the first one.
+	Calls         int32  `protobuf:"varint,9,opt,name=calls,proto3" json:"calls,omitempty"`
+	UserAgent     string `protobuf:"bytes,10,opt,name=user_agent,json=userAgent,proto3" json:"user_agent,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RecordToolCallRequest) Reset() {
+	*x = RecordToolCallRequest{}
+	mi := &file_connectortoken_connectortoken_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordToolCallRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordToolCallRequest) ProtoMessage() {}
+
+func (x *RecordToolCallRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_connectortoken_connectortoken_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecordToolCallRequest.ProtoReflect.Descriptor instead.
+func (*RecordToolCallRequest) Descriptor() ([]byte, []int) {
+	return file_connectortoken_connectortoken_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *RecordToolCallRequest) GetCallId() string {
+	if x != nil {
+		return x.CallId
+	}
+	return ""
+}
+
+func (x *RecordToolCallRequest) GetTokenId() string {
+	if x != nil {
+		return x.TokenId
+	}
+	return ""
+}
+
+func (x *RecordToolCallRequest) GetTool() string {
+	if x != nil {
+		return x.Tool
+	}
+	return ""
+}
+
+func (x *RecordToolCallRequest) GetOutcome() string {
+	if x != nil {
+		return x.Outcome
+	}
+	return ""
+}
+
+func (x *RecordToolCallRequest) GetBoardId() string {
+	if x != nil {
+		return x.BoardId
+	}
+	return ""
+}
+
+func (x *RecordToolCallRequest) GetRowCount() int32 {
+	if x != nil {
+		return x.RowCount
+	}
+	return 0
+}
+
+func (x *RecordToolCallRequest) GetMaskedCount() int32 {
+	if x != nil {
+		return x.MaskedCount
+	}
+	return 0
+}
+
+func (x *RecordToolCallRequest) GetDurationMs() int32 {
+	if x != nil {
+		return x.DurationMs
+	}
+	return 0
+}
+
+func (x *RecordToolCallRequest) GetCalls() int32 {
+	if x != nil {
+		return x.Calls
+	}
+	return 0
+}
+
+func (x *RecordToolCallRequest) GetUserAgent() string {
+	if x != nil {
+		return x.UserAgent
+	}
+	return ""
+}
+
+type RecordToolCallResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RecordToolCallResponse) Reset() {
+	*x = RecordToolCallResponse{}
+	mi := &file_connectortoken_connectortoken_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordToolCallResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordToolCallResponse) ProtoMessage() {}
+
+func (x *RecordToolCallResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_connectortoken_connectortoken_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecordToolCallResponse.ProtoReflect.Descriptor instead.
+func (*RecordToolCallResponse) Descriptor() ([]byte, []int) {
+	return file_connectortoken_connectortoken_proto_rawDescGZIP(), []int{3}
+}
+
 var File_connectortoken_connectortoken_proto protoreflect.FileDescriptor
 
 const file_connectortoken_connectortoken_proto_rawDesc = "" +
@@ -147,9 +308,25 @@ const file_connectortoken_connectortoken_proto_rawDesc = "" +
 	"user_agent\x18\x02 \x01(\tR\tuserAgent\"]\n" +
 	"\x10ExchangeResponse\x12!\n" +
 	"\faccess_token\x18\x01 \x01(\tR\vaccessToken\x12&\n" +
-	"\x0fexpires_at_unix\x18\x02 \x01(\x03R\rexpiresAtUnix2f\n" +
+	"\x0fexpires_at_unix\x18\x02 \x01(\x03R\rexpiresAtUnix\"\xaa\x02\n" +
+	"\x15RecordToolCallRequest\x12\x17\n" +
+	"\acall_id\x18\x01 \x01(\tR\x06callId\x12\x19\n" +
+	"\btoken_id\x18\x02 \x01(\tR\atokenId\x12\x12\n" +
+	"\x04tool\x18\x03 \x01(\tR\x04tool\x12\x18\n" +
+	"\aoutcome\x18\x04 \x01(\tR\aoutcome\x12\x19\n" +
+	"\bboard_id\x18\x05 \x01(\tR\aboardId\x12\x1b\n" +
+	"\trow_count\x18\x06 \x01(\x05R\browCount\x12!\n" +
+	"\fmasked_count\x18\a \x01(\x05R\vmaskedCount\x12\x1f\n" +
+	"\vduration_ms\x18\b \x01(\x05R\n" +
+	"durationMs\x12\x14\n" +
+	"\x05calls\x18\t \x01(\x05R\x05calls\x12\x1d\n" +
+	"\n" +
+	"user_agent\x18\n" +
+	" \x01(\tR\tuserAgent\"\x18\n" +
+	"\x16RecordToolCallResponse2\xcd\x01\n" +
 	"\x0fConnectorTokens\x12S\n" +
-	"\bExchange\x12\".connectortoken.v1.ExchangeRequest\x1a#.connectortoken.v1.ExchangeResponseB4Z2github.com/TMS360/backend-pkg/proto/connectortokenb\x06proto3"
+	"\bExchange\x12\".connectortoken.v1.ExchangeRequest\x1a#.connectortoken.v1.ExchangeResponse\x12e\n" +
+	"\x0eRecordToolCall\x12(.connectortoken.v1.RecordToolCallRequest\x1a).connectortoken.v1.RecordToolCallResponseB4Z2github.com/TMS360/backend-pkg/proto/connectortokenb\x06proto3"
 
 var (
 	file_connectortoken_connectortoken_proto_rawDescOnce sync.Once
@@ -163,16 +340,20 @@ func file_connectortoken_connectortoken_proto_rawDescGZIP() []byte {
 	return file_connectortoken_connectortoken_proto_rawDescData
 }
 
-var file_connectortoken_connectortoken_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_connectortoken_connectortoken_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_connectortoken_connectortoken_proto_goTypes = []any{
-	(*ExchangeRequest)(nil),  // 0: connectortoken.v1.ExchangeRequest
-	(*ExchangeResponse)(nil), // 1: connectortoken.v1.ExchangeResponse
+	(*ExchangeRequest)(nil),        // 0: connectortoken.v1.ExchangeRequest
+	(*ExchangeResponse)(nil),       // 1: connectortoken.v1.ExchangeResponse
+	(*RecordToolCallRequest)(nil),  // 2: connectortoken.v1.RecordToolCallRequest
+	(*RecordToolCallResponse)(nil), // 3: connectortoken.v1.RecordToolCallResponse
 }
 var file_connectortoken_connectortoken_proto_depIdxs = []int32{
 	0, // 0: connectortoken.v1.ConnectorTokens.Exchange:input_type -> connectortoken.v1.ExchangeRequest
-	1, // 1: connectortoken.v1.ConnectorTokens.Exchange:output_type -> connectortoken.v1.ExchangeResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
+	2, // 1: connectortoken.v1.ConnectorTokens.RecordToolCall:input_type -> connectortoken.v1.RecordToolCallRequest
+	1, // 2: connectortoken.v1.ConnectorTokens.Exchange:output_type -> connectortoken.v1.ExchangeResponse
+	3, // 3: connectortoken.v1.ConnectorTokens.RecordToolCall:output_type -> connectortoken.v1.RecordToolCallResponse
+	2, // [2:4] is the sub-list for method output_type
+	0, // [0:2] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -189,7 +370,7 @@ func file_connectortoken_connectortoken_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_connectortoken_connectortoken_proto_rawDesc), len(file_connectortoken_connectortoken_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

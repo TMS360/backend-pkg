@@ -90,7 +90,7 @@ func (c *client) VerifyCompany(ctx context.Context, dotNumber, entityType string
 	// FMCSA live data was unavailable (e.g. QCMobile 5xx/timeout): operating
 	// authority is unknown, not invalid. Surface as retry-later so a degraded
 	// upstream never falsely rejects a legitimate, active broker.
-	if company.VerificationUnavailable() {
+	if company.VerificationUnavailable() || company.AuthorityUnknown(entityType) {
 		return nil, fmcsa_errors.NewCompanyVerificationUnavailableError(503)
 	}
 	if !company.IsValidFor(entityType) {

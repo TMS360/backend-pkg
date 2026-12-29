@@ -4,6 +4,7 @@ import (
 	"context"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"strconv"
 	"strings"
@@ -109,6 +110,11 @@ func TrustedProxyHops() int {
 // Behind the edge (hops > 0) a valid X-Real-IP wins over the chain: the edge
 // sets it to the client itself, while the chain's tail can be a CDN node that
 // changes from request to request (DEV-3291).
+//
+// An internal address (loopback, private, link-local) is never the client: an
+// edge that is itself reached through a local connector writes its own peer into
+// both headers. Such an X-Real-IP is skipped, and so are such entries at the
+// trusted end of the chain (DEV-6495).
 func ResolveClientIP(r *http.Request) string {
 	if r == nil {
 		return ""
@@ -119,24 +125,41 @@ func ResolveClientIP(r *http.Request) string {
 		return normalizeIP(r.RemoteAddr)
 	}
 
-	if realIP := normalizeIP(r.Header.Get(HeaderXRealIP)); realIP != "" {
+	if realIP := normalizeIP(r.Header.Get(HeaderXRealIP)); realIP != "" && !isInternalIP(realIP) {
 		return realIP
 	}
 
-	forwarded := r.Header.Get(HeaderXForwardedFor)
+	// A proxy may add its entry as a second header line: read them as one chain.
+	forwarded := strings.Join(r.Header.Values(HeaderXForwardedFor), ",")
 	if forwarded == "" {
 		return ""
 	}
 
 	parts := strings.Split(forwarded, ",")
-	idx := len(parts) - hops
-	if idx < 0 {
-		// Shorter chain than configured — the topology assumption is off, so the
-		// leftmost entry is the only candidate left. Still never RemoteAddr.
-		idx = 0
+	// A chain shorter than configured means the topology assumption is off, so
+	// the leftmost entry is the only candidate left. Still never RemoteAddr.
+	for idx := max(len(parts)-hops, 0); idx >= 0; idx-- {
+		if ip := normalizeIP(parts[idx]); !isInternalIP(ip) {
+			return ip
+		}
 	}
-	return normalizeIP(parts[idx])
+	return ""
 }
+
+// isInternalIP reports whether ip belongs to our own network rather than to a
+// caller on the internet. "" is not an address, so it is not internal.
+func isInternalIP(ip string) bool {
+	addr, err := netip.ParseAddr(ip)
+	if err != nil {
+		return false
+	}
+	return addr.IsLoopback() || addr.IsPrivate() || addr.IsLinkLocalUnicast() ||
+		addr.IsUnspecified() || carrierNAT.Contains(addr)
+}
+
+// carrierNAT is the shared address space (RFC 6598), used between containers
+// and hosts, never by a caller on the internet.
+var carrierNAT = netip.MustParsePrefix("100.64.0.0/10")
 
 // ResolveUserAgent returns the caller's user-agent, truncated to
 // MaxUserAgentLen. Missing or unparseable yields "" — never an error.

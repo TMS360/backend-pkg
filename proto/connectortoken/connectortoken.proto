@@ -22,6 +22,16 @@ service ConnectorTokens {
   // expired or ineligible token (one answer for all, so nothing is learned
   // from it); Unavailable when a dependency is down. Never a partial answer.
   rpc Exchange(ExchangeRequest) returns (ExchangeResponse);
+
+  // RecordToolCall adds one tool call to the company's activity history. The
+  // user and the company are read from the token's own row, not from the request.
+  // The answer comes after the record is stored. A repeated request with the
+  // same call_id may be stored twice; readers tell that by call_id.
+  //
+  // Refusals: Unauthenticated for a bad exchange secret; InvalidArgument for a
+  // malformed field; NotFound for an unknown token; Unavailable when the record
+  // could not be stored.
+  rpc RecordToolCall(RecordToolCallRequest) returns (RecordToolCallResponse);
 }
 
 message ExchangeRequest {
@@ -36,3 +46,27 @@ message ExchangeResponse {
   string access_token = 1;
   int64 expires_at_unix = 2;
 }
+
+// Counts and names only: no arguments, no values and no error text.
+message RecordToolCallRequest {
+  // UUID of the call, made by the caller.
+  string call_id = 1;
+  // The cid claim of the internal token: the id of the personal access token.
+  string token_id = 2;
+  // Name of the tool, lower case letters and underscores.
+  string tool = 3;
+  // called, refused, throttled or failed.
+  string outcome = 4;
+  // UUID of the board the call read; empty when there is none.
+  string board_id = 5;
+  int32 row_count = 6;
+  // Values left out of the answer because the user may not see them there.
+  int32 masked_count = 7;
+  int32 duration_ms = 8;
+  // Number of calls this record stands for; 0 means 1. Throttled calls are
+  // recorded once per user and minute, with the tool of the first one.
+  int32 calls = 9;
+  string user_agent = 10;
+}
+
+message RecordToolCallResponse {}

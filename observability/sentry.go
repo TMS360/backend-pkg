@@ -9,7 +9,9 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
+	"regexp"
 	"runtime/debug"
 	"slices"
 	"strings"
@@ -78,8 +80,9 @@ func Init(cfg Config) bool {
 		ServerName:       cfg.Service,
 		TracesSampleRate: cfg.TracesSampleRate,
 		// AttachStacktrace ensures plain `errors.New` captures get a stack.
-		AttachStacktrace: true,
-		BeforeSend:       beforeSend,
+		AttachStacktrace:      true,
+		BeforeSend:            beforeSend,
+		BeforeSendTransaction: beforeSendTransaction,
 	}); err != nil {
 		slog.Error("Sentry init failed", "err", err, "service", cfg.Service)
 		return false
@@ -101,6 +104,28 @@ var reportedHeaders = []string{
 	middleware.RequestIDHeader,
 }
 
+// Values in an address that a report shows as REDACTED. The rest stays as it is.
+var (
+	redactedNames = []string{"token", "code", "state", "sig", "key"}
+	redactedPath  = regexp.MustCompile(`(/carrier-packet/links/).+`)
+	queryPart     = regexp.MustCompile(`[^&;]+`)
+)
+
+// redactQueryPart hides the value of one name=value part when its name, decoded,
+// is in redactedNames or cannot be decoded.
+func redactQueryPart(part string) string {
+	raw, _, ok := strings.Cut(part, "=")
+	if !ok {
+		return part
+	}
+	name, err := url.QueryUnescape(raw)
+	name = strings.TrimSpace(strings.TrimPrefix(strings.ToLower(strings.TrimSpace(name)), "amp;"))
+	if err == nil && !slices.Contains(redactedNames, name) {
+		return part
+	}
+	return raw + "=REDACTED"
+}
+
 // trimRequest keeps the parts of an event's request that explain an error (the
 // method, the address, reportedHeaders) and removes the body and the rest.
 func trimRequest(event *sentry.Event) {
@@ -108,11 +133,21 @@ func trimRequest(event *sentry.Event) {
 		return
 	}
 	event.Request.Data = ""
+	event.Request.QueryString = queryPart.ReplaceAllStringFunc(event.Request.QueryString, redactQueryPart)
+	event.Request.URL = redactedPath.ReplaceAllString(event.Request.URL, "${1}REDACTED")
 	for k := range event.Request.Headers {
 		if !slices.ContainsFunc(reportedHeaders, func(h string) bool { return strings.EqualFold(k, h) }) {
 			delete(event.Request.Headers, k)
 		}
 	}
+}
+
+// beforeSendTransaction gives a performance record the same request as an error report.
+func beforeSendTransaction(event *sentry.Event, _ *sentry.EventHint) *sentry.Event {
+	if event != nil {
+		trimRequest(event)
+	}
+	return event
 }
 
 // Flush waits up to timeout for buffered events to be sent. Call from main on

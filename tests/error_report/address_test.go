@@ -17,21 +17,39 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestErrorReportAddress sends real requests and reads the address in the error
-// report and in the performance record that arrive at the receiver.
-func TestErrorReportAddress(t *testing.T) {
+// startReporting points the real client at a local receiver. sent returns what has
+// arrived since the last reset.
+func startReporting(t *testing.T) (sent func() string, reset func()) {
+	t.Helper()
 	var mu sync.Mutex
 	var got strings.Builder
 	receiver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
 		mu.Lock()
+		defer mu.Unlock()
 		got.Write(b)
-		mu.Unlock()
 	}))
-	defer receiver.Close()
+	t.Cleanup(receiver.Close)
 	require.True(t, observability.Init(observability.Config{
 		DSN: strings.Replace(receiver.URL, "http://", "http://key@", 1) + "/1", Env: "test", Service: "report-test",
 	}))
+	sent = func() string {
+		mu.Lock()
+		defer mu.Unlock()
+		return got.String()
+	}
+	reset = func() {
+		mu.Lock()
+		defer mu.Unlock()
+		got.Reset()
+	}
+	return sent, reset
+}
+
+// TestErrorReportAddress sends real requests and reads the address in the error
+// report and in the performance record that arrive at the receiver.
+func TestErrorReportAddress(t *testing.T) {
+	sent, reset := startReporting(t)
 	// Performance records are off in Init; turn them on with the options it set.
 	options := sentry.CurrentHub().Client().Options()
 	options.EnableTracing, options.TracesSampleRate = true, 1
@@ -67,16 +85,12 @@ func TestErrorReportAddress(t *testing.T) {
 		{"/v1/carrier-packet/links/a/" + hidden, "/v1/carrier-packet/links/REDACTED"},
 	} {
 		t.Run(strings.ReplaceAll(tc.address, hidden, "x"), func(t *testing.T) {
-			mu.Lock()
-			got.Reset()
-			mu.Unlock()
+			reset()
 			router.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, tc.address, nil))
 
 			var out string
 			require.Eventually(t, func() bool {
-				mu.Lock()
-				defer mu.Unlock()
-				out = got.String()
+				out = sent()
 				return strings.Contains(out, `"type":"transaction"`) && strings.Contains(out, `"type":"event"`)
 			}, 10*time.Second, 10*time.Millisecond, "no report arrived")
 			require.NotContains(t, out, hidden)

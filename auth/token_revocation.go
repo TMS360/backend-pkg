@@ -32,6 +32,12 @@ import (
 // so the marker is kept comfortably longer than that worst case.
 const TokensValidAfterTTL = 8 * 24 * time.Hour
 
+// SessionRevokedTTL is how long a single-session revocation marker lives.
+// It matches TokensValidAfterTTL so it outlives the longest possible access
+// token (including 7-day dev tokens) plus clock-skew margin, then cleans
+// itself up automatically.
+const SessionRevokedTTL = TokensValidAfterTTL
+
 // RevocationClockSkew is slack applied in the token's favour when comparing iat
 // against the cutoff. iat is stamped by whichever tms-auth replica minted the
 // token and the cutoff by whichever replica handled the revoke; their clocks can
@@ -87,4 +93,39 @@ func TokenRevoked(ctx context.Context, userID uuid.UUID, issuedAt time.Time) (bo
 // when its iat is clearly (by more than RevocationClockSkew) before the cutoff.
 func IssuedBeforeCutoff(issuedAt, cutoff time.Time) bool {
 	return issuedAt.Before(cutoff.Add(-RevocationClockSkew))
+}
+
+func sessionRevokedKey(sessionID string) string {
+	return fmt.Sprintf("session_revoked:%s", sessionID)
+}
+
+// RevokeSessionToken marks a single refresh session ID as revoked in Redis so
+// access tokens carrying that sid are rejected immediately without affecting
+// the user's other active sessions. Empty sessionID is a safe no-op.
+func RevokeSessionToken(ctx context.Context, sessionID string) error {
+	if sessionID == "" {
+		return nil
+	}
+	if err := cache.SetGlobal(ctx, sessionRevokedKey(sessionID), time.Now().Unix(), SessionRevokedTTL); err != nil {
+		return fmt.Errorf("revoke session token: %w", err)
+	}
+	return nil
+}
+
+// SessionRevoked reports whether a specific session ID has been revoked.
+// An empty sessionID (pre-deploy tokens without sid) returns false, nil.
+// Fail-open on Redis trouble matches TokenRevoked: a missing key and any Redis
+// error both return false, with the error returned for warning logs only.
+func SessionRevoked(ctx context.Context, sessionID string) (bool, error) {
+	if sessionID == "" {
+		return false, nil
+	}
+	var revokedAt int64
+	if err := cache.GetGlobal(ctx, sessionRevokedKey(sessionID), &revokedAt); err != nil {
+		if errors.Is(err, redis.Nil) {
+			return false, nil
+		}
+		return false, fmt.Errorf("check session revocation: %w", err)
+	}
+	return true, nil
 }

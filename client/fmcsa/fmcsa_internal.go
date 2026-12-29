@@ -93,7 +93,7 @@ func (c *client) VerifyCompany(ctx context.Context, dotNumber, entityType string
 	if company.VerificationUnavailable() {
 		return nil, fmcsa_errors.NewCompanyVerificationUnavailableError(503)
 	}
-	if !company.IsValid() {
+	if !company.IsValidFor(entityType) {
 		return nil, fmcsa_errors.NewCompanyNoAuthError(400)
 	}
 	if !company.CheckIs(entityType) {

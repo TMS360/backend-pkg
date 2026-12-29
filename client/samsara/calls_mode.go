@@ -50,9 +50,9 @@ func SetCallsMode(mode string, log *slog.Logger) error {
 }
 
 // blockRequests makes the default HTTP transport refuse Samsara addresses, so a
-// service that sends its own requests is covered like this client. The Proxy
-// hook runs before each request and its error aborts it before a connection is
-// opened. A client with its own transport is not covered.
+// service that sends its own requests is covered too. The Proxy hook is skipped
+// for an HTTP/2 connection that is already open, so idle ones are closed. A
+// client with its own transport is not covered.
 func blockRequests() error {
 	transport, ok := http.DefaultTransport.(*http.Transport)
 	if !ok {
@@ -68,7 +68,22 @@ func blockRequests() error {
 		}
 		return next(req)
 	}
+	transport.CloseIdleConnections()
 	return nil
+}
+
+// modeTransport checks the mode before every request of a Client, also of one
+// built before the mode was set.
+type modeTransport struct{}
+
+func (modeTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if IsOff() {
+		if req.Body != nil {
+			_ = req.Body.Close()
+		}
+		return nil, ErrOff
+	}
+	return http.DefaultTransport.RoundTrip(req)
 }
 
 func isSamsaraHost(host string) bool {

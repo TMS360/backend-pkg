@@ -6,17 +6,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/TMS360/backend-pkg/eventlog/events"
 	"github.com/TMS360/backend-pkg/eventlog/outbox"
 	"github.com/TMS360/backend-pkg/tmsdb"
+	"github.com/TMS360/backend-pkg/tmsdb/model"
 	"github.com/google/uuid"
 	kafkaGo "github.com/segmentio/kafka-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"gorm.io/gorm"
 )
 
 type wakeFakeTM struct {
+	tmsdb.TransactionManager
 	mu sync.Mutex
 	fn func()
 }
@@ -24,8 +24,6 @@ type wakeFakeTM struct {
 func (w *wakeFakeTM) WithTransaction(ctx context.Context, fn func(context.Context) error) error {
 	return fn(ctx)
 }
-func (w *wakeFakeTM) GetDB(context.Context) *gorm.DB                     { return nil }
-func (w *wakeFakeTM) Publish(context.Context, *tmsdb.EventBuilder) error { return nil }
 func (w *wakeFakeTM) SetOnOutboxCommit(fn func()) {
 	w.mu.Lock()
 	w.fn = fn
@@ -42,12 +40,12 @@ func (w *wakeFakeTM) fireCommit() {
 
 type wakePollRepo struct {
 	mu     sync.Mutex
-	events []events.OutboxEvent
+	events []*model.OutboxEvent
 }
 
 func (p *wakePollRepo) add() {
 	p.mu.Lock()
-	p.events = append(p.events, events.OutboxEvent{
+	p.events = append(p.events, &model.OutboxEvent{
 		ID:         uuid.New(),
 		EntityID:   uuid.New(),
 		EntityType: "driver",
@@ -62,10 +60,10 @@ func (p *wakePollRepo) pending() int {
 	return len(p.events)
 }
 
-func (p *wakePollRepo) FetchPendingBatch(_ context.Context, _ int) ([]events.OutboxEvent, error) {
+func (p *wakePollRepo) FetchPendingBatch(_ context.Context, _ int) ([]*model.OutboxEvent, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	out := make([]events.OutboxEvent, len(p.events))
+	out := make([]*model.OutboxEvent, len(p.events))
 	copy(out, p.events)
 	return out, nil
 }

@@ -90,6 +90,8 @@ func (c *CallerCheck) Stream() grpc.StreamServerInterceptor {
 type verifiedCallerKey struct{}
 
 // VerifiedCaller is the caller CallerCheck verified, nil when it verified none.
+// A handler that calls another service on the caller's behalf passes it on with
+// WithActor(ctx, VerifiedCaller(ctx)); AuthClientInterceptor does the rest.
 func VerifiedCaller(ctx context.Context) *consts.Actor {
 	actor, _ := ctx.Value(verifiedCallerKey{}).(*consts.Actor)
 	return actor

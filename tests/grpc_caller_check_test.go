@@ -5,6 +5,8 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/rsa"
+	"errors"
+	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
@@ -90,15 +92,21 @@ func startCallerServer(t *testing.T, cfg middleware.CallerCheckConfig) (*callerS
 	t.Helper()
 	logs := &lockedBuffer{}
 	cfg.Log = slog.New(slog.NewTextHandler(logs, nil))
+	handler := &callerServer{}
+	return handler, serveCallers(t, cfg, handler), logs
+}
+
+// serveCallers starts a checked gRPC server for handler and returns its address.
+func serveCallers(t *testing.T, cfg middleware.CallerCheckConfig, handler healthpb.HealthServer) string {
+	t.Helper()
 	check := middleware.NewCallerCheck(cfg)
 	srv := grpc.NewServer(grpc.UnaryInterceptor(check.Unary()), grpc.StreamInterceptor(check.Stream()))
-	handler := &callerServer{}
 	healthpb.RegisterHealthServer(srv, handler)
 	lis, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 	go func() { _ = srv.Serve(lis) }()
 	t.Cleanup(srv.Stop)
-	return handler, lis.Addr().String(), logs
+	return lis.Addr().String()
 }
 
 func dialCaller(t *testing.T, addr string, opts ...grpc.DialOption) healthpb.HealthClient {
@@ -207,28 +215,52 @@ func TestCallerCheck(t *testing.T) {
 	}
 }
 
-// CallerProof against a server that only logs, so that every call arrives and
-// the caller it was given can be read. Unary and streaming calls behave alike.
-func TestCallerProof(t *testing.T) {
+func authClientOptions() []grpc.DialOption {
+	return []grpc.DialOption{
+		grpc.WithUnaryInterceptor(middleware.AuthClientInterceptor(callerCheckToken)),
+		grpc.WithStreamInterceptor(middleware.AuthStreamClientInterceptor(callerCheckToken)),
+	}
+}
+
+// What a call carries: the user's token, the internal token, or nothing.
+const (
+	sendsUser = iota
+	sendsService
+	sendsNothing
+)
+
+func requireSent(t *testing.T, seen []seenCaller, calls, want int, id uuid.UUID, company *uuid.UUID) {
+	t.Helper()
+	require.Len(t, seen, calls)
+	for _, s := range seen {
+		require.Equal(t, want == sendsService, s.internalToken, "internal token sent")
+		if want == sendsNothing {
+			require.Nil(t, s.caller)
+			continue
+		}
+		require.NotNil(t, s.caller)
+		require.Equal(t, want == sendsService, s.caller.IsSystem)
+		require.Equal(t, id, s.caller.ID)
+		require.Equal(t, company, s.caller.GetCompanyID())
+	}
+}
+
+// AuthClientInterceptor and its stream twin against a server that only logs, so
+// that every call arrives and shows what it carried.
+func TestCallerSentByAuthClient(t *testing.T) {
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	require.NoError(t, err)
 	srv, addr, _ := startCallerServer(t, middleware.CallerCheckConfig{PublicKey: &key.PublicKey, InternalToken: callerCheckToken})
-	client := dialCaller(t, addr, middleware.CallerProof(callerCheckToken)...)
+	client := dialCaller(t, addr, authClientOptions()...)
 	user, company := uuid.New(), uuid.New()
 	token := callerToken(t, key, user, company, time.Now().Add(time.Hour))
 	claims := &consts.UserClaims{UserID: user, CompanyID: &company}
 
 	bg := context.Background()
-	web := middleware.WithClientOrigin(bg, &middleware.ClientOrigin{})
-	guest := middleware.WithActor(web, &consts.Actor{IsGuest: true, Claims: claims})
+	guest := middleware.WithActor(bg, &consts.Actor{IsGuest: true, Claims: claims})
 	guestDone, cancel := context.WithCancel(guest)
 	cancel()
 
-	const (
-		asUser = iota
-		asService
-		nothing
-	)
 	cases := []struct {
 		name    string
 		ctx     context.Context
@@ -236,16 +268,14 @@ func TestCallerProof(t *testing.T) {
 		id      uuid.UUID
 		company *uuid.UUID
 	}{
-		{"signed-in user", middleware.WithActor(web, &consts.Actor{ID: user, Token: &token, Claims: claims}), asUser, user, &company},
-		{"system actor", middleware.WithCompanySystemActor(bg, company), asService, uuid.Nil, &company},
-		{"no actor in the background", bg, asService, uuid.Nil, nil},
-		{"actor without a token", middleware.WithActor(bg, &consts.Actor{ID: user, Claims: claims}), asService, user, &company},
-		{"guest", guest, nothing, uuid.Nil, nil},
-		{"guest without a web request", middleware.WithActor(bg, &consts.Actor{IsGuest: true, Claims: claims}), nothing, uuid.Nil, nil},
-		{"guest in a detached context", context.WithoutCancel(guestDone), nothing, uuid.Nil, nil},
-		{"guest cleared from the context", middleware.WithActor(guest, nil), nothing, uuid.Nil, nil},
-		{"web request without an actor", web, nothing, uuid.Nil, nil},
-		{"web request without an actor, detached", context.WithoutCancel(web), nothing, uuid.Nil, nil},
+		{"signed-in user", middleware.WithActor(bg, &consts.Actor{ID: user, Token: &token, Claims: claims}), sendsUser, user, &company},
+		{"system actor", middleware.WithSystemActor(bg), sendsService, uuid.Nil, nil},
+		{"system actor of a company", middleware.WithCompanySystemActor(bg, company), sendsService, uuid.Nil, &company},
+		{"no actor", bg, sendsNothing, uuid.Nil, nil},
+		{"actor without a token", middleware.WithActor(bg, &consts.Actor{ID: user, Claims: claims}), sendsNothing, uuid.Nil, nil},
+		{"guest", guest, sendsNothing, uuid.Nil, nil},
+		{"guest in a detached context", context.WithoutCancel(guestDone), sendsNothing, uuid.Nil, nil},
+		{"cleared actor", middleware.WithActor(guest, nil), sendsNothing, uuid.Nil, nil},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -259,30 +289,18 @@ func TestCallerProof(t *testing.T) {
 			<-done
 			require.NoError(t, unary)
 			require.NoError(t, stream)
-			seen := srv.take()
-			require.Len(t, seen, 2)
-			for _, s := range seen {
-				require.Equal(t, tc.want == asService, s.internalToken, "internal token sent")
-				if tc.want == nothing {
-					require.Nil(t, s.caller)
-					continue
-				}
-				require.NotNil(t, s.caller)
-				require.Equal(t, tc.want == asService, s.caller.IsSystem)
-				require.Equal(t, tc.id, s.caller.ID)
-				require.Equal(t, tc.company, s.caller.GetCompanyID())
-			}
+			requireSent(t, srv.take(), 2, tc.want, tc.id, tc.company)
 		})
 	}
 }
 
-// A route without sign-in that starts a goroutine: on the detached request
-// context nothing is sent, on a fresh context the work is the service's own.
-func TestCallerProofFromAWebRoute(t *testing.T) {
+// A web route without sign-in that starts a goroutine sends nothing, on the
+// detached request context and on a fresh one, unless the work is marked.
+func TestCallerSentFromAWebRoute(t *testing.T) {
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	require.NoError(t, err)
 	srv, addr, _ := startCallerServer(t, middleware.CallerCheckConfig{PublicKey: &key.PublicKey, InternalToken: callerCheckToken})
-	client := dialCaller(t, addr, middleware.CallerProof(callerCheckToken)...)
+	client := dialCaller(t, addr, authClientOptions()...)
 
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
@@ -297,21 +315,85 @@ func TestCallerProofFromAWebRoute(t *testing.T) {
 	router.GET("/detached", func(c *gin.Context) { start(context.WithoutCancel(c.Request.Context())) })
 	router.GET("/cleared", middleware.ClearAuthContext(), func(c *gin.Context) { start(context.WithoutCancel(c.Request.Context())) })
 	router.GET("/fresh", func(*gin.Context) { start(context.Background()) })
+	router.GET("/marked", func(*gin.Context) { start(middleware.WithSystemActor(context.Background())) })
 	web := httptest.NewServer(router)
 	defer web.Close()
 
-	for path, asService := range map[string]bool{"/detached": false, "/cleared": false, "/fresh": true} {
+	for path, want := range map[string]int{
+		"/detached": sendsNothing, "/cleared": sendsNothing, "/fresh": sendsNothing, "/marked": sendsService,
+	} {
 		t.Run(path, func(t *testing.T) {
 			res, err := http.Get(web.URL + path)
 			require.NoError(t, err)
 			require.NoError(t, res.Body.Close())
 			<-done
-			seen := srv.take()
-			require.Len(t, seen, 2)
-			for _, s := range seen {
-				require.Equal(t, asService, s.internalToken)
-				require.Equal(t, asService, s.caller != nil)
-			}
+			requireSent(t, srv.take(), 2, want, uuid.Nil, nil)
 		})
+	}
+}
+
+// relayServer calls the next service from inside its own handlers.
+type relayServer struct {
+	healthpb.UnimplementedHealthServer
+	next   healthpb.HealthClient
+	passOn bool // hand the verified caller on
+}
+
+func (s *relayServer) relay(ctx context.Context) error {
+	if s.passOn {
+		ctx = middleware.WithActor(ctx, middleware.VerifiedCaller(ctx))
+	}
+	unary, stream := callBoth(ctx, s.next)
+	return errors.Join(unary, stream)
+}
+
+func (s *relayServer) Check(ctx context.Context, _ *healthpb.HealthCheckRequest) (*healthpb.HealthCheckResponse, error) {
+	return &healthpb.HealthCheckResponse{}, s.relay(ctx)
+}
+
+func (s *relayServer) Watch(_ *healthpb.HealthCheckRequest, stream grpc.ServerStreamingServer[healthpb.HealthCheckResponse]) error {
+	if err := s.relay(stream.Context()); err != nil {
+		return err
+	}
+	return stream.Send(&healthpb.HealthCheckResponse{})
+}
+
+// A handler that calls onward: a caller nobody verified stays unverified, and a
+// verified one is the same caller at the next service once it is passed on.
+func TestCallerSentOnwardByAHandler(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+	cfg := middleware.CallerCheckConfig{PublicKey: &key.PublicKey, InternalToken: callerCheckToken}
+	last, lastAddr, _ := startCallerServer(t, cfg)
+	user, company := uuid.New(), uuid.New()
+	valid := callerToken(t, key, user, company, time.Now().Add(time.Hour))
+
+	cases := []struct {
+		name string
+		md   []string
+		want int // once the verified caller is passed on
+	}{
+		{"no proof", nil, sendsNothing},
+		{"claimed ids without a token", []string{"x-actor-id", user.String(), "x-company-id", company.String()}, sendsNothing},
+		{"invalid user token", []string{"authorization", "Bearer not-a-jwt"}, sendsNothing},
+		{"wrong internal token", []string{"x-internal-token", "wrong-secret", "x-actor-id", user.String()}, sendsNothing},
+		{"user token", []string{"authorization", "Bearer " + valid}, sendsUser},
+		{"system caller", []string{"x-internal-token", callerCheckToken, "x-actor-id", user.String(), "x-company-id", company.String()}, sendsService},
+	}
+	for _, passOn := range []bool{false, true} {
+		relayAddr := serveCallers(t, cfg, &relayServer{next: dialCaller(t, lastAddr, authClientOptions()...), passOn: passOn})
+		client := dialCaller(t, relayAddr)
+		for _, tc := range cases {
+			t.Run(fmt.Sprintf("passOn=%v/%s", passOn, tc.name), func(t *testing.T) {
+				unary, stream := callBoth(metadata.AppendToOutgoingContext(context.Background(), tc.md...), client)
+				require.NoError(t, unary)
+				require.NoError(t, stream)
+				want := tc.want
+				if !passOn {
+					want = sendsNothing
+				}
+				requireSent(t, last.take(), 4, want, user, &company)
+			})
+		}
 	}
 }

@@ -68,6 +68,40 @@ func (result *Result) VerificationUnavailable() bool {
 		result.LiveDataAvailable != nil && !*result.LiveDataAvailable
 }
 
+// noAuthorityStatuses lists every FMCSA operating status that means the company
+// has no active operating authority. Keep it in step with the office screen's
+// block list (frontend, create-broker/operating-status.ts).
+var noAuthorityStatuses = map[string]struct{}{
+	"NO ACTIVE AUTHORITY": {},
+	"NO AUTHORITY":        {},
+	"NOT AUTHORIZED":      {},
+	"OUT-OF-SERVICE":      {},
+	"INACTIVE":            {},
+	"NOT ACTIVE":          {},
+}
+
+// HasNoAuthority reports whether an operating status says that the company has
+// no active operating authority, ignoring case and spaces around it. A nil
+// status says nothing: see IsValid.
+func HasNoAuthority(status *string) bool {
+	if status == nil {
+		return false
+	}
+	_, bad := noAuthorityStatuses[strings.ToUpper(strings.TrimSpace(*status))]
+	return bad
+}
+
+// IsValidFor is IsValid plus the rule of the entity type: a broker needs active
+// operating authority. A carrier does not: one that works inside a single state
+// runs on an active USDOT without it.
+func (result *Result) IsValidFor(entityType string) bool {
+	if !result.IsValid() {
+		return false
+	}
+	isBroker := strings.EqualFold(strings.TrimSpace(entityType), "broker")
+	return !isBroker || !HasNoAuthority(result.OperatingStatus)
+}
+
 func (result *Result) IsValid() bool {
 	if result.OperatingStatus == nil || strings.TrimSpace(strings.ToUpper(*result.OperatingStatus)) == "NOT AUTHORIZED" {
 		slog.Error("FMCSA result is not authorized", "DOT", result.DotNumber, "MC", result.McNumber)

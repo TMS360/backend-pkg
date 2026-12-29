@@ -1,8 +1,12 @@
 package fmcsa_errors
 
-// CompanyNoAuthError holds the context for a failed MC check
+// CompanyNoAuthError holds the context for a failed MC check. LegalName and
+// OperatingStatus are what FMCSA answered; both are empty when the caller of
+// NewCompanyNoAuthError had no answer at hand.
 type CompanyNoAuthError struct {
-	Status int
+	Status          int
+	LegalName       string
+	OperatingStatus string
 }
 
 func NewCompanyNoAuthError(status int) *CompanyNoAuthError {

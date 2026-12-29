@@ -37,15 +37,15 @@ var (
 	reInt            = regexp.MustCompile(`\b\d+\b`)
 )
 
-// beforeSend runs on every outbound Sentry/Bugsink event: strips the internal
-// gateway header, marks Go module frames as non-in-app, and computes a
+// beforeSend runs on every outbound Sentry/Bugsink event: trims the request
+// (see trimRequest), marks Go module frames as non-in-app, and computes a
 // normalized fingerprint whenever Bugsink's default grouper would split on a
 // dynamic ID or Go duration.
-func beforeSend(event *sentry.Event, hint *sentry.EventHint) *sentry.Event {
-	event = dropGatewayHeader(event, hint)
+func beforeSend(event *sentry.Event, _ *sentry.EventHint) *sentry.Event {
 	if event == nil {
 		return nil
 	}
+	trimRequest(event)
 	markModuleFramesNotInApp(event)
 	normalizeDefaultFingerprint(event)
 	return event

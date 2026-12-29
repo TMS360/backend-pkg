@@ -36,6 +36,7 @@ const (
 	TeamsService_ResolveDriverIDs_FullMethodName              = "/teams.TeamsService/ResolveDriverIDs"
 	TeamsService_GetTeamWeeksForPayroll_FullMethodName        = "/teams.TeamsService/GetTeamWeeksForPayroll"
 	TeamsService_GetCrewAssignmentsHistory_FullMethodName     = "/teams.TeamsService/GetCrewAssignmentsHistory"
+	TeamsService_GetDriverCrewHistory_FullMethodName          = "/teams.TeamsService/GetDriverCrewHistory"
 	TeamsService_GetCrewAssignmentsHistoryBulk_FullMethodName = "/teams.TeamsService/GetCrewAssignmentsHistoryBulk"
 	TeamsService_GetDriverPreferences_FullMethodName          = "/teams.TeamsService/GetDriverPreferences"
 	TeamsService_GetDriverDispatchFacts_FullMethodName        = "/teams.TeamsService/GetDriverDispatchFacts"
@@ -91,6 +92,10 @@ type TeamsServiceClient interface {
 	// The GraphQL query crewAssignmentsHistory serves the same rows to the office
 	// UI from the same service method, so the two doors cannot disagree.
 	GetCrewAssignmentsHistory(ctx context.Context, in *GetCrewAssignmentsHistoryRequest, opts ...grpc.CallOption) (*GetCrewAssignmentsHistoryResponse, error)
+	// DEV-3475: every crew hold one DRIVER was part of between from and to, as the
+	// primary or as the co-driver. Rows are raw holds, not day-collapsed:
+	// started_at / ended_at are exact, and from / to are clipped to the window.
+	GetDriverCrewHistory(ctx context.Context, in *GetDriverCrewHistoryRequest, opts ...grpc.CallOption) (*GetCrewAssignmentsHistoryResponse, error)
 	// DEV-5347: every raw crew hold on MANY trucks or trailers between from and to,
 	// in one call (the utilization report asks for a whole fleet at once). Rows are
 	// raw holds, not day-collapsed; asset_id says which asset each row is about.
@@ -256,6 +261,16 @@ func (c *teamsServiceClient) GetCrewAssignmentsHistory(ctx context.Context, in *
 	return out, nil
 }
 
+func (c *teamsServiceClient) GetDriverCrewHistory(ctx context.Context, in *GetDriverCrewHistoryRequest, opts ...grpc.CallOption) (*GetCrewAssignmentsHistoryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetCrewAssignmentsHistoryResponse)
+	err := c.cc.Invoke(ctx, TeamsService_GetDriverCrewHistory_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *teamsServiceClient) GetCrewAssignmentsHistoryBulk(ctx context.Context, in *GetCrewAssignmentsHistoryBulkRequest, opts ...grpc.CallOption) (*GetCrewAssignmentsHistoryResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetCrewAssignmentsHistoryResponse)
@@ -336,6 +351,10 @@ type TeamsServiceServer interface {
 	// The GraphQL query crewAssignmentsHistory serves the same rows to the office
 	// UI from the same service method, so the two doors cannot disagree.
 	GetCrewAssignmentsHistory(context.Context, *GetCrewAssignmentsHistoryRequest) (*GetCrewAssignmentsHistoryResponse, error)
+	// DEV-3475: every crew hold one DRIVER was part of between from and to, as the
+	// primary or as the co-driver. Rows are raw holds, not day-collapsed:
+	// started_at / ended_at are exact, and from / to are clipped to the window.
+	GetDriverCrewHistory(context.Context, *GetDriverCrewHistoryRequest) (*GetCrewAssignmentsHistoryResponse, error)
 	// DEV-5347: every raw crew hold on MANY trucks or trailers between from and to,
 	// in one call (the utilization report asks for a whole fleet at once). Rows are
 	// raw holds, not day-collapsed; asset_id says which asset each row is about.
@@ -402,6 +421,9 @@ func (UnimplementedTeamsServiceServer) GetTeamWeeksForPayroll(context.Context, *
 }
 func (UnimplementedTeamsServiceServer) GetCrewAssignmentsHistory(context.Context, *GetCrewAssignmentsHistoryRequest) (*GetCrewAssignmentsHistoryResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCrewAssignmentsHistory not implemented")
+}
+func (UnimplementedTeamsServiceServer) GetDriverCrewHistory(context.Context, *GetDriverCrewHistoryRequest) (*GetCrewAssignmentsHistoryResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetDriverCrewHistory not implemented")
 }
 func (UnimplementedTeamsServiceServer) GetCrewAssignmentsHistoryBulk(context.Context, *GetCrewAssignmentsHistoryBulkRequest) (*GetCrewAssignmentsHistoryResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCrewAssignmentsHistoryBulk not implemented")
@@ -685,6 +707,24 @@ func _TeamsService_GetCrewAssignmentsHistory_Handler(srv interface{}, ctx contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TeamsService_GetDriverCrewHistory_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetDriverCrewHistoryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TeamsServiceServer).GetDriverCrewHistory(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TeamsService_GetDriverCrewHistory_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TeamsServiceServer).GetDriverCrewHistory(ctx, req.(*GetDriverCrewHistoryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _TeamsService_GetCrewAssignmentsHistoryBulk_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetCrewAssignmentsHistoryBulkRequest)
 	if err := dec(in); err != nil {
@@ -801,6 +841,10 @@ var TeamsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetCrewAssignmentsHistory",
 			Handler:    _TeamsService_GetCrewAssignmentsHistory_Handler,
+		},
+		{
+			MethodName: "GetDriverCrewHistory",
+			Handler:    _TeamsService_GetDriverCrewHistory_Handler,
 		},
 		{
 			MethodName: "GetCrewAssignmentsHistoryBulk",

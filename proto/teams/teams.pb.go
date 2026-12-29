@@ -2208,6 +2208,9 @@ type CrewAssignmentHistoryRow struct {
 	// ended_at is empty while the crew still holds the asset.
 	StartedAt string `protobuf:"bytes,6,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
 	EndedAt   string `protobuf:"bytes,7,opt,name=ended_at,json=endedAt,proto3" json:"ended_at,omitempty"`
+	// truck_id is the truck the crew held on this row. Filled by
+	// GetDriverCrewHistory only (DEV-2908).
+	TruckId string `protobuf:"bytes,8,opt,name=truck_id,json=truckId,proto3" json:"truck_id,omitempty"`
 	// asset_id is the truck or trailer the row is about. Filled by
 	// GetCrewAssignmentsHistoryBulk only (DEV-5347); empty on the other reads.
 	AssetId       string `protobuf:"bytes,9,opt,name=asset_id,json=assetId,proto3" json:"asset_id,omitempty"`
@@ -2290,6 +2293,13 @@ func (x *CrewAssignmentHistoryRow) GetStartedAt() string {
 func (x *CrewAssignmentHistoryRow) GetEndedAt() string {
 	if x != nil {
 		return x.EndedAt
+	}
+	return ""
+}
+
+func (x *CrewAssignmentHistoryRow) GetTruckId() string {
+	if x != nil {
+		return x.TruckId
 	}
 	return ""
 }
@@ -2423,6 +2433,76 @@ func (x *GetCrewAssignmentsHistoryResponse) GetData() []*CrewAssignmentHistoryRo
 	return nil
 }
 
+// GetDriverCrewHistoryRequest asks "which crews was this driver in between from
+// and to". Bounds are INCLUSIVE calendar days; company_id is mandatory.
+type GetDriverCrewHistoryRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId     string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	From          string                 `protobuf:"bytes,4,opt,name=from,proto3" json:"from,omitempty"` // YYYY-MM-DD, inclusive
+	To            string                 `protobuf:"bytes,5,opt,name=to,proto3" json:"to,omitempty"`     // YYYY-MM-DD, inclusive
+	DriverId      string                 `protobuf:"bytes,6,opt,name=driver_id,json=driverId,proto3" json:"driver_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDriverCrewHistoryRequest) Reset() {
+	*x = GetDriverCrewHistoryRequest{}
+	mi := &file_teams_teams_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDriverCrewHistoryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDriverCrewHistoryRequest) ProtoMessage() {}
+
+func (x *GetDriverCrewHistoryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_teams_teams_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDriverCrewHistoryRequest.ProtoReflect.Descriptor instead.
+func (*GetDriverCrewHistoryRequest) Descriptor() ([]byte, []int) {
+	return file_teams_teams_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *GetDriverCrewHistoryRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *GetDriverCrewHistoryRequest) GetFrom() string {
+	if x != nil {
+		return x.From
+	}
+	return ""
+}
+
+func (x *GetDriverCrewHistoryRequest) GetTo() string {
+	if x != nil {
+		return x.To
+	}
+	return ""
+}
+
+func (x *GetDriverCrewHistoryRequest) GetDriverId() string {
+	if x != nil {
+		return x.DriverId
+	}
+	return ""
+}
+
 type GetDriverDispatchFactsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CompanyId     string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"` // tenant UUID (required)
@@ -2434,7 +2514,7 @@ type GetDriverDispatchFactsRequest struct {
 
 func (x *GetDriverDispatchFactsRequest) Reset() {
 	*x = GetDriverDispatchFactsRequest{}
-	mi := &file_teams_teams_proto_msgTypes[33]
+	mi := &file_teams_teams_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2446,7 +2526,7 @@ func (x *GetDriverDispatchFactsRequest) String() string {
 func (*GetDriverDispatchFactsRequest) ProtoMessage() {}
 
 func (x *GetDriverDispatchFactsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_teams_teams_proto_msgTypes[33]
+	mi := &file_teams_teams_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2459,7 +2539,7 @@ func (x *GetDriverDispatchFactsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDriverDispatchFactsRequest.ProtoReflect.Descriptor instead.
 func (*GetDriverDispatchFactsRequest) Descriptor() ([]byte, []int) {
-	return file_teams_teams_proto_rawDescGZIP(), []int{33}
+	return file_teams_teams_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *GetDriverDispatchFactsRequest) GetCompanyId() string {
@@ -2502,7 +2582,7 @@ type DriverDispatchFacts struct {
 
 func (x *DriverDispatchFacts) Reset() {
 	*x = DriverDispatchFacts{}
-	mi := &file_teams_teams_proto_msgTypes[34]
+	mi := &file_teams_teams_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2514,7 +2594,7 @@ func (x *DriverDispatchFacts) String() string {
 func (*DriverDispatchFacts) ProtoMessage() {}
 
 func (x *DriverDispatchFacts) ProtoReflect() protoreflect.Message {
-	mi := &file_teams_teams_proto_msgTypes[34]
+	mi := &file_teams_teams_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2527,7 +2607,7 @@ func (x *DriverDispatchFacts) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DriverDispatchFacts.ProtoReflect.Descriptor instead.
 func (*DriverDispatchFacts) Descriptor() ([]byte, []int) {
-	return file_teams_teams_proto_rawDescGZIP(), []int{34}
+	return file_teams_teams_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *DriverDispatchFacts) GetDriverId() string {
@@ -2602,7 +2682,7 @@ type GetDriverDispatchFactsResponse struct {
 
 func (x *GetDriverDispatchFactsResponse) Reset() {
 	*x = GetDriverDispatchFactsResponse{}
-	mi := &file_teams_teams_proto_msgTypes[35]
+	mi := &file_teams_teams_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2614,7 +2694,7 @@ func (x *GetDriverDispatchFactsResponse) String() string {
 func (*GetDriverDispatchFactsResponse) ProtoMessage() {}
 
 func (x *GetDriverDispatchFactsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_teams_teams_proto_msgTypes[35]
+	mi := &file_teams_teams_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2627,7 +2707,7 @@ func (x *GetDriverDispatchFactsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDriverDispatchFactsResponse.ProtoReflect.Descriptor instead.
 func (*GetDriverDispatchFactsResponse) Descriptor() ([]byte, []int) {
-	return file_teams_teams_proto_rawDescGZIP(), []int{35}
+	return file_teams_teams_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *GetDriverDispatchFactsResponse) GetData() []*DriverDispatchFacts {
@@ -2840,7 +2920,7 @@ const file_teams_teams_proto_rawDesc = "" +
 	"asset_type\x18\x02 \x01(\x0e2\x14.teams.CrewAssetTypeR\tassetType\x12\x19\n" +
 	"\basset_id\x18\x03 \x01(\tR\aassetId\x12\x12\n" +
 	"\x04from\x18\x04 \x01(\tR\x04from\x12\x0e\n" +
-	"\x02to\x18\x05 \x01(\tR\x02to\"\x88\x02\n" +
+	"\x02to\x18\x05 \x01(\tR\x02to\"\xa3\x02\n" +
 	"\x18CrewAssignmentHistoryRow\x12\x17\n" +
 	"\acrew_id\x18\x01 \x01(\tR\x06crewId\x12*\n" +
 	"\x11primary_driver_id\x18\x02 \x01(\tR\x0fprimaryDriverId\x12.\n" +
@@ -2850,6 +2930,7 @@ const file_teams_teams_proto_rawDesc = "" +
 	"\n" +
 	"started_at\x18\x06 \x01(\tR\tstartedAt\x12\x19\n" +
 	"\bended_at\x18\a \x01(\tR\aendedAt\x12\x19\n" +
+	"\btruck_id\x18\b \x01(\tR\atruckId\x12\x19\n" +
 	"\basset_id\x18\t \x01(\tR\aassetId\"\xbb\x01\n" +
 	"$GetCrewAssignmentsHistoryBulkRequest\x12\x1d\n" +
 	"\n" +
@@ -2860,7 +2941,13 @@ const file_teams_teams_proto_rawDesc = "" +
 	"\x04from\x18\x04 \x01(\tR\x04from\x12\x0e\n" +
 	"\x02to\x18\x05 \x01(\tR\x02to\"X\n" +
 	"!GetCrewAssignmentsHistoryResponse\x123\n" +
-	"\x04data\x18\x01 \x03(\v2\x1f.teams.CrewAssignmentHistoryRowR\x04data\"\x8e\x01\n" +
+	"\x04data\x18\x01 \x03(\v2\x1f.teams.CrewAssignmentHistoryRowR\x04data\"\x89\x01\n" +
+	"\x1bGetDriverCrewHistoryRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x12\n" +
+	"\x04from\x18\x04 \x01(\tR\x04from\x12\x0e\n" +
+	"\x02to\x18\x05 \x01(\tR\x02to\x12\x1b\n" +
+	"\tdriver_id\x18\x06 \x01(\tR\bdriverIdJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04\"\x8e\x01\n" +
 	"\x1dGetDriverDispatchFactsRequest\x12\x1d\n" +
 	"\n" +
 	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x1d\n" +
@@ -2886,7 +2973,7 @@ const file_teams_teams_proto_rawDesc = "" +
 	"\rCrewAssetType\x12\x1f\n" +
 	"\x1bCREW_ASSET_TYPE_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15CREW_ASSET_TYPE_TRUCK\x10\x01\x12\x1b\n" +
-	"\x17CREW_ASSET_TYPE_TRAILER\x10\x022\xd5\f\n" +
+	"\x17CREW_ASSET_TYPE_TRAILER\x10\x022\xbb\r\n" +
 	"\fTeamsService\x12J\n" +
 	"\rGetDriverCrew\x12\x1b.teams.GetDriverCrewRequest\x1a\x1c.teams.GetDriverCrewResponse\x12h\n" +
 	"\x1cGetDriverCrewWithDispatchers\x12\x1b.teams.GetDriverCrewRequest\x1a+.teams.GetDriverCrewWithDispatchersResponse\x12P\n" +
@@ -2901,7 +2988,8 @@ const file_teams_teams_proto_rawDesc = "" +
 	"\x11ResolveTrailerIDs\x12\x14.teams.TrailerFilter\x1a\x14.filters.IDsResponse\x12=\n" +
 	"\x10ResolveDriverIDs\x12\x13.teams.DriverFilter\x1a\x14.filters.IDsResponse\x12e\n" +
 	"\x16GetTeamWeeksForPayroll\x12$.teams.GetTeamWeeksForPayrollRequest\x1a%.teams.GetTeamWeeksForPayrollResponse\x12n\n" +
-	"\x19GetCrewAssignmentsHistory\x12'.teams.GetCrewAssignmentsHistoryRequest\x1a(.teams.GetCrewAssignmentsHistoryResponse\x12v\n" +
+	"\x19GetCrewAssignmentsHistory\x12'.teams.GetCrewAssignmentsHistoryRequest\x1a(.teams.GetCrewAssignmentsHistoryResponse\x12d\n" +
+	"\x14GetDriverCrewHistory\x12\".teams.GetDriverCrewHistoryRequest\x1a(.teams.GetCrewAssignmentsHistoryResponse\x12v\n" +
 	"\x1dGetCrewAssignmentsHistoryBulk\x12+.teams.GetCrewAssignmentsHistoryBulkRequest\x1a(.teams.GetCrewAssignmentsHistoryResponse\x12_\n" +
 	"\x14GetDriverPreferences\x12\".teams.GetDriverPreferencesRequest\x1a#.teams.GetDriverPreferencesResponse\x12e\n" +
 	"\x16GetDriverDispatchFacts\x12$.teams.GetDriverDispatchFactsRequest\x1a%.teams.GetDriverDispatchFactsResponseB+Z)github.com/TMS360/backend-pkg/proto/teamsb\x06proto3"
@@ -2919,7 +3007,7 @@ func file_teams_teams_proto_rawDescGZIP() []byte {
 }
 
 var file_teams_teams_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_teams_teams_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
+var file_teams_teams_proto_msgTypes = make([]protoimpl.MessageInfo, 38)
 var file_teams_teams_proto_goTypes = []any{
 	(CrewAssetType)(0),                            // 0: teams.CrewAssetType
 	(*DriverCrewFilter)(nil),                      // 1: teams.DriverCrewFilter
@@ -2955,42 +3043,43 @@ var file_teams_teams_proto_goTypes = []any{
 	(*CrewAssignmentHistoryRow)(nil),              // 31: teams.CrewAssignmentHistoryRow
 	(*GetCrewAssignmentsHistoryBulkRequest)(nil),  // 32: teams.GetCrewAssignmentsHistoryBulkRequest
 	(*GetCrewAssignmentsHistoryResponse)(nil),     // 33: teams.GetCrewAssignmentsHistoryResponse
-	(*GetDriverDispatchFactsRequest)(nil),         // 34: teams.GetDriverDispatchFactsRequest
-	(*DriverDispatchFacts)(nil),                   // 35: teams.DriverDispatchFacts
-	(*GetDriverDispatchFactsResponse)(nil),        // 36: teams.GetDriverDispatchFactsResponse
-	nil,                                           // 37: teams.AreDriverCrewsAvailableResponse.ByCrewIdEntry
-	(*filters.IDFilter)(nil),                      // 38: filters.IDFilter
-	(*filters.StringFilter)(nil),                  // 39: filters.StringFilter
-	(*filters.IntFilter)(nil),                     // 40: filters.IntFilter
-	(*timestamppb.Timestamp)(nil),                 // 41: google.protobuf.Timestamp
-	(*filters.IDsResponse)(nil),                   // 42: filters.IDsResponse
+	(*GetDriverCrewHistoryRequest)(nil),           // 34: teams.GetDriverCrewHistoryRequest
+	(*GetDriverDispatchFactsRequest)(nil),         // 35: teams.GetDriverDispatchFactsRequest
+	(*DriverDispatchFacts)(nil),                   // 36: teams.DriverDispatchFacts
+	(*GetDriverDispatchFactsResponse)(nil),        // 37: teams.GetDriverDispatchFactsResponse
+	nil,                                           // 38: teams.AreDriverCrewsAvailableResponse.ByCrewIdEntry
+	(*filters.IDFilter)(nil),                      // 39: filters.IDFilter
+	(*filters.StringFilter)(nil),                  // 40: filters.StringFilter
+	(*filters.IntFilter)(nil),                     // 41: filters.IntFilter
+	(*timestamppb.Timestamp)(nil),                 // 42: google.protobuf.Timestamp
+	(*filters.IDsResponse)(nil),                   // 43: filters.IDsResponse
 }
 var file_teams_teams_proto_depIdxs = []int32{
-	38, // 0: teams.DriverCrewFilter.primary_driver_id:type_name -> filters.IDFilter
-	38, // 1: teams.DriverCrewFilter.truck_id:type_name -> filters.IDFilter
-	38, // 2: teams.DriverCrewFilter.trailer_id:type_name -> filters.IDFilter
-	39, // 3: teams.TruckFilter.number:type_name -> filters.StringFilter
-	39, // 4: teams.TruckFilter.vin:type_name -> filters.StringFilter
-	39, // 5: teams.TruckFilter.make:type_name -> filters.StringFilter
-	39, // 6: teams.TruckFilter.model:type_name -> filters.StringFilter
-	39, // 7: teams.TruckFilter.status:type_name -> filters.StringFilter
-	40, // 8: teams.TruckFilter.year:type_name -> filters.IntFilter
-	39, // 9: teams.TrailerFilter.number:type_name -> filters.StringFilter
-	39, // 10: teams.TrailerFilter.vin:type_name -> filters.StringFilter
-	39, // 11: teams.TrailerFilter.make:type_name -> filters.StringFilter
-	39, // 12: teams.TrailerFilter.model:type_name -> filters.StringFilter
-	39, // 13: teams.TrailerFilter.status:type_name -> filters.StringFilter
-	39, // 14: teams.TrailerFilter.trailer_type:type_name -> filters.StringFilter
-	39, // 15: teams.DriverFilter.first_name:type_name -> filters.StringFilter
-	39, // 16: teams.DriverFilter.last_name:type_name -> filters.StringFilter
-	39, // 17: teams.DriverFilter.email:type_name -> filters.StringFilter
-	39, // 18: teams.DriverFilter.phone:type_name -> filters.StringFilter
-	39, // 19: teams.DriverFilter.status:type_name -> filters.StringFilter
-	39, // 20: teams.DriverFilter.license_number:type_name -> filters.StringFilter
+	39, // 0: teams.DriverCrewFilter.primary_driver_id:type_name -> filters.IDFilter
+	39, // 1: teams.DriverCrewFilter.truck_id:type_name -> filters.IDFilter
+	39, // 2: teams.DriverCrewFilter.trailer_id:type_name -> filters.IDFilter
+	40, // 3: teams.TruckFilter.number:type_name -> filters.StringFilter
+	40, // 4: teams.TruckFilter.vin:type_name -> filters.StringFilter
+	40, // 5: teams.TruckFilter.make:type_name -> filters.StringFilter
+	40, // 6: teams.TruckFilter.model:type_name -> filters.StringFilter
+	40, // 7: teams.TruckFilter.status:type_name -> filters.StringFilter
+	41, // 8: teams.TruckFilter.year:type_name -> filters.IntFilter
+	40, // 9: teams.TrailerFilter.number:type_name -> filters.StringFilter
+	40, // 10: teams.TrailerFilter.vin:type_name -> filters.StringFilter
+	40, // 11: teams.TrailerFilter.make:type_name -> filters.StringFilter
+	40, // 12: teams.TrailerFilter.model:type_name -> filters.StringFilter
+	40, // 13: teams.TrailerFilter.status:type_name -> filters.StringFilter
+	40, // 14: teams.TrailerFilter.trailer_type:type_name -> filters.StringFilter
+	40, // 15: teams.DriverFilter.first_name:type_name -> filters.StringFilter
+	40, // 16: teams.DriverFilter.last_name:type_name -> filters.StringFilter
+	40, // 17: teams.DriverFilter.email:type_name -> filters.StringFilter
+	40, // 18: teams.DriverFilter.phone:type_name -> filters.StringFilter
+	40, // 19: teams.DriverFilter.status:type_name -> filters.StringFilter
+	40, // 20: teams.DriverFilter.license_number:type_name -> filters.StringFilter
 	14, // 21: teams.GetDriverCrewResponse.data:type_name -> teams.DriverCrewInfo
 	14, // 22: teams.GetDriverCrewWithDispatchersResponse.data:type_name -> teams.DriverCrewInfo
-	41, // 23: teams.GetBusyVehiclesRequest.from:type_name -> google.protobuf.Timestamp
-	41, // 24: teams.GetBusyVehiclesRequest.to:type_name -> google.protobuf.Timestamp
+	42, // 23: teams.GetBusyVehiclesRequest.from:type_name -> google.protobuf.Timestamp
+	42, // 24: teams.GetBusyVehiclesRequest.to:type_name -> google.protobuf.Timestamp
 	14, // 25: teams.GetCurrentDriversByTruckIdsResponse.data:type_name -> teams.DriverCrewInfo
 	14, // 26: teams.GetCurrentDriversByTrailerIdsResponse.data:type_name -> teams.DriverCrewInfo
 	15, // 27: teams.DriverCrewInfo.primary_driver_preferences:type_name -> teams.DriverPreferences
@@ -2998,17 +3087,17 @@ var file_teams_teams_proto_depIdxs = []int32{
 	16, // 29: teams.DriverPreferences.avoided_cities:type_name -> teams.AvoidedCity
 	17, // 30: teams.DriverPreferences.avoided_mountain_areas:type_name -> teams.AvoidedMountainArea
 	15, // 31: teams.GetDriverPreferencesResponse.data:type_name -> teams.DriverPreferences
-	37, // 32: teams.AreDriverCrewsAvailableResponse.by_crew_id:type_name -> teams.AreDriverCrewsAvailableResponse.ByCrewIdEntry
+	38, // 32: teams.AreDriverCrewsAvailableResponse.by_crew_id:type_name -> teams.AreDriverCrewsAvailableResponse.ByCrewIdEntry
 	28, // 33: teams.GetTeamWeeksForPayrollResponse.data:type_name -> teams.TeamWeekPayroll
 	0,  // 34: teams.GetCrewAssignmentsHistoryRequest.asset_type:type_name -> teams.CrewAssetType
 	0,  // 35: teams.GetCrewAssignmentsHistoryBulkRequest.asset_type:type_name -> teams.CrewAssetType
 	31, // 36: teams.GetCrewAssignmentsHistoryResponse.data:type_name -> teams.CrewAssignmentHistoryRow
-	41, // 37: teams.GetDriverDispatchFactsRequest.as_of:type_name -> google.protobuf.Timestamp
-	41, // 38: teams.DriverDispatchFacts.last_off_end:type_name -> google.protobuf.Timestamp
-	41, // 39: teams.DriverDispatchFacts.onboarded_at:type_name -> google.protobuf.Timestamp
-	41, // 40: teams.DriverDispatchFacts.hire_date:type_name -> google.protobuf.Timestamp
-	41, // 41: teams.DriverDispatchFacts.solo_until:type_name -> google.protobuf.Timestamp
-	35, // 42: teams.GetDriverDispatchFactsResponse.data:type_name -> teams.DriverDispatchFacts
+	42, // 37: teams.GetDriverDispatchFactsRequest.as_of:type_name -> google.protobuf.Timestamp
+	42, // 38: teams.DriverDispatchFacts.last_off_end:type_name -> google.protobuf.Timestamp
+	42, // 39: teams.DriverDispatchFacts.onboarded_at:type_name -> google.protobuf.Timestamp
+	42, // 40: teams.DriverDispatchFacts.hire_date:type_name -> google.protobuf.Timestamp
+	42, // 41: teams.DriverDispatchFacts.solo_until:type_name -> google.protobuf.Timestamp
+	36, // 42: teams.GetDriverDispatchFactsResponse.data:type_name -> teams.DriverDispatchFacts
 	22, // 43: teams.AreDriverCrewsAvailableResponse.ByCrewIdEntry.value:type_name -> teams.IsDriverCrewAvailableResponse
 	5,  // 44: teams.TeamsService.GetDriverCrew:input_type -> teams.GetDriverCrewRequest
 	5,  // 45: teams.TeamsService.GetDriverCrewWithDispatchers:input_type -> teams.GetDriverCrewRequest
@@ -3024,28 +3113,30 @@ var file_teams_teams_proto_depIdxs = []int32{
 	4,  // 55: teams.TeamsService.ResolveDriverIDs:input_type -> teams.DriverFilter
 	27, // 56: teams.TeamsService.GetTeamWeeksForPayroll:input_type -> teams.GetTeamWeeksForPayrollRequest
 	30, // 57: teams.TeamsService.GetCrewAssignmentsHistory:input_type -> teams.GetCrewAssignmentsHistoryRequest
-	32, // 58: teams.TeamsService.GetCrewAssignmentsHistoryBulk:input_type -> teams.GetCrewAssignmentsHistoryBulkRequest
-	18, // 59: teams.TeamsService.GetDriverPreferences:input_type -> teams.GetDriverPreferencesRequest
-	34, // 60: teams.TeamsService.GetDriverDispatchFacts:input_type -> teams.GetDriverDispatchFactsRequest
-	6,  // 61: teams.TeamsService.GetDriverCrew:output_type -> teams.GetDriverCrewResponse
-	7,  // 62: teams.TeamsService.GetDriverCrewWithDispatchers:output_type -> teams.GetDriverCrewWithDispatchersResponse
-	9,  // 63: teams.TeamsService.GetBusyVehicles:output_type -> teams.GetBusyVehiclesResponse
-	11, // 64: teams.TeamsService.GetCurrentDriversByTruckIds:output_type -> teams.GetCurrentDriversByTruckIdsResponse
-	13, // 65: teams.TeamsService.GetCurrentDriversByTrailerIds:output_type -> teams.GetCurrentDriversByTrailerIdsResponse
-	26, // 66: teams.TeamsService.GetActiveCrewByDriver:output_type -> teams.GetActiveCrewByDriverResponse
-	22, // 67: teams.TeamsService.IsDriverCrewAvailable:output_type -> teams.IsDriverCrewAvailableResponse
-	24, // 68: teams.TeamsService.AreDriverCrewsAvailable:output_type -> teams.AreDriverCrewsAvailableResponse
-	42, // 69: teams.TeamsService.ResolveDriverCrewIDs:output_type -> filters.IDsResponse
-	42, // 70: teams.TeamsService.ResolveTruckIDs:output_type -> filters.IDsResponse
-	42, // 71: teams.TeamsService.ResolveTrailerIDs:output_type -> filters.IDsResponse
-	42, // 72: teams.TeamsService.ResolveDriverIDs:output_type -> filters.IDsResponse
-	29, // 73: teams.TeamsService.GetTeamWeeksForPayroll:output_type -> teams.GetTeamWeeksForPayrollResponse
-	33, // 74: teams.TeamsService.GetCrewAssignmentsHistory:output_type -> teams.GetCrewAssignmentsHistoryResponse
-	33, // 75: teams.TeamsService.GetCrewAssignmentsHistoryBulk:output_type -> teams.GetCrewAssignmentsHistoryResponse
-	19, // 76: teams.TeamsService.GetDriverPreferences:output_type -> teams.GetDriverPreferencesResponse
-	36, // 77: teams.TeamsService.GetDriverDispatchFacts:output_type -> teams.GetDriverDispatchFactsResponse
-	61, // [61:78] is the sub-list for method output_type
-	44, // [44:61] is the sub-list for method input_type
+	34, // 58: teams.TeamsService.GetDriverCrewHistory:input_type -> teams.GetDriverCrewHistoryRequest
+	32, // 59: teams.TeamsService.GetCrewAssignmentsHistoryBulk:input_type -> teams.GetCrewAssignmentsHistoryBulkRequest
+	18, // 60: teams.TeamsService.GetDriverPreferences:input_type -> teams.GetDriverPreferencesRequest
+	35, // 61: teams.TeamsService.GetDriverDispatchFacts:input_type -> teams.GetDriverDispatchFactsRequest
+	6,  // 62: teams.TeamsService.GetDriverCrew:output_type -> teams.GetDriverCrewResponse
+	7,  // 63: teams.TeamsService.GetDriverCrewWithDispatchers:output_type -> teams.GetDriverCrewWithDispatchersResponse
+	9,  // 64: teams.TeamsService.GetBusyVehicles:output_type -> teams.GetBusyVehiclesResponse
+	11, // 65: teams.TeamsService.GetCurrentDriversByTruckIds:output_type -> teams.GetCurrentDriversByTruckIdsResponse
+	13, // 66: teams.TeamsService.GetCurrentDriversByTrailerIds:output_type -> teams.GetCurrentDriversByTrailerIdsResponse
+	26, // 67: teams.TeamsService.GetActiveCrewByDriver:output_type -> teams.GetActiveCrewByDriverResponse
+	22, // 68: teams.TeamsService.IsDriverCrewAvailable:output_type -> teams.IsDriverCrewAvailableResponse
+	24, // 69: teams.TeamsService.AreDriverCrewsAvailable:output_type -> teams.AreDriverCrewsAvailableResponse
+	43, // 70: teams.TeamsService.ResolveDriverCrewIDs:output_type -> filters.IDsResponse
+	43, // 71: teams.TeamsService.ResolveTruckIDs:output_type -> filters.IDsResponse
+	43, // 72: teams.TeamsService.ResolveTrailerIDs:output_type -> filters.IDsResponse
+	43, // 73: teams.TeamsService.ResolveDriverIDs:output_type -> filters.IDsResponse
+	29, // 74: teams.TeamsService.GetTeamWeeksForPayroll:output_type -> teams.GetTeamWeeksForPayrollResponse
+	33, // 75: teams.TeamsService.GetCrewAssignmentsHistory:output_type -> teams.GetCrewAssignmentsHistoryResponse
+	33, // 76: teams.TeamsService.GetDriverCrewHistory:output_type -> teams.GetCrewAssignmentsHistoryResponse
+	33, // 77: teams.TeamsService.GetCrewAssignmentsHistoryBulk:output_type -> teams.GetCrewAssignmentsHistoryResponse
+	19, // 78: teams.TeamsService.GetDriverPreferences:output_type -> teams.GetDriverPreferencesResponse
+	37, // 79: teams.TeamsService.GetDriverDispatchFacts:output_type -> teams.GetDriverDispatchFactsResponse
+	62, // [62:80] is the sub-list for method output_type
+	44, // [44:62] is the sub-list for method input_type
 	44, // [44:44] is the sub-list for extension type_name
 	44, // [44:44] is the sub-list for extension extendee
 	0,  // [0:44] is the sub-list for field type_name
@@ -3069,7 +3160,7 @@ func file_teams_teams_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_teams_teams_proto_rawDesc), len(file_teams_teams_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   37,
+			NumMessages:   38,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -3,8 +3,10 @@ package fmcsa
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -34,7 +36,7 @@ func (c *client) executeSearch(ctx context.Context, entityType string, params Se
 	fmt.Printf("Fmcsa Body: %s\n", string(bodyBytes))
 
 	if resp.StatusCode > 300 {
-		return nil, c.handleAPIError(resp.StatusCode, bodyBytes)
+		return nil, c.handleAPIError(ctx, resp.StatusCode, bodyBytes)
 	}
 
 	var searchResp SearchResponse
@@ -93,23 +95,26 @@ func (c *client) setAuthToken(ctx context.Context, req *http.Request) error {
 	return nil
 }
 
-func (c *client) handleAPIError(status int, bodyBytes []byte) error {
+// handleAPIError turns an FMCSA error answer into an error that names the
+// status only. The raw answer carries a new request id on every call, so it goes
+// to the log and not into the text. Callers match on "unexpected status 5xx" to
+// tell an outage from an unknown company: keep those words.
+func (c *client) handleAPIError(ctx context.Context, status int, bodyBytes []byte) error {
+	slog.WarnContext(ctx, "fmcsa api returned an error", "status", status, "body", string(bodyBytes))
+
 	switch status {
 	case http.StatusUnprocessableEntity: // 422
 		var errResp HTTPValidationError
-		if err := json.Unmarshal(bodyBytes, &errResp); err == nil && errResp.Detail != nil {
-			return fmt.Errorf("422 status but decode failed (Body: %s)", string(bodyBytes))
+		if err := json.Unmarshal(bodyBytes, &errResp); err == nil && len(errResp.Detail) > 0 && errResp.Detail[0].Msg != "" {
+			return fmt.Errorf("validation error (status 422): %s", errResp.Detail[0].Msg)
 		}
-		if len(errResp.Detail) > 0 {
-			return fmt.Errorf("validation error: %s", errResp.Detail[0].Msg)
-		}
-		return fmt.Errorf("validation error: unknown details")
+		return errors.New("validation error (status 422): unknown details")
 
 	case http.StatusBadRequest: // 400
-		return fmt.Errorf("bad request: %s", string(bodyBytes))
+		return errors.New("bad request (status 400)")
 
 	default:
-		return fmt.Errorf("api returned unexpected status %d (Body: %s)", status, string(bodyBytes))
+		return fmt.Errorf("api returned unexpected status %d", status)
 	}
 }
 

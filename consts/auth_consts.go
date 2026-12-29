@@ -119,8 +119,8 @@ type Actor struct {
 
 	// Connector marks a token whose audience is ConnectorAudience: the short
 	// internal token tms-auth issues to the AI connector. REST routes refuse it
-	// unless they opt in (middleware.AllowConnector). What it may do in GraphQL
-	// follows Claims.ReadOnly, not this flag.
+	// unless they opt in (middleware.AllowConnector). In GraphQL it may run
+	// queries only.
 	Connector bool
 }
 
@@ -131,6 +131,11 @@ const ConnectorAudience = "tms-mcp"
 // IsReadOnly reports whether the actor's token may only read (UserClaims.ReadOnly).
 func (actor *Actor) IsReadOnly() bool {
 	return actor != nil && actor.Claims != nil && actor.Claims.ReadOnly
+}
+
+// IsConnector reports whether the caller is the AI connector (Connector).
+func (actor *Actor) IsConnector() bool {
+	return actor != nil && actor.Connector
 }
 
 // IsSuperAdmin reports whether the actor carries the super-admin role.

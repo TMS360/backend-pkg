@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"os"
 	"path"
@@ -36,7 +37,7 @@ type sftpDialer struct {
 	PrivateKey      []byte       // when set, sign in with this key instead of the password
 	ProviderType    ProviderType // reported on AuthError; defaults to ProviderTriumphSFTP if empty
 	DialTimeout     time.Duration
-	HostKeyCallback ssh.HostKeyCallback // nil → ssh.InsecureIgnoreHostKey()
+	HostKeyCallback ssh.HostKeyCallback // nil → any key is accepted and logged
 	// HostKeyAlgorithms, when set, limits the host key types the client asks
 	// for (a pinned key must be of a type the server then presents).
 	HostKeyAlgorithms []string
@@ -69,10 +70,10 @@ func dialSFTP(ctx context.Context, d sftpDialer) (*sftpClient, error) {
 	}
 	hkcb := d.HostKeyCallback
 	if hkcb == nil {
-		// TODO: production deployments should pin the factor's host key. For
-		// now we accept any key — most factoring SFTP endpoints rotate keys
-		// quietly and there is no public fingerprint published.
-		hkcb = ssh.InsecureIgnoreHostKey()
+		// TODO: production deployments should pin the factor's host key. Until
+		// then each connection logs the key the server showed, so it can be
+		// checked with the factor and pinned.
+		hkcb = acceptAndLogHostKey
 	}
 
 	cfg := &ssh.ClientConfig{
@@ -120,6 +121,14 @@ func dialSFTP(ctx context.Context, d sftpDialer) (*sftpClient, error) {
 	}
 
 	return &sftpClient{ssh: sshClient, sftp: sftpConn}, nil
+}
+
+// acceptAndLogHostKey accepts any server key and logs its public fingerprint, in
+// the same words as client/sftpfile.
+func acceptAndLogHostKey(hostname string, _ net.Addr, key ssh.PublicKey) error {
+	slog.Warn("sftp: host key not pinned, accepting the server key",
+		"host", hostname, "key_type", key.Type(), "fingerprint", ssh.FingerprintSHA256(key))
+	return nil
 }
 
 // testSFTPConnection dials and immediately closes. No directory create, no

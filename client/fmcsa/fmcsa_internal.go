@@ -90,16 +90,26 @@ func (c *client) VerifyCompany(ctx context.Context, dotNumber, entityType string
 	// FMCSA live data was unavailable (e.g. QCMobile 5xx/timeout): operating
 	// authority is unknown, not invalid. Surface as retry-later so a degraded
 	// upstream never falsely rejects a legitimate, active broker.
-	if company.VerificationUnavailable() {
+	if company.VerificationUnavailable() || company.AuthorityUnknown(entityType) {
 		return nil, fmcsa_errors.NewCompanyVerificationUnavailableError(503)
 	}
-	if !company.IsValid() {
-		return nil, fmcsa_errors.NewCompanyNoAuthError(400)
+	if !company.IsValidFor(entityType) {
+		return nil, noAuthError(company)
 	}
 	if !company.CheckIs(entityType) {
 		return nil, fmcsa_errors.NewCompanyInvalidEntityError(400, entityType, company.EntityType)
 	}
 	return company, nil
+}
+
+// noAuthError keeps the name and the exact status, so a caller can show them.
+func noAuthError(company *Result) error {
+	err := fmcsa_errors.NewCompanyNoAuthError(400)
+	err.LegalName = strings.TrimSpace(company.LegalName)
+	if company.OperatingStatus != nil {
+		err.OperatingStatus = strings.TrimSpace(*company.OperatingStatus)
+	}
+	return err
 }
 
 // GetCompany retrieves company details by DOT number. It returns nil if the company is not found.

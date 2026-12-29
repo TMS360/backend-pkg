@@ -169,7 +169,7 @@ func RateLimitAuthenticated(opts ...RateLimitOption) gin.HandlerFunc {
 			ip = origin.IP
 		}
 		key := "auth:" + actor.ID.String()
-		if address, ok := callerip.LimitKey(reqCtx, ip); ok {
+		if address, ok := callerip.LimitKey(reqCtx, "signed-in requests", ip); ok {
 			key += ":" + address
 		}
 

@@ -40,24 +40,13 @@ func IdentifyUserPerms(pr *PermResolver, revocationExemptPrefixes ...string) gin
 			return
 		}
 
-		// Revocation gate. Skipped for exempt routes (see above) and for tokens
-		// with no iat to compare (guest/share tokens never reach here anyway).
-		if actor.Claims != nil && actor.Claims.IssuedAt != nil &&
-			!hasAnyPrefix(ctx.FullPath(), revocationExemptPrefixes) {
-			revoked, rerr := TokenRevoked(ctx.Request.Context(), actor.ID, actor.Claims.IssuedAt.Time)
-			if rerr != nil {
-				// Fail OPEN: a Redis outage must not lock out every user. The
-				// window (marker unreadable) is narrow and bounded; failing
-				// closed would be a fleet-wide outage to defend a rare case.
-				slog.Warn("token revocation check failed, allowing request", "userID", actor.ID, "err", rerr)
-			} else if revoked {
-				slog.Info("rejected revoked access token", "userID", actor.ID)
-				ctx.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
-					"error":   consts.CodeTokenRevoked,
-					"message": consts.MsgTokenRevoked,
-				})
-				return
-			}
+		// Revocation gate. Skipped for exempt routes (see above).
+		if isActorTokenRevoked(ctx, actor, revocationExemptPrefixes) {
+			ctx.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
+				"error":   consts.CodeTokenRevoked,
+				"message": consts.MsgTokenRevoked,
+			})
+			return
 		}
 
 		perms, err := pr.GetUserPerms(ctx.Request.Context(), actor.ID)
@@ -80,6 +69,43 @@ func IdentifyUserPerms(pr *PermResolver, revocationExemptPrefixes ...string) gin
 		ctx.Request = ctx.Request.WithContext(newCtx)
 		ctx.Next()
 	}
+}
+
+// isActorTokenRevoked checks both per-session revocation (sid) and the
+// per-user cutoff (tokens_valid_after). Either positive result rejects the
+// request; Redis errors fail open with a warning log.
+func isActorTokenRevoked(ctx *gin.Context, actor *consts.Actor, exemptPrefixes []string) bool {
+	if actor.Claims == nil || hasAnyPrefix(ctx.FullPath(), exemptPrefixes) {
+		return false
+	}
+	reqCtx := ctx.Request.Context()
+	if actor.Claims.SessionID != "" {
+		revoked, err := SessionRevoked(reqCtx, actor.Claims.SessionID)
+		if err != nil {
+			slog.Warn("session revocation check failed, allowing request",
+				"userID", actor.ID, "sessionID", actor.Claims.SessionID, "err", err)
+		} else if revoked {
+			slog.Info("rejected revoked session access token",
+				"userID", actor.ID, "sessionID", actor.Claims.SessionID)
+			return true
+		}
+	}
+	if actor.Claims.IssuedAt == nil {
+		return false
+	}
+	revoked, err := TokenRevoked(reqCtx, actor.ID, actor.Claims.IssuedAt.Time)
+	if err != nil {
+		// Fail OPEN: a Redis outage must not lock out every user. The
+		// window (marker unreadable) is narrow and bounded; failing
+		// closed would be a fleet-wide outage to defend a rare case.
+		slog.Warn("token revocation check failed, allowing request", "userID", actor.ID, "err", err)
+		return false
+	}
+	if revoked {
+		slog.Info("rejected revoked access token", "userID", actor.ID)
+		return true
+	}
+	return false
 }
 
 // hasAnyPrefix reports whether path starts with any of prefixes. Empty prefixes

@@ -109,6 +109,10 @@ func (f *fakeTasksSvc) GetDriverScorecardRecordSignals(_ context.Context, _ *pb.
 	return &pb.GetDriverScorecardRecordSignalsResponse{}, nil
 }
 
+func (f *fakeTasksSvc) ListCompanyTaskIDs(_ context.Context, _ *pb.ListCompanyTaskIDsRequest, _ ...grpc.CallOption) (*pb.ListCompanyTaskIDsResponse, error) {
+	return &pb.ListCompanyTaskIDsResponse{}, nil
+}
+
 func validCreate() tasks.CreateParams {
 	return tasks.CreateParams{
 		Key: tasks.Key{

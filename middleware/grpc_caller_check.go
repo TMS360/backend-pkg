@@ -5,6 +5,7 @@ import (
 	"crypto/rsa"
 	"crypto/subtle"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
 	"strings"
@@ -35,6 +36,7 @@ const (
 	CallerConnector CallerKind = "connector" // a user's token held by the AI connector
 	CallerBroker    CallerKind = "broker"    // a broker user's token
 	CallerInternal  CallerKind = "internal"  // the internal token of a service
+	CallerOther     CallerKind = "other"     // a valid user token whose actor type is empty or not known here
 )
 
 // CallerCheckConfig configures a CallerCheck.
@@ -58,9 +60,9 @@ type CallerCheckConfig struct {
 // not put an Actor into the context, so tenant scoping in the handlers stays as
 // it was; read the result with VerifiedCaller.
 //
-// Verified says who is calling, not what they may do. Every CallerKind counts,
-// connector and broker tokens included, so a handler that writes checks the
-// kind and the permission itself.
+// Verified says who is calling, not what they may do. Connector and broker
+// tokens count, so a handler that writes checks the kind and the permission
+// itself. CallerOther counts in log-only mode and is refused by enforce.
 //
 // In log-only mode every call reaches its handler, whatever proof it carries.
 // With CallerCheckEnforce a call without a verified caller is refused with
@@ -158,19 +160,22 @@ func (c *CallerCheck) check(ctx context.Context, method string) (context.Context
 	}
 	actor, kind, reason := c.verify(ctx)
 	switch {
-	case actor != nil:
+	case reason == "":
 		c.log.once(ctx, slog.LevelInfo, "grpc caller verified", method, "kind", string(kind))
-		return context.WithValue(ctx, verifiedCallerKey{}, verifiedCaller{actor, kind}), nil
 	case c.enforce:
 		c.log.once(ctx, slog.LevelWarn, "grpc call refused: caller not verified", method, "reason", reason)
 		return nil, status.Error(codes.Unauthenticated, "caller not verified")
 	default:
 		c.log.once(ctx, slog.LevelWarn, "grpc call served: caller not verified", method, "reason", reason)
+	}
+	if actor == nil {
 		return ctx, nil
 	}
+	return context.WithValue(ctx, verifiedCallerKey{}, verifiedCaller{actor, kind}), nil
 }
 
-// verify returns the caller and its kind, or nil and the reason. As in
+// verify returns the caller and its kind, or nil and the reason. CallerOther
+// comes with both: log-only hands that caller to the handler, enforce refuses it. As in
 // AuthServerInterceptor, a call that sends an internal token is judged by it
 // alone. The reasons never carry any part of a token.
 func (c *CallerCheck) verify(ctx context.Context) (actor *consts.Actor, kind CallerKind, reason string) {
@@ -204,10 +209,15 @@ func (c *CallerCheck) verify(ctx context.Context) (actor *consts.Actor, kind Cal
 		return nil, "", "invalid user token"
 	case actor.Connector:
 		return actor, CallerConnector, ""
-	case actor.Claims.ActorType == consts.ActorBroker:
-		return actor, CallerBroker, ""
 	}
-	return actor, CallerUser, ""
+	switch actor.Claims.ActorType {
+	case consts.ActorCourier:
+		return actor, CallerUser, ""
+	case consts.ActorBroker:
+		return actor, CallerBroker, ""
+	default:
+		return actor, CallerOther, fmt.Sprintf("other actor type %q", actor.Claims.ActorType)
+	}
 }
 
 const (

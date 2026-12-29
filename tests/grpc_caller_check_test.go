@@ -142,7 +142,7 @@ func callBoth(ctx context.Context, c healthpb.HealthClient) (unary, stream error
 func callerToken(t *testing.T, key *rsa.PrivateKey, user, company uuid.UUID, exp time.Time, change ...func(*consts.UserClaims)) string {
 	t.Helper()
 	claims := &consts.UserClaims{
-		UserID: user, CompanyID: &company,
+		UserID: user, CompanyID: &company, ActorType: consts.ActorCourier,
 		RegisteredClaims: jwt.RegisteredClaims{ExpiresAt: jwt.NewNumericDate(exp)},
 	}
 	for _, c := range change {
@@ -165,6 +165,9 @@ func TestCallerCheck(t *testing.T) {
 		c.Audience = jwt.ClaimStrings{consts.ConnectorAudience}
 	})
 	broker := callerToken(t, key, user, company, time.Now().Add(time.Hour), func(c *consts.UserClaims) { c.ActorType = consts.ActorBroker })
+	driver := callerToken(t, key, user, company, time.Now().Add(time.Hour), func(c *consts.UserClaims) { c.Roles = []string{"driver"} })
+	noType := callerToken(t, key, user, company, time.Now().Add(time.Hour), func(c *consts.UserClaims) { c.ActorType = "" })
+	newType := callerToken(t, key, user, company, time.Now().Add(time.Hour), func(c *consts.UserClaims) { c.ActorType = "robot" })
 	foreign := callerToken(t, otherKey, user, company, time.Now().Add(time.Hour))
 
 	full := middleware.CallerCheckConfig{PublicKey: &key.PublicKey, InternalToken: callerCheckToken}
@@ -179,6 +182,9 @@ func TestCallerCheck(t *testing.T) {
 		log  string
 	}{
 		{"user token", full, []string{"authorization", "Bearer " + valid}, middleware.CallerUser, "kind=user"},
+		{"driver token", full, []string{"authorization", "Bearer " + driver}, middleware.CallerUser, "kind=user"},
+		{"token without an actor type", full, []string{"authorization", "Bearer " + noType}, middleware.CallerOther, `reason="other actor type \"\""`},
+		{"token of an unknown actor type", full, []string{"authorization", "Bearer " + newType}, middleware.CallerOther, `reason="other actor type \"robot\""`},
 		{"connector token", full, []string{"authorization", "Bearer " + connector}, middleware.CallerConnector, "kind=connector"},
 		{"broker token", full, []string{"authorization", "Bearer " + broker}, middleware.CallerBroker, "kind=broker"},
 		{"internal token", full, []string{"x-internal-token", callerCheckToken, "x-actor-id", user.String(), "x-company-id", company.String()}, middleware.CallerInternal, "kind=internal"},
@@ -202,7 +208,7 @@ func TestCallerCheck(t *testing.T) {
 
 				unary, stream := callBoth(ctx, client)
 				seen := srv.take()
-				if strings.EqualFold(strings.TrimSpace(mode), middleware.CallerCheckEnforce) && tc.kind == "" {
+				if strings.EqualFold(strings.TrimSpace(mode), middleware.CallerCheckEnforce) && (tc.kind == "" || tc.kind == middleware.CallerOther) {
 					require.Equal(t, codes.Unauthenticated, status.Code(unary))
 					require.Equal(t, codes.Unauthenticated, status.Code(stream))
 					require.Empty(t, seen)
@@ -223,7 +229,7 @@ func TestCallerCheck(t *testing.T) {
 				require.Contains(t, out, tc.log)
 				require.Contains(t, out, "method=/grpc.health.v1.Health/Check")
 				require.Contains(t, out, "method=/grpc.health.v1.Health/Watch")
-				for _, secret := range []string{valid, connector, broker, expired, foreign, callerCheckToken, "wrong-secret", "not-a-jwt"} {
+				for _, secret := range []string{valid, driver, noType, newType, connector, broker, expired, foreign, callerCheckToken, "wrong-secret", "not-a-jwt"} {
 					require.NotContains(t, out, secret)
 				}
 

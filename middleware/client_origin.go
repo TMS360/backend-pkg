@@ -4,6 +4,7 @@ import (
 	"context"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"strconv"
 	"strings"
@@ -24,6 +25,14 @@ const (
 	// HeaderXForwardedFor is the proxy chain header. Railway's edge appends the
 	// real client address to it before the request reaches us.
 	HeaderXForwardedFor = "X-Forwarded-For"
+
+	// HeaderXRealIP is the client address Railway's edge writes on every public
+	// request (docs: Public Networking → Specs & Limits), replacing any copy the
+	// caller sent. Apollo Router forwards it to subgraphs over the private
+	// network (see apollo-router/router.yaml). It is preferred over
+	// X-Forwarded-For because Railway's CDN layer appends its own rotating
+	// addresses to that chain, so its rightmost entry is not the client (DEV-3291).
+	HeaderXRealIP = "X-Real-IP"
 
 	// HeaderClientUserAgent carries the *client's* user-agent across Apollo
 	// Router, which replaces User-Agent with its own on subgraph requests. The
@@ -97,6 +106,15 @@ func TrustedProxyHops() int {
 // With hops > 0 an absent XFF means the request never crossed the edge proxy
 // (internal service-to-service traffic), so we record nothing rather than an
 // internal container address.
+//
+// Behind the edge (hops > 0) a valid X-Real-IP wins over the chain: the edge
+// sets it to the client itself, while the chain's tail can be a CDN node that
+// changes from request to request (DEV-3291).
+//
+// An internal address (loopback, private, link-local) is never the client: an
+// edge that is itself reached through a local connector writes its own peer into
+// both headers. Such an X-Real-IP is skipped, and so are such entries at the
+// trusted end of the chain (DEV-6495).
 func ResolveClientIP(r *http.Request) string {
 	if r == nil {
 		return ""
@@ -107,20 +125,41 @@ func ResolveClientIP(r *http.Request) string {
 		return normalizeIP(r.RemoteAddr)
 	}
 
-	forwarded := r.Header.Get(HeaderXForwardedFor)
+	if realIP := normalizeIP(r.Header.Get(HeaderXRealIP)); realIP != "" && !isInternalIP(realIP) {
+		return realIP
+	}
+
+	// A proxy may add its entry as a second header line: read them as one chain.
+	forwarded := strings.Join(r.Header.Values(HeaderXForwardedFor), ",")
 	if forwarded == "" {
 		return ""
 	}
 
 	parts := strings.Split(forwarded, ",")
-	idx := len(parts) - hops
-	if idx < 0 {
-		// Shorter chain than configured — the topology assumption is off, so the
-		// leftmost entry is the only candidate left. Still never RemoteAddr.
-		idx = 0
+	// A chain shorter than configured means the topology assumption is off, so
+	// the leftmost entry is the only candidate left. Still never RemoteAddr.
+	for idx := max(len(parts)-hops, 0); idx >= 0; idx-- {
+		if ip := normalizeIP(parts[idx]); !isInternalIP(ip) {
+			return ip
+		}
 	}
-	return normalizeIP(parts[idx])
+	return ""
 }
+
+// isInternalIP reports whether ip belongs to our own network rather than to a
+// caller on the internet. "" is not an address, so it is not internal.
+func isInternalIP(ip string) bool {
+	addr, err := netip.ParseAddr(ip)
+	if err != nil {
+		return false
+	}
+	return addr.IsLoopback() || addr.IsPrivate() || addr.IsLinkLocalUnicast() ||
+		addr.IsUnspecified() || carrierNAT.Contains(addr)
+}
+
+// carrierNAT is the shared address space (RFC 6598), used between containers
+// and hosts, never by a caller on the internet.
+var carrierNAT = netip.MustParsePrefix("100.64.0.0/10")
 
 // ResolveUserAgent returns the caller's user-agent, truncated to
 // MaxUserAgentLen. Missing or unparseable yields "" — never an error.

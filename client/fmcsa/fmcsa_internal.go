@@ -94,12 +94,22 @@ func (c *client) VerifyCompany(ctx context.Context, dotNumber, entityType string
 		return nil, fmcsa_errors.NewCompanyVerificationUnavailableError(503)
 	}
 	if !company.IsValidFor(entityType) {
-		return nil, fmcsa_errors.NewCompanyNoAuthError(400)
+		return nil, noAuthError(company)
 	}
 	if !company.CheckIs(entityType) {
 		return nil, fmcsa_errors.NewCompanyInvalidEntityError(400, entityType, company.EntityType)
 	}
 	return company, nil
+}
+
+// noAuthError keeps the name and the exact status, so a caller can show them.
+func noAuthError(company *Result) error {
+	err := fmcsa_errors.NewCompanyNoAuthError(400)
+	err.LegalName = strings.TrimSpace(company.LegalName)
+	if company.OperatingStatus != nil {
+		err.OperatingStatus = strings.TrimSpace(*company.OperatingStatus)
+	}
+	return err
 }
 
 // GetCompany retrieves company details by DOT number. It returns nil if the company is not found.

@@ -4,10 +4,11 @@ import (
 	"context"
 	"net"
 	"net/http"
-	"net/netip"
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/TMS360/backend-pkg/callerip"
 )
 
 // Request-origin capture (DEV-1411).
@@ -125,7 +126,7 @@ func ResolveClientIP(r *http.Request) string {
 		return normalizeIP(r.RemoteAddr)
 	}
 
-	if realIP := normalizeIP(r.Header.Get(HeaderXRealIP)); realIP != "" && !isInternalIP(realIP) {
+	if realIP := normalizeIP(r.Header.Get(HeaderXRealIP)); realIP != "" && !callerip.IsInternal(realIP) {
 		return realIP
 	}
 
@@ -139,27 +140,12 @@ func ResolveClientIP(r *http.Request) string {
 	// A chain shorter than configured means the topology assumption is off, so
 	// the leftmost entry is the only candidate left. Still never RemoteAddr.
 	for idx := max(len(parts)-hops, 0); idx >= 0; idx-- {
-		if ip := normalizeIP(parts[idx]); !isInternalIP(ip) {
+		if ip := normalizeIP(parts[idx]); !callerip.IsInternal(ip) {
 			return ip
 		}
 	}
 	return ""
 }
-
-// isInternalIP reports whether ip belongs to our own network rather than to a
-// caller on the internet. "" is not an address, so it is not internal.
-func isInternalIP(ip string) bool {
-	addr, err := netip.ParseAddr(ip)
-	if err != nil {
-		return false
-	}
-	return addr.IsLoopback() || addr.IsPrivate() || addr.IsLinkLocalUnicast() ||
-		addr.IsUnspecified() || carrierNAT.Contains(addr)
-}
-
-// carrierNAT is the shared address space (RFC 6598), used between containers
-// and hosts, never by a caller on the internet.
-var carrierNAT = netip.MustParsePrefix("100.64.0.0/10")
 
 // ResolveUserAgent returns the caller's user-agent, truncated to
 // MaxUserAgentLen. Missing or unparseable yields "" — never an error.

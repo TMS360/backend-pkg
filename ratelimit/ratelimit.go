@@ -2,7 +2,6 @@ package ratelimit
 
 import (
 	"context"
-	"net/netip"
 	"time"
 
 	"github.com/TMS360/backend-pkg/cache"
@@ -37,19 +36,4 @@ func Allow(ctx context.Context, key string, limit int, window time.Duration) (bo
 		return true, err
 	}
 	return n <= int64(limit), nil
-}
-
-// AddressKey returns the part of a limit key that names a caller address. An
-// IPv6 caller is handed a whole /64, so the /64 is counted, not the single
-// address. IPv4 and anything that is not an address come back unchanged.
-func AddressKey(ip string) string {
-	addr, err := netip.ParseAddr(ip)
-	if err != nil || !addr.Is6() || addr.Is4In6() {
-		return ip
-	}
-	prefix, err := addr.WithZone("").Prefix(64)
-	if err != nil {
-		return ip
-	}
-	return prefix.String()
 }

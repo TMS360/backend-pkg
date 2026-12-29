@@ -6,7 +6,7 @@ import (
 	"context"
 	"log/slog"
 	"net/netip"
-	"sync/atomic"
+	"sync"
 	"time"
 )
 
@@ -33,11 +33,12 @@ func isInternal(addr netip.Addr) bool {
 //
 // ok is false when the caller is not known: no address, or one of our own. Such
 // calls must not be counted under one key, or every caller would share it. That
-// only happens when the proxies in front change, so it is logged.
-func LimitKey(ctx context.Context, ip string) (key string, ok bool) {
+// happens to callers inside our network and when the proxies in front change, so
+// it is logged under the name of the limit.
+func LimitKey(ctx context.Context, limit, ip string) (key string, ok bool) {
 	addr, err := netip.ParseAddr(ip)
 	if err != nil || isInternal(addr.Unmap()) {
-		logUnknown(ctx, ip)
+		logUnknown(ctx, limit, ip)
 		return "", false
 	}
 	addr = addr.Unmap().WithZone("")
@@ -47,14 +48,23 @@ func LimitKey(ctx context.Context, ip string) (key string, ok bool) {
 	return netip.PrefixFrom(addr, 64).Masked().String(), true
 }
 
-// lastUnknown is the unix second of the last line below.
-var lastUnknown atomic.Int64
+// unknownLogged holds, per limit, when the line below was last written.
+var unknownLogged = struct {
+	sync.Mutex
+	at map[string]time.Time
+}{at: map[string]time.Time{}}
 
-// logUnknown writes at most one line a minute.
-func logUnknown(ctx context.Context, ip string) {
-	now, last := time.Now().Unix(), lastUnknown.Load()
-	if now-last < 60 || !lastUnknown.CompareAndSwap(last, now) {
-		return
+// logUnknown writes at most one line a minute per limit. limit is a fixed name
+// from the code, never something the caller sent.
+func logUnknown(ctx context.Context, limit, ip string) {
+	unknownLogged.Lock()
+	due := time.Since(unknownLogged.at[limit]) >= time.Minute
+	if due {
+		unknownLogged.at[limit] = time.Now()
 	}
-	slog.WarnContext(ctx, "caller address is not known, the limit per address does not apply", "address", ip)
+	unknownLogged.Unlock()
+	if due {
+		slog.WarnContext(ctx, "caller address is not known, the limit per address does not apply",
+			"limit", limit, "address", ip)
+	}
 }

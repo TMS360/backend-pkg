@@ -112,10 +112,11 @@ func TrustedProxyHops() int {
 // sets it to the client itself, while the chain's tail can be a CDN node that
 // changes from request to request (DEV-3291).
 //
-// An internal address (loopback, private, link-local) is never the client: an
-// edge that is itself reached through a local connector writes its own peer into
-// both headers. Such an X-Real-IP is skipped, and so are such entries at the
-// trusted end of the chain (DEV-6495).
+// An edge that is itself reached through a connector on its own host writes that
+// peer, a loopback address, into both headers. That one entry is stepped over and
+// the entry before it, written by the connector's side, is the client. Any other
+// internal address means the caller is inside our network: nothing is recorded,
+// because the entry before it is only what that caller sent (DEV-6495).
 func ResolveClientIP(r *http.Request) string {
 	if r == nil {
 		return ""
@@ -126,8 +127,8 @@ func ResolveClientIP(r *http.Request) string {
 		return normalizeIP(r.RemoteAddr)
 	}
 
-	if realIP := normalizeIP(r.Header.Get(HeaderXRealIP)); realIP != "" && !callerip.IsInternal(realIP) {
-		return realIP
+	if realIP := normalizeIP(r.Header.Get(HeaderXRealIP)); realIP != "" && !isLoopback(realIP) {
+		return publicOnly(realIP)
 	}
 
 	// A proxy may add its entry as a second header line: read them as one chain.
@@ -139,12 +140,24 @@ func ResolveClientIP(r *http.Request) string {
 	parts := strings.Split(forwarded, ",")
 	// A chain shorter than configured means the topology assumption is off, so
 	// the leftmost entry is the only candidate left. Still never RemoteAddr.
-	for idx := max(len(parts)-hops, 0); idx >= 0; idx-- {
-		if ip := normalizeIP(parts[idx]); !callerip.IsInternal(ip) {
-			return ip
-		}
+	idx := max(len(parts)-hops, 0)
+	ip := normalizeIP(parts[idx])
+	if isLoopback(ip) && idx > 0 {
+		ip = normalizeIP(parts[idx-1])
 	}
-	return ""
+	return publicOnly(ip)
+}
+
+func isLoopback(ip string) bool {
+	return net.ParseIP(ip).IsLoopback()
+}
+
+// publicOnly returns ip, or "" when it belongs to our own network.
+func publicOnly(ip string) string {
+	if callerip.IsInternal(ip) {
+		return ""
+	}
+	return ip
 }
 
 // ResolveUserAgent returns the caller's user-agent, truncated to

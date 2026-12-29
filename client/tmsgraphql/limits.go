@@ -82,6 +82,12 @@ func (operationLimits) Validate(graphql.ExecutableSchema) error { return nil }
 func (l operationLimits) MutateOperationParameters(_ context.Context, p *graphql.RawParams) *gqlerror.Error {
 	doc, err := parser.ParseQueryWithTokenLimit(&ast.Source{Input: p.Query}, parserTokenLimit)
 	if err != nil {
+		if strings.Contains(err.Error(), "exceeded token limit") {
+			return gqlerror.Wrap(response.NewCodedError("OPERATION_TOO_LARGE",
+				fmt.Sprintf("operation %q has more than %d tokens", p.OperationName, parserTokenLimit),
+				"This request is too long. Split it into smaller requests.",
+				http.StatusBadRequest, nil))
+		}
 		return nil // gqlgen reports the parse error itself
 	}
 	op := doc.Operations.ForName(p.OperationName)

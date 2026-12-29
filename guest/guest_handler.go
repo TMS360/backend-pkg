@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/99designs/gqlgen/graphql"
@@ -184,13 +183,11 @@ func parseGuestToken(tokenString string, secret []byte) (*ShareLinkClaims, error
 	return claims, nil
 }
 
+// resolveClientIP is the shared resolver, with the socket peer for a request that
+// did not come through the edge: the access log row needs an address.
 func resolveClientIP(r *http.Request) string {
-	if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" {
-		// X-Forwarded-For can be comma-separated; take the first (original client).
-		if idx := strings.Index(fwd, ","); idx != -1 {
-			return strings.TrimSpace(fwd[:idx])
-		}
-		return strings.TrimSpace(fwd)
+	if ip := middleware.ResolveClientIP(r); ip != "" {
+		return ip
 	}
 	ip, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {

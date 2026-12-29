@@ -1187,6 +1187,103 @@ func (x *GetDriverScorecardRecordSignalsResponse) GetDrivers() []*DriverScorecar
 	return nil
 }
 
+type ListCompanyTaskIDsRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	// At most 500. Empty list is a valid request and returns an empty answer.
+	TaskIds       []string `protobuf:"bytes,2,rep,name=task_ids,json=taskIds,proto3" json:"task_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCompanyTaskIDsRequest) Reset() {
+	*x = ListCompanyTaskIDsRequest{}
+	mi := &file_tasks_tasks_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCompanyTaskIDsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCompanyTaskIDsRequest) ProtoMessage() {}
+
+func (x *ListCompanyTaskIDsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_tasks_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCompanyTaskIDsRequest.ProtoReflect.Descriptor instead.
+func (*ListCompanyTaskIDsRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_tasks_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ListCompanyTaskIDsRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *ListCompanyTaskIDsRequest) GetTaskIds() []string {
+	if x != nil {
+		return x.TaskIds
+	}
+	return nil
+}
+
+type ListCompanyTaskIDsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TaskIds       []string               `protobuf:"bytes,1,rep,name=task_ids,json=taskIds,proto3" json:"task_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCompanyTaskIDsResponse) Reset() {
+	*x = ListCompanyTaskIDsResponse{}
+	mi := &file_tasks_tasks_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCompanyTaskIDsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCompanyTaskIDsResponse) ProtoMessage() {}
+
+func (x *ListCompanyTaskIDsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_tasks_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCompanyTaskIDsResponse.ProtoReflect.Descriptor instead.
+func (*ListCompanyTaskIDsResponse) Descriptor() ([]byte, []int) {
+	return file_tasks_tasks_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ListCompanyTaskIDsResponse) GetTaskIds() []string {
+	if x != nil {
+		return x.TaskIds
+	}
+	return nil
+}
+
 var File_tasks_tasks_proto protoreflect.FileDescriptor
 
 const file_tasks_tasks_proto_rawDesc = "" +
@@ -1298,7 +1395,13 @@ const file_tasks_tasks_proto_rawDesc = "" +
 	"\x10active_probation\x18\x05 \x01(\bR\x0factiveProbation\x12C\n" +
 	"\frecord_items\x18\x06 \x03(\v2 .tasks.DriverScorecardRecordItemR\vrecordItems\"g\n" +
 	"'GetDriverScorecardRecordSignalsResponse\x12<\n" +
-	"\adrivers\x18\x01 \x03(\v2\".tasks.DriverScorecardRecordSignalR\adrivers2\xab\x04\n" +
+	"\adrivers\x18\x01 \x03(\v2\".tasks.DriverScorecardRecordSignalR\adrivers\"U\n" +
+	"\x19ListCompanyTaskIDsRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x19\n" +
+	"\btask_ids\x18\x02 \x03(\tR\ataskIds\"7\n" +
+	"\x1aListCompanyTaskIDsResponse\x12\x19\n" +
+	"\btask_ids\x18\x01 \x03(\tR\ataskIds2\x86\x05\n" +
 	"\fTasksService\x12A\n" +
 	"\n" +
 	"CreateTask\x12\x18.tasks.CreateTaskRequest\x1a\x19.tasks.CreateTaskResponse\x12D\n" +
@@ -1306,7 +1409,8 @@ const file_tasks_tasks_proto_rawDesc = "" +
 	"\x13ListOpenAuditChecks\x12!.tasks.ListOpenAuditChecksRequest\x1a\".tasks.ListOpenAuditChecksResponse\x12S\n" +
 	"\x10CreateAuditCheck\x12\x1e.tasks.CreateAuditCheckRequest\x1a\x1f.tasks.CreateAuditCheckResponse\x12\\\n" +
 	"\x13GetAuditCheckAnswer\x12!.tasks.GetAuditCheckAnswerRequest\x1a\".tasks.GetAuditCheckAnswerResponse\x12\x80\x01\n" +
-	"\x1fGetDriverScorecardRecordSignals\x12-.tasks.GetDriverScorecardRecordSignalsRequest\x1a..tasks.GetDriverScorecardRecordSignalsResponseB+Z)github.com/TMS360/backend-pkg/proto/tasksb\x06proto3"
+	"\x1fGetDriverScorecardRecordSignals\x12-.tasks.GetDriverScorecardRecordSignalsRequest\x1a..tasks.GetDriverScorecardRecordSignalsResponse\x12Y\n" +
+	"\x12ListCompanyTaskIDs\x12 .tasks.ListCompanyTaskIDsRequest\x1a!.tasks.ListCompanyTaskIDsResponseB+Z)github.com/TMS360/backend-pkg/proto/tasksb\x06proto3"
 
 var (
 	file_tasks_tasks_proto_rawDescOnce sync.Once
@@ -1320,7 +1424,7 @@ func file_tasks_tasks_proto_rawDescGZIP() []byte {
 	return file_tasks_tasks_proto_rawDescData
 }
 
-var file_tasks_tasks_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_tasks_tasks_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_tasks_tasks_proto_goTypes = []any{
 	(*DedupKey)(nil),                                // 0: tasks.DedupKey
 	(*CreateTaskRequest)(nil),                       // 1: tasks.CreateTaskRequest
@@ -1338,17 +1442,19 @@ var file_tasks_tasks_proto_goTypes = []any{
 	(*DriverScorecardRecordItem)(nil),               // 13: tasks.DriverScorecardRecordItem
 	(*DriverScorecardRecordSignal)(nil),             // 14: tasks.DriverScorecardRecordSignal
 	(*GetDriverScorecardRecordSignalsResponse)(nil), // 15: tasks.GetDriverScorecardRecordSignalsResponse
-	(*timestamppb.Timestamp)(nil),                   // 16: google.protobuf.Timestamp
+	(*ListCompanyTaskIDsRequest)(nil),               // 16: tasks.ListCompanyTaskIDsRequest
+	(*ListCompanyTaskIDsResponse)(nil),              // 17: tasks.ListCompanyTaskIDsResponse
+	(*timestamppb.Timestamp)(nil),                   // 18: google.protobuf.Timestamp
 }
 var file_tasks_tasks_proto_depIdxs = []int32{
 	0,  // 0: tasks.CreateTaskRequest.key:type_name -> tasks.DedupKey
-	16, // 1: tasks.CreateTaskRequest.due_at:type_name -> google.protobuf.Timestamp
+	18, // 1: tasks.CreateTaskRequest.due_at:type_name -> google.protobuf.Timestamp
 	0,  // 2: tasks.ResolveTaskRequest.key:type_name -> tasks.DedupKey
 	6,  // 3: tasks.ListOpenAuditChecksResponse.checks:type_name -> tasks.OpenAuditCheck
-	16, // 4: tasks.GetAuditCheckAnswerResponse.answered_at:type_name -> google.protobuf.Timestamp
-	16, // 5: tasks.GetDriverScorecardRecordSignalsRequest.from:type_name -> google.protobuf.Timestamp
-	16, // 6: tasks.GetDriverScorecardRecordSignalsRequest.to:type_name -> google.protobuf.Timestamp
-	16, // 7: tasks.DriverScorecardRecordItem.created_at:type_name -> google.protobuf.Timestamp
+	18, // 4: tasks.GetAuditCheckAnswerResponse.answered_at:type_name -> google.protobuf.Timestamp
+	18, // 5: tasks.GetDriverScorecardRecordSignalsRequest.from:type_name -> google.protobuf.Timestamp
+	18, // 6: tasks.GetDriverScorecardRecordSignalsRequest.to:type_name -> google.protobuf.Timestamp
+	18, // 7: tasks.DriverScorecardRecordItem.created_at:type_name -> google.protobuf.Timestamp
 	13, // 8: tasks.DriverScorecardRecordSignal.record_items:type_name -> tasks.DriverScorecardRecordItem
 	14, // 9: tasks.GetDriverScorecardRecordSignalsResponse.drivers:type_name -> tasks.DriverScorecardRecordSignal
 	1,  // 10: tasks.TasksService.CreateTask:input_type -> tasks.CreateTaskRequest
@@ -1357,14 +1463,16 @@ var file_tasks_tasks_proto_depIdxs = []int32{
 	8,  // 13: tasks.TasksService.CreateAuditCheck:input_type -> tasks.CreateAuditCheckRequest
 	10, // 14: tasks.TasksService.GetAuditCheckAnswer:input_type -> tasks.GetAuditCheckAnswerRequest
 	12, // 15: tasks.TasksService.GetDriverScorecardRecordSignals:input_type -> tasks.GetDriverScorecardRecordSignalsRequest
-	2,  // 16: tasks.TasksService.CreateTask:output_type -> tasks.CreateTaskResponse
-	4,  // 17: tasks.TasksService.ResolveTask:output_type -> tasks.ResolveTaskResponse
-	7,  // 18: tasks.TasksService.ListOpenAuditChecks:output_type -> tasks.ListOpenAuditChecksResponse
-	9,  // 19: tasks.TasksService.CreateAuditCheck:output_type -> tasks.CreateAuditCheckResponse
-	11, // 20: tasks.TasksService.GetAuditCheckAnswer:output_type -> tasks.GetAuditCheckAnswerResponse
-	15, // 21: tasks.TasksService.GetDriverScorecardRecordSignals:output_type -> tasks.GetDriverScorecardRecordSignalsResponse
-	16, // [16:22] is the sub-list for method output_type
-	10, // [10:16] is the sub-list for method input_type
+	16, // 16: tasks.TasksService.ListCompanyTaskIDs:input_type -> tasks.ListCompanyTaskIDsRequest
+	2,  // 17: tasks.TasksService.CreateTask:output_type -> tasks.CreateTaskResponse
+	4,  // 18: tasks.TasksService.ResolveTask:output_type -> tasks.ResolveTaskResponse
+	7,  // 19: tasks.TasksService.ListOpenAuditChecks:output_type -> tasks.ListOpenAuditChecksResponse
+	9,  // 20: tasks.TasksService.CreateAuditCheck:output_type -> tasks.CreateAuditCheckResponse
+	11, // 21: tasks.TasksService.GetAuditCheckAnswer:output_type -> tasks.GetAuditCheckAnswerResponse
+	15, // 22: tasks.TasksService.GetDriverScorecardRecordSignals:output_type -> tasks.GetDriverScorecardRecordSignalsResponse
+	17, // 23: tasks.TasksService.ListCompanyTaskIDs:output_type -> tasks.ListCompanyTaskIDsResponse
+	17, // [17:24] is the sub-list for method output_type
+	10, // [10:17] is the sub-list for method input_type
 	10, // [10:10] is the sub-list for extension type_name
 	10, // [10:10] is the sub-list for extension extendee
 	0,  // [0:10] is the sub-list for field type_name
@@ -1381,7 +1489,7 @@ func file_tasks_tasks_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tasks_tasks_proto_rawDesc), len(file_tasks_tasks_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

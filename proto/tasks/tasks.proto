@@ -53,6 +53,12 @@ service TasksService {
   // active probation, and linked task items with sensitivity flags) over a
   // company-scoped window (DEV-6322).
   rpc GetDriverScorecardRecordSignals(GetDriverScorecardRecordSignalsRequest) returns (GetDriverScorecardRecordSignalsResponse);
+
+  // ListCompanyTaskIDs returns which of the given ids are tasks of the company
+  // (used by backend-files, DEV-6491). An id that is not in the answer is not a
+  // task of the company; that is an answer, not an error. company_id must
+  // be the company of the caller in the metadata. Read-only.
+  rpc ListCompanyTaskIDs(ListCompanyTaskIDsRequest) returns (ListCompanyTaskIDsResponse);
 }
 
 // DedupKey identifies the specific validation occurrence a task belongs to.
@@ -207,4 +213,14 @@ message DriverScorecardRecordSignal {
 
 message GetDriverScorecardRecordSignalsResponse {
   repeated DriverScorecardRecordSignal drivers = 1;
+}
+
+message ListCompanyTaskIDsRequest {
+  string company_id = 1;
+  // At most 500. Empty list is a valid request and returns an empty answer.
+  repeated string task_ids = 2;
+}
+
+message ListCompanyTaskIDsResponse {
+  repeated string task_ids = 1;
 }

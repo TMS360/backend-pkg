@@ -388,6 +388,13 @@ service LoadsService {
   // "Not his fault" and imported loads), average POD upload lag in hours, and
   // active customer ban counts (0 when driver_customer_bans does not exist).
   rpc GetDriverScorecardLoadSignals(GetDriverScorecardLoadSignalsRequest) returns (GetDriverScorecardLoadSignalsResponse);
+
+  // ── Records of a company (used by backend-files, DEV-6491) ────────────────
+  // Returns which of the given ids are records of this kind in the company.
+  // An id that is not in the answer is not a live record of the company; that
+  // is an answer, not an error. company_id is passed explicitly, same contract
+  // as GetTruckOwnersByTruckIDs. Read-only.
+  rpc ListCompanyRecordIDs(ListCompanyRecordIDsRequest) returns (ListCompanyRecordIDsResponse);
 }
 
 message DriverHasActiveTripRequest {
@@ -1828,4 +1835,25 @@ message DriverScorecardLoadSignal {
 
 message GetDriverScorecardLoadSignalsResponse {
   repeated DriverScorecardLoadSignal drivers = 1;
+}
+
+// ── Records of a company (DEV-6491) ─────────────────────────────────────────
+
+enum CompanyRecordKind {
+  COMPANY_RECORD_KIND_UNSPECIFIED = 0;
+  COMPANY_RECORD_KIND_TRUCK_OWNER = 1;
+  COMPANY_RECORD_KIND_SHIPMENT = 2;
+  COMPANY_RECORD_KIND_TRIP = 3;
+  COMPANY_RECORD_KIND_TRIP_STOP = 4;
+}
+
+message ListCompanyRecordIDsRequest {
+  string company_id = 1;
+  CompanyRecordKind kind = 2;
+  // At most 500. Empty list is a valid request and returns an empty answer.
+  repeated string ids = 3;
+}
+
+message ListCompanyRecordIDsResponse {
+  repeated string ids = 1;
 }

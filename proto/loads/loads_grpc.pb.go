@@ -72,6 +72,7 @@ const (
 	LoadsService_ApplyDriverAnswer_FullMethodName              = "/loads.LoadsService/ApplyDriverAnswer"
 	LoadsService_GetLoadDispatchFacts_FullMethodName           = "/loads.LoadsService/GetLoadDispatchFacts"
 	LoadsService_GetDriverScorecardLoadSignals_FullMethodName  = "/loads.LoadsService/GetDriverScorecardLoadSignals"
+	LoadsService_ListCompanyRecordIDs_FullMethodName           = "/loads.LoadsService/ListCompanyRecordIDs"
 )
 
 // LoadsServiceClient is the client API for LoadsService service.
@@ -148,7 +149,6 @@ type LoadsServiceClient interface {
 	// Returns trips eligible for MANUAL addition to a Driver Pay Statement:
 	//   - trips.main_driver_id == driver_id
 	//   - shipment.status IN (DELIVERED, COMPLETED, READY_FOR_BILLING, INVOICED, PAID, TONU)
-	//
 	// No period filter (unlike GetTripsForPayBatch). Caller (accounting) performs
 	// busy-statement / busy-batch exclusion in-memory after the response, so the
 	// request stays minimal.
@@ -308,7 +308,6 @@ type LoadsServiceClient interface {
 	//     one from the newest stretch's first day. Anything else writes nothing.
 	//   - one open segment, never closed, dated after the beginning of time, and
 	//     at most one Truck-column number: its start moves to the zero instant.
-	//
 	// A segment a person wrote is never rebuilt. company_id is explicit, same
 	// contract as MatchTollRows.
 	ApplyTollDeviceHistory(ctx context.Context, in *ApplyTollDeviceHistoryRequest, opts ...grpc.CallOption) (*ApplyTollDeviceHistoryResponse, error)
@@ -384,6 +383,12 @@ type LoadsServiceClient interface {
 	// "Not his fault" and imported loads), average POD upload lag in hours, and
 	// active customer ban counts (0 when driver_customer_bans does not exist).
 	GetDriverScorecardLoadSignals(ctx context.Context, in *GetDriverScorecardLoadSignalsRequest, opts ...grpc.CallOption) (*GetDriverScorecardLoadSignalsResponse, error)
+	// ── Records of a company (used by backend-files, DEV-6491) ────────────────
+	// Returns which of the given ids are records of this kind in the company.
+	// An id that is not in the answer is not a live record of the company; that
+	// is an answer, not an error. company_id is passed explicitly, same contract
+	// as GetTruckOwnersByTruckIDs. Read-only.
+	ListCompanyRecordIDs(ctx context.Context, in *ListCompanyRecordIDsRequest, opts ...grpc.CallOption) (*ListCompanyRecordIDsResponse, error)
 }
 
 type loadsServiceClient struct {
@@ -893,6 +898,16 @@ func (c *loadsServiceClient) GetDriverScorecardLoadSignals(ctx context.Context, 
 	return out, nil
 }
 
+func (c *loadsServiceClient) ListCompanyRecordIDs(ctx context.Context, in *ListCompanyRecordIDsRequest, opts ...grpc.CallOption) (*ListCompanyRecordIDsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListCompanyRecordIDsResponse)
+	err := c.cc.Invoke(ctx, LoadsService_ListCompanyRecordIDs_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // LoadsServiceServer is the server API for LoadsService service.
 // All implementations must embed UnimplementedLoadsServiceServer
 // for forward compatibility.
@@ -967,7 +982,6 @@ type LoadsServiceServer interface {
 	// Returns trips eligible for MANUAL addition to a Driver Pay Statement:
 	//   - trips.main_driver_id == driver_id
 	//   - shipment.status IN (DELIVERED, COMPLETED, READY_FOR_BILLING, INVOICED, PAID, TONU)
-	//
 	// No period filter (unlike GetTripsForPayBatch). Caller (accounting) performs
 	// busy-statement / busy-batch exclusion in-memory after the response, so the
 	// request stays minimal.
@@ -1127,7 +1141,6 @@ type LoadsServiceServer interface {
 	//     one from the newest stretch's first day. Anything else writes nothing.
 	//   - one open segment, never closed, dated after the beginning of time, and
 	//     at most one Truck-column number: its start moves to the zero instant.
-	//
 	// A segment a person wrote is never rebuilt. company_id is explicit, same
 	// contract as MatchTollRows.
 	ApplyTollDeviceHistory(context.Context, *ApplyTollDeviceHistoryRequest) (*ApplyTollDeviceHistoryResponse, error)
@@ -1203,6 +1216,12 @@ type LoadsServiceServer interface {
 	// "Not his fault" and imported loads), average POD upload lag in hours, and
 	// active customer ban counts (0 when driver_customer_bans does not exist).
 	GetDriverScorecardLoadSignals(context.Context, *GetDriverScorecardLoadSignalsRequest) (*GetDriverScorecardLoadSignalsResponse, error)
+	// ── Records of a company (used by backend-files, DEV-6491) ────────────────
+	// Returns which of the given ids are records of this kind in the company.
+	// An id that is not in the answer is not a live record of the company; that
+	// is an answer, not an error. company_id is passed explicitly, same contract
+	// as GetTruckOwnersByTruckIDs. Read-only.
+	ListCompanyRecordIDs(context.Context, *ListCompanyRecordIDsRequest) (*ListCompanyRecordIDsResponse, error)
 	mustEmbedUnimplementedLoadsServiceServer()
 }
 
@@ -1359,6 +1378,9 @@ func (UnimplementedLoadsServiceServer) GetLoadDispatchFacts(context.Context, *Ge
 }
 func (UnimplementedLoadsServiceServer) GetDriverScorecardLoadSignals(context.Context, *GetDriverScorecardLoadSignalsRequest) (*GetDriverScorecardLoadSignalsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetDriverScorecardLoadSignals not implemented")
+}
+func (UnimplementedLoadsServiceServer) ListCompanyRecordIDs(context.Context, *ListCompanyRecordIDsRequest) (*ListCompanyRecordIDsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListCompanyRecordIDs not implemented")
 }
 func (UnimplementedLoadsServiceServer) mustEmbedUnimplementedLoadsServiceServer() {}
 func (UnimplementedLoadsServiceServer) testEmbeddedByValue()                      {}
@@ -2256,6 +2278,24 @@ func _LoadsService_GetDriverScorecardLoadSignals_Handler(srv interface{}, ctx co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _LoadsService_ListCompanyRecordIDs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListCompanyRecordIDsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LoadsServiceServer).ListCompanyRecordIDs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LoadsService_ListCompanyRecordIDs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LoadsServiceServer).ListCompanyRecordIDs(ctx, req.(*ListCompanyRecordIDsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // LoadsService_ServiceDesc is the grpc.ServiceDesc for LoadsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -2454,6 +2494,10 @@ var LoadsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetDriverScorecardLoadSignals",
 			Handler:    _LoadsService_GetDriverScorecardLoadSignals_Handler,
+		},
+		{
+			MethodName: "ListCompanyRecordIDs",
+			Handler:    _LoadsService_ListCompanyRecordIDs_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

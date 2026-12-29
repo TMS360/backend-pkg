@@ -27,6 +27,7 @@ const (
 	TasksService_CreateAuditCheck_FullMethodName                = "/tasks.TasksService/CreateAuditCheck"
 	TasksService_GetAuditCheckAnswer_FullMethodName             = "/tasks.TasksService/GetAuditCheckAnswer"
 	TasksService_GetDriverScorecardRecordSignals_FullMethodName = "/tasks.TasksService/GetDriverScorecardRecordSignals"
+	TasksService_ListCompanyTaskIDs_FullMethodName              = "/tasks.TasksService/ListCompanyTaskIDs"
 )
 
 // TasksServiceClient is the client API for TasksService service.
@@ -74,6 +75,11 @@ type TasksServiceClient interface {
 	// active probation, and linked task items with sensitivity flags) over a
 	// company-scoped window (DEV-6322).
 	GetDriverScorecardRecordSignals(ctx context.Context, in *GetDriverScorecardRecordSignalsRequest, opts ...grpc.CallOption) (*GetDriverScorecardRecordSignalsResponse, error)
+	// ListCompanyTaskIDs returns which of the given ids are tasks of the company
+	// (used by backend-files, DEV-6491). An id that is not in the answer is not a
+	// task of the company; that is an answer, not an error. company_id must
+	// be the company of the caller in the metadata. Read-only.
+	ListCompanyTaskIDs(ctx context.Context, in *ListCompanyTaskIDsRequest, opts ...grpc.CallOption) (*ListCompanyTaskIDsResponse, error)
 }
 
 type tasksServiceClient struct {
@@ -144,6 +150,16 @@ func (c *tasksServiceClient) GetDriverScorecardRecordSignals(ctx context.Context
 	return out, nil
 }
 
+func (c *tasksServiceClient) ListCompanyTaskIDs(ctx context.Context, in *ListCompanyTaskIDsRequest, opts ...grpc.CallOption) (*ListCompanyTaskIDsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListCompanyTaskIDsResponse)
+	err := c.cc.Invoke(ctx, TasksService_ListCompanyTaskIDs_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TasksServiceServer is the server API for TasksService service.
 // All implementations must embed UnimplementedTasksServiceServer
 // for forward compatibility.
@@ -189,6 +205,11 @@ type TasksServiceServer interface {
 	// active probation, and linked task items with sensitivity flags) over a
 	// company-scoped window (DEV-6322).
 	GetDriverScorecardRecordSignals(context.Context, *GetDriverScorecardRecordSignalsRequest) (*GetDriverScorecardRecordSignalsResponse, error)
+	// ListCompanyTaskIDs returns which of the given ids are tasks of the company
+	// (used by backend-files, DEV-6491). An id that is not in the answer is not a
+	// task of the company; that is an answer, not an error. company_id must
+	// be the company of the caller in the metadata. Read-only.
+	ListCompanyTaskIDs(context.Context, *ListCompanyTaskIDsRequest) (*ListCompanyTaskIDsResponse, error)
 	mustEmbedUnimplementedTasksServiceServer()
 }
 
@@ -216,6 +237,9 @@ func (UnimplementedTasksServiceServer) GetAuditCheckAnswer(context.Context, *Get
 }
 func (UnimplementedTasksServiceServer) GetDriverScorecardRecordSignals(context.Context, *GetDriverScorecardRecordSignalsRequest) (*GetDriverScorecardRecordSignalsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetDriverScorecardRecordSignals not implemented")
+}
+func (UnimplementedTasksServiceServer) ListCompanyTaskIDs(context.Context, *ListCompanyTaskIDsRequest) (*ListCompanyTaskIDsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListCompanyTaskIDs not implemented")
 }
 func (UnimplementedTasksServiceServer) mustEmbedUnimplementedTasksServiceServer() {}
 func (UnimplementedTasksServiceServer) testEmbeddedByValue()                      {}
@@ -346,6 +370,24 @@ func _TasksService_GetDriverScorecardRecordSignals_Handler(srv interface{}, ctx 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TasksService_ListCompanyTaskIDs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListCompanyTaskIDsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TasksServiceServer).ListCompanyTaskIDs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TasksService_ListCompanyTaskIDs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TasksServiceServer).ListCompanyTaskIDs(ctx, req.(*ListCompanyTaskIDsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TasksService_ServiceDesc is the grpc.ServiceDesc for TasksService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -376,6 +418,10 @@ var TasksService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetDriverScorecardRecordSignals",
 			Handler:    _TasksService_GetDriverScorecardRecordSignals_Handler,
+		},
+		{
+			MethodName: "ListCompanyTaskIDs",
+			Handler:    _TasksService_ListCompanyTaskIDs_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

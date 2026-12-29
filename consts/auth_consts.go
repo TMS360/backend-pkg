@@ -180,6 +180,12 @@ type UserClaims struct {
 	ActorType ActorType  `json:"actor_type"`
 	Roles     []string   `json:"roles"`
 
+	// SessionID (sid) links an access token to the refresh_tokens row that
+	// minted it so single-session logout/revoke can invalidate only this
+	// session without bouncing the user's other active devices. Optional for
+	// backwards compatibility with tokens minted before this claim existed.
+	SessionID string `json:"sid,omitempty"`
+
 	// ReadOnly marks a token that may only read: every mutation and subscription
 	// made with it is rejected by tmsgraphql.ReadOnlyGuard.
 	ReadOnly bool `json:"ro,omitempty"`

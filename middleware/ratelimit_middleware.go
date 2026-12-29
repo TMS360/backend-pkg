@@ -169,7 +169,7 @@ func RateLimitAuthenticated(opts ...RateLimitOption) gin.HandlerFunc {
 		}
 		key := "auth:" + actor.ID.String()
 		if ip != "" {
-			key += ":" + ip
+			key += ":" + ratelimit.AddressKey(ip)
 		}
 
 		allowed, rlErr := cfg.allow(reqCtx, key, cfg.max, cfg.window)

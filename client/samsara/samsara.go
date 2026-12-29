@@ -704,8 +704,11 @@ type Client struct {
 
 // NewClient создаёт новый клиент Samsara с конфигурацией
 func NewClient(cfg config.SamsaraConfig, apiKey string) (*Client, error) {
+	if IsOff() {
+		return nil, ErrOff
+	}
 	return &Client{
-		httpClient: &http.Client{Timeout: 30 * time.Second},
+		httpClient: &http.Client{Timeout: 30 * time.Second, Transport: modeTransport{}},
 		host:       cfg.Host,
 		apiKey:     apiKey,
 	}, nil
@@ -713,8 +716,11 @@ func NewClient(cfg config.SamsaraConfig, apiKey string) (*Client, error) {
 
 // NewClientWithToken создаёт клиент только с API ключом (использует дефолтный хост)
 func NewClientWithToken(apiKey string) (*Client, error) {
+	if IsOff() {
+		return nil, ErrOff
+	}
 	return &Client{
-		httpClient: &http.Client{Timeout: 30 * time.Second},
+		httpClient: &http.Client{Timeout: 30 * time.Second, Transport: modeTransport{}},
 		host:       "https://api.samsara.com",
 		apiKey:     apiKey,
 	}, nil

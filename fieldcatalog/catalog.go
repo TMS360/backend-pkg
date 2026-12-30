@@ -116,6 +116,26 @@ var Catalog = []Entry{
 	{RecordType: "FILE", Path: "file.documentType", Label: "Document type", ValueType: ValueString, Permission: "settings.files.view", Sortable: true},
 	{RecordType: "FILE", Path: "file.createdAt", Label: "Uploaded", ValueType: ValueDate, Permission: "settings.files.view", Sortable: true},
 
+	// === FUEL — backend-accounting fuel purchases, gated accounting.relay_fuel.view (DEV-4682) ===
+	{RecordType: "FUEL", Path: "fuel.merchantName", Label: "Merchant", ValueType: ValueString, Permission: "accounting.relay_fuel.view", Sortable: true},
+	{RecordType: "FUEL", Path: "fuel.provider", Label: "Provider", ValueType: ValueStatus, Permission: "accounting.relay_fuel.view", Sortable: true},
+	{RecordType: "FUEL", Path: "fuel.ingestStatus", Label: "Status", ValueType: ValueStatus, Permission: "accounting.relay_fuel.view", Sortable: true},
+	{RecordType: "FUEL", Path: "fuel.amountPaid", Label: "Amount paid", ValueType: ValueNumber, Permission: "accounting.relay_fuel.view", Sortable: true},
+	{RecordType: "FUEL", Path: "fuel.purchaseAt", Label: "Purchase date", ValueType: ValueDate, Permission: "accounting.relay_fuel.view", Sortable: true},
+
+	// === TOLL — backend-accounting toll crossings, gated accounting.pay_statements.view (DEV-4682) ===
+	{RecordType: "TOLL", Path: "toll.agency", Label: "Agency", ValueType: ValueString, Permission: "accounting.pay_statements.view", Sortable: true},
+	{RecordType: "TOLL", Path: "toll.exitPlaza", Label: "Exit plaza", ValueType: ValueString, Permission: "accounting.pay_statements.view", Sortable: true},
+	{RecordType: "TOLL", Path: "toll.matchStatus", Label: "Match status", ValueType: ValueStatus, Permission: "accounting.pay_statements.view", Sortable: true},
+	{RecordType: "TOLL", Path: "toll.amount", Label: "Amount", ValueType: ValueNumber, Permission: "accounting.pay_statements.view", Sortable: true},
+	{RecordType: "TOLL", Path: "toll.crossingDate", Label: "Crossing date", ValueType: ValueDate, Permission: "accounting.pay_statements.view", Sortable: true},
+
+	// === COMPLIANCE_DOC — tms-files compliance documents, gated settings.compliance.view (DEV-4682) ===
+	{RecordType: "COMPLIANCE_DOC", Path: "complianceDoc.documentType", Label: "Document type", ValueType: ValueString, Permission: "settings.compliance.view", Sortable: true},
+	{RecordType: "COMPLIANCE_DOC", Path: "complianceDoc.status", Label: "Status", ValueType: ValueStatus, Permission: "settings.compliance.view", Sortable: true},
+	{RecordType: "COMPLIANCE_DOC", Path: "complianceDoc.entityType", Label: "Entity type", ValueType: ValueStatus, Permission: "settings.compliance.view", Sortable: true},
+	{RecordType: "COMPLIANCE_DOC", Path: "complianceDoc.expiresAt", Label: "Expiry date", ValueType: ValueDate, Permission: "settings.compliance.view", Sortable: true},
+
 	// === DRIVER_CREW — tms-teams crew queries, gated teams.crews.view ===
 	// Verified present in teams.graphqls (DriverCrewDetails), reachable via the
 	// IMPLEMENTED getDriverCrewHistory / getAllCrews resolvers (getCrewByDispatcher

@@ -77,12 +77,12 @@ func TestPathForViewerRespectsPermissions(t *testing.T) {
 	}
 
 	visible := VisibleTypes(noAccounting)
-	if len(visible) != 17 {
-		t.Fatalf("visible without pay_statements = %v, want 17 types", visible)
+	if len(visible) != 19 {
+		t.Fatalf("visible without pay_statements = %v, want 19 types", visible)
 	}
 	for _, r := range visible {
-		if r == RecordDriverStatement || r == RecordOwnerStatement {
-			t.Fatalf("statement type %s leaked into VisibleTypes", r)
+		if r == RecordDriverStatement || r == RecordOwnerStatement || r == RecordToll {
+			t.Fatalf("statement/toll type %s leaked into VisibleTypes", r)
 		}
 	}
 
@@ -215,11 +215,49 @@ func TestPathForViewerRespectsPermissions(t *testing.T) {
 		{RecordOfficeUser, RecordTrip},
 		{RecordOfficeUser, RecordDispatchTeam},
 		{RecordDispatchTeam, RecordTruck},
+		{RecordDriverStatement, RecordFuel},
+		{RecordTruck, RecordFuel},
+		{RecordDriverStatement, RecordToll},
+		{RecordTruck, RecordToll},
+		{RecordDriver, RecordComplianceDoc},
+		{RecordTruck, RecordComplianceDoc},
 	}
 	for _, pair := range directPairs {
 		path, ok := Path(pair[0], pair[1])
 		if !ok || len(path) != 2 || path[0] != pair[0] || path[1] != pair[1] {
 			t.Fatalf("expected direct edge %s -> %s, got %v (ok=%v)", pair[0], pair[1], path, ok)
 		}
+	}
+
+	// Phase 3 fuel, tolls and compliance docs (DEV-4682).
+	if p, ok := Path(RecordDriver, RecordFuel); !ok || len(p) != 3 || p[0] != RecordDriver || p[1] != RecordDriverStatement || p[2] != RecordFuel {
+		t.Fatalf("expected DRIVER -> DRIVER_STATEMENT -> FUEL, got %v (ok=%v)", p, ok)
+	}
+	if p, ok := Path(RecordDriver, RecordToll); !ok || len(p) != 3 || p[0] != RecordDriver || p[1] != RecordDriverStatement || p[2] != RecordToll {
+		t.Fatalf("expected DRIVER -> DRIVER_STATEMENT -> TOLL, got %v (ok=%v)", p, ok)
+	}
+
+	noFuel := func(r RecordType) bool {
+		return Permission(r) != "accounting.relay_fuel.view"
+	}
+	for _, r := range VisibleTypes(noFuel) {
+		if r == RecordFuel {
+			t.Fatalf("FUEL leaked into VisibleTypes without accounting.relay_fuel.view")
+		}
+	}
+	if _, ok := PathForViewer(RecordDriver, RecordFuel, noFuel); ok {
+		t.Fatal("expected no path to FUEL without accounting.relay_fuel.view")
+	}
+
+	noCompliance := func(r RecordType) bool {
+		return Permission(r) != "settings.compliance.view"
+	}
+	for _, r := range VisibleTypes(noCompliance) {
+		if r == RecordComplianceDoc {
+			t.Fatalf("COMPLIANCE_DOC leaked into VisibleTypes without settings.compliance.view")
+		}
+	}
+	if _, ok := PathForViewer(RecordDriver, RecordComplianceDoc, noCompliance); ok {
+		t.Fatal("expected no path to COMPLIANCE_DOC without settings.compliance.view")
 	}
 }

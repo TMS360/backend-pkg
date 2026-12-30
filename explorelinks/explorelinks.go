@@ -54,6 +54,12 @@ const (
 	RecordDispatchTeam RecordType = "DISPATCH_TEAM"
 	// RecordFile is a general linked file in tms-files (DEV-6138).
 	RecordFile RecordType = "FILE"
+	// RecordFuel is a fuel purchase transaction in backend-accounting (DEV-4682).
+	RecordFuel RecordType = "FUEL"
+	// RecordToll is a toll crossing in backend-accounting (DEV-4682).
+	RecordToll RecordType = "TOLL"
+	// RecordComplianceDoc is a compliance document in tms-files (DEV-4682).
+	RecordComplianceDoc RecordType = "COMPLIANCE_DOC"
 )
 
 // Owning service names matching searchcatalog.
@@ -115,6 +121,12 @@ const (
 	HopFilesByTrailer             = "files_by_trailer"
 	HopFilesByTask                = "files_by_task"
 	HopFilesByWorkOrder           = "files_by_work_order"
+	HopFuelByDriverStatement      = "fuel_by_driver_statement"
+	HopFuelByTruck                = "fuel_by_truck"
+	HopTollsByDriverStatement     = "tolls_by_driver_statement"
+	HopTollsByTruck               = "tolls_by_truck"
+	HopComplianceDocsByDriver     = "compliance_docs_by_driver"
+	HopComplianceDocsByTruck      = "compliance_docs_by_truck"
 )
 
 // AllRecordTypes lists every record type in canonical display order.
@@ -138,6 +150,9 @@ var AllRecordTypes = []RecordType{
 	RecordOfficeUser,
 	RecordDispatchTeam,
 	RecordFile,
+	RecordFuel,
+	RecordToll,
+	RecordComplianceDoc,
 }
 
 // RecordMeta describes one record type: who owns its rows and which permission
@@ -169,6 +184,9 @@ var Records = map[RecordType]RecordMeta{
 	RecordOfficeUser:      {Type: RecordOfficeUser, Service: ServiceAuth, Permission: "settings.office_users.view"},
 	RecordDispatchTeam:    {Type: RecordDispatchTeam, Service: ServiceTeams, Permission: "teams.teams.view"},
 	RecordFile:            {Type: RecordFile, Service: ServiceFiles, Permission: "settings.files.view"},
+	RecordFuel:            {Type: RecordFuel, Service: ServiceAccounting, Permission: "accounting.relay_fuel.view"},
+	RecordToll:            {Type: RecordToll, Service: ServiceAccounting, Permission: "accounting.pay_statements.view"},
+	RecordComplianceDoc:   {Type: RecordComplianceDoc, Service: ServiceFiles, Permission: "settings.compliance.view"},
 }
 
 // IsValid reports whether r is a declared record type.
@@ -242,6 +260,12 @@ var Edges = []Edge{
 	{From: RecordTrailer, To: RecordFile, Hop: HopFilesByTrailer, Service: ServiceFiles, Dated: false, Permission: "settings.files.view"},
 	{From: RecordTask, To: RecordFile, Hop: HopFilesByTask, Service: ServiceFiles, Dated: false, Permission: "settings.files.view"},
 	{From: RecordWorkOrder, To: RecordFile, Hop: HopFilesByWorkOrder, Service: ServiceFiles, Dated: false, Permission: "settings.files.view"},
+	{From: RecordDriverStatement, To: RecordFuel, Hop: HopFuelByDriverStatement, Service: ServiceAccounting, Dated: false, Permission: "accounting.relay_fuel.view"},
+	{From: RecordTruck, To: RecordFuel, Hop: HopFuelByTruck, Service: ServiceAccounting, Dated: false, Permission: "accounting.relay_fuel.view"},
+	{From: RecordDriverStatement, To: RecordToll, Hop: HopTollsByDriverStatement, Service: ServiceAccounting, Dated: false, Permission: "accounting.pay_statements.view"},
+	{From: RecordTruck, To: RecordToll, Hop: HopTollsByTruck, Service: ServiceAccounting, Dated: false, Permission: "accounting.pay_statements.view"},
+	{From: RecordDriver, To: RecordComplianceDoc, Hop: HopComplianceDocsByDriver, Service: ServiceFiles, Dated: false, Permission: "settings.compliance.view"},
+	{From: RecordTruck, To: RecordComplianceDoc, Hop: HopComplianceDocsByTruck, Service: ServiceFiles, Dated: false, Permission: "settings.compliance.view"},
 }
 
 // Paths holds the fixed walk path for every ordered pair of distinct record
@@ -268,6 +292,12 @@ var Paths = map[[2]RecordType][]RecordType{
 	{RecordDriver, RecordTrip}:            {RecordDriver, RecordTrip},
 	{RecordDriver, RecordDriverStatement}: {RecordDriver, RecordDriverStatement},
 	{RecordDriver, RecordOwnerStatement}:  {RecordDriver, RecordTrip, RecordOwnerStatement},
+	{RecordDriver, RecordFuel}:            {RecordDriver, RecordDriverStatement, RecordFuel},
+	{RecordDriver, RecordToll}:            {RecordDriver, RecordDriverStatement, RecordToll},
+
+	// From FUEL / TOLL to DRIVER (prefer driver statement when readable, DEV-4682)
+	{RecordFuel, RecordDriver}: {RecordFuel, RecordDriverStatement, RecordDriver},
+	{RecordToll, RecordDriver}: {RecordToll, RecordDriverStatement, RecordDriver},
 
 	// From TRIP
 	{RecordTrip, RecordTruck}:           {RecordTrip, RecordTruck},

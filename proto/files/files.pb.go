@@ -2155,6 +2155,261 @@ func (x *ListExplorerFilesResponse) GetOverCap() bool {
 	return false
 }
 
+type ListExplorerComplianceDocsRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	FileIds   []string               `protobuf:"bytes,2,rep,name=file_ids,json=fileIds,proto3" json:"file_ids,omitempty"`
+	// Optional entity filter matching file_links.entity_type ("DRIVER" or "TRUCK").
+	// When empty, returns DRIVER and TRUCK compliance documents.
+	EntityType string   `protobuf:"bytes,3,opt,name=entity_type,json=entityType,proto3" json:"entity_type,omitempty"`
+	EntityIds  []string `protobuf:"bytes,4,rep,name=entity_ids,json=entityIds,proto3" json:"entity_ids,omitempty"`
+	// Optional period filter on expiry date (expires_at within [period_from, period_to]).
+	PeriodFrom    *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=period_from,json=periodFrom,proto3" json:"period_from,omitempty"`
+	PeriodTo      *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=period_to,json=periodTo,proto3" json:"period_to,omitempty"`
+	Limit         int32                  `protobuf:"varint,7,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListExplorerComplianceDocsRequest) Reset() {
+	*x = ListExplorerComplianceDocsRequest{}
+	mi := &file_files_files_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListExplorerComplianceDocsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListExplorerComplianceDocsRequest) ProtoMessage() {}
+
+func (x *ListExplorerComplianceDocsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_files_files_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListExplorerComplianceDocsRequest.ProtoReflect.Descriptor instead.
+func (*ListExplorerComplianceDocsRequest) Descriptor() ([]byte, []int) {
+	return file_files_files_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *ListExplorerComplianceDocsRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *ListExplorerComplianceDocsRequest) GetFileIds() []string {
+	if x != nil {
+		return x.FileIds
+	}
+	return nil
+}
+
+func (x *ListExplorerComplianceDocsRequest) GetEntityType() string {
+	if x != nil {
+		return x.EntityType
+	}
+	return ""
+}
+
+func (x *ListExplorerComplianceDocsRequest) GetEntityIds() []string {
+	if x != nil {
+		return x.EntityIds
+	}
+	return nil
+}
+
+func (x *ListExplorerComplianceDocsRequest) GetPeriodFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PeriodFrom
+	}
+	return nil
+}
+
+func (x *ListExplorerComplianceDocsRequest) GetPeriodTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PeriodTo
+	}
+	return nil
+}
+
+func (x *ListExplorerComplianceDocsRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type ExplorerComplianceDocRow struct {
+	state            protoimpl.MessageState    `protogen:"open.v1"`
+	FileId           string                    `protobuf:"bytes,1,opt,name=file_id,json=fileId,proto3" json:"file_id,omitempty"`
+	Filename         string                    `protobuf:"bytes,2,opt,name=filename,proto3" json:"filename,omitempty"`
+	DocumentType     string                    `protobuf:"bytes,3,opt,name=document_type,json=documentType,proto3" json:"document_type,omitempty"`
+	DocumentTypeCode string                    `protobuf:"bytes,4,opt,name=document_type_code,json=documentTypeCode,proto3" json:"document_type_code,omitempty"`
+	Status           string                    `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
+	IssuedAt         *timestamppb.Timestamp    `protobuf:"bytes,6,opt,name=issued_at,json=issuedAt,proto3" json:"issued_at,omitempty"`
+	ExpiresAt        *timestamppb.Timestamp    `protobuf:"bytes,7,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	CreatedAt        *timestamppb.Timestamp    `protobuf:"bytes,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	Links            []*ExplorerFileEntityLink `protobuf:"bytes,9,rep,name=links,proto3" json:"links,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *ExplorerComplianceDocRow) Reset() {
+	*x = ExplorerComplianceDocRow{}
+	mi := &file_files_files_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExplorerComplianceDocRow) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExplorerComplianceDocRow) ProtoMessage() {}
+
+func (x *ExplorerComplianceDocRow) ProtoReflect() protoreflect.Message {
+	mi := &file_files_files_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExplorerComplianceDocRow.ProtoReflect.Descriptor instead.
+func (*ExplorerComplianceDocRow) Descriptor() ([]byte, []int) {
+	return file_files_files_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *ExplorerComplianceDocRow) GetFileId() string {
+	if x != nil {
+		return x.FileId
+	}
+	return ""
+}
+
+func (x *ExplorerComplianceDocRow) GetFilename() string {
+	if x != nil {
+		return x.Filename
+	}
+	return ""
+}
+
+func (x *ExplorerComplianceDocRow) GetDocumentType() string {
+	if x != nil {
+		return x.DocumentType
+	}
+	return ""
+}
+
+func (x *ExplorerComplianceDocRow) GetDocumentTypeCode() string {
+	if x != nil {
+		return x.DocumentTypeCode
+	}
+	return ""
+}
+
+func (x *ExplorerComplianceDocRow) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *ExplorerComplianceDocRow) GetIssuedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.IssuedAt
+	}
+	return nil
+}
+
+func (x *ExplorerComplianceDocRow) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
+func (x *ExplorerComplianceDocRow) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *ExplorerComplianceDocRow) GetLinks() []*ExplorerFileEntityLink {
+	if x != nil {
+		return x.Links
+	}
+	return nil
+}
+
+type ListExplorerComplianceDocsResponse struct {
+	state         protoimpl.MessageState      `protogen:"open.v1"`
+	Rows          []*ExplorerComplianceDocRow `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
+	OverCap       bool                        `protobuf:"varint,2,opt,name=over_cap,json=overCap,proto3" json:"over_cap,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListExplorerComplianceDocsResponse) Reset() {
+	*x = ListExplorerComplianceDocsResponse{}
+	mi := &file_files_files_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListExplorerComplianceDocsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListExplorerComplianceDocsResponse) ProtoMessage() {}
+
+func (x *ListExplorerComplianceDocsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_files_files_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListExplorerComplianceDocsResponse.ProtoReflect.Descriptor instead.
+func (*ListExplorerComplianceDocsResponse) Descriptor() ([]byte, []int) {
+	return file_files_files_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *ListExplorerComplianceDocsResponse) GetRows() []*ExplorerComplianceDocRow {
+	if x != nil {
+		return x.Rows
+	}
+	return nil
+}
+
+func (x *ListExplorerComplianceDocsResponse) GetOverCap() bool {
+	if x != nil {
+		return x.OverCap
+	}
+	return false
+}
+
 var File_files_files_proto protoreflect.FileDescriptor
 
 const file_files_files_proto_rawDesc = "" +
@@ -2328,7 +2583,34 @@ const file_files_files_proto_rawDesc = "" +
 	"\x05links\x18\b \x03(\v2\x1d.files.ExplorerFileEntityLinkR\x05links\"b\n" +
 	"\x19ListExplorerFilesResponse\x12*\n" +
 	"\x04rows\x18\x01 \x03(\v2\x16.files.ExplorerFileRowR\x04rows\x12\x19\n" +
-	"\bover_cap\x18\x02 \x01(\bR\aoverCap2\xa1\b\n" +
+	"\bover_cap\x18\x02 \x01(\bR\aoverCap\"\xa9\x02\n" +
+	"!ListExplorerComplianceDocsRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x19\n" +
+	"\bfile_ids\x18\x02 \x03(\tR\afileIds\x12\x1f\n" +
+	"\ventity_type\x18\x03 \x01(\tR\n" +
+	"entityType\x12\x1d\n" +
+	"\n" +
+	"entity_ids\x18\x04 \x03(\tR\tentityIds\x12;\n" +
+	"\vperiod_from\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"periodFrom\x127\n" +
+	"\tperiod_to\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\bperiodTo\x12\x14\n" +
+	"\x05limit\x18\a \x01(\x05R\x05limit\"\x9e\x03\n" +
+	"\x18ExplorerComplianceDocRow\x12\x17\n" +
+	"\afile_id\x18\x01 \x01(\tR\x06fileId\x12\x1a\n" +
+	"\bfilename\x18\x02 \x01(\tR\bfilename\x12#\n" +
+	"\rdocument_type\x18\x03 \x01(\tR\fdocumentType\x12,\n" +
+	"\x12document_type_code\x18\x04 \x01(\tR\x10documentTypeCode\x12\x16\n" +
+	"\x06status\x18\x05 \x01(\tR\x06status\x127\n" +
+	"\tissued_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\bissuedAt\x129\n" +
+	"\n" +
+	"expires_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x129\n" +
+	"\n" +
+	"created_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x123\n" +
+	"\x05links\x18\t \x03(\v2\x1d.files.ExplorerFileEntityLinkR\x05links\"t\n" +
+	"\"ListExplorerComplianceDocsResponse\x123\n" +
+	"\x04rows\x18\x01 \x03(\v2\x1f.files.ExplorerComplianceDocRowR\x04rows\x12\x19\n" +
+	"\bover_cap\x18\x02 \x01(\bR\aoverCap2\x94\t\n" +
 	"\fFilesService\x128\n" +
 	"\aGetFile\x12\x15.files.GetFileRequest\x1a\x16.files.GetFileResponse\x12;\n" +
 	"\bGetFiles\x12\x16.files.GetFilesRequest\x1a\x17.files.GetFilesResponse\x12=\n" +
@@ -2343,7 +2625,8 @@ const file_files_files_proto_rawDesc = "" +
 	"\x17GetLatestComplianceDocs\x12%.files.GetLatestComplianceDocsRequest\x1a&.files.GetLatestComplianceDocsResponse\x12Y\n" +
 	"\x12GetComplianceFlags\x12 .files.GetComplianceFlagsRequest\x1a!.files.GetComplianceFlagsResponse\x12\x8c\x01\n" +
 	"#GetDriverScorecardComplianceSignals\x121.files.GetDriverScorecardComplianceSignalsRequest\x1a2.files.GetDriverScorecardComplianceSignalsResponse\x12V\n" +
-	"\x11ListExplorerFiles\x12\x1f.files.ListExplorerFilesRequest\x1a .files.ListExplorerFilesResponseB+Z)github.com/TMS360/backend-pkg/proto/filesb\x06proto3"
+	"\x11ListExplorerFiles\x12\x1f.files.ListExplorerFilesRequest\x1a .files.ListExplorerFilesResponse\x12q\n" +
+	"\x1aListExplorerComplianceDocs\x12(.files.ListExplorerComplianceDocsRequest\x1a).files.ListExplorerComplianceDocsResponseB+Z)github.com/TMS360/backend-pkg/proto/filesb\x06proto3"
 
 var (
 	file_files_files_proto_rawDescOnce sync.Once
@@ -2357,7 +2640,7 @@ func file_files_files_proto_rawDescGZIP() []byte {
 	return file_files_files_proto_rawDescData
 }
 
-var file_files_files_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
+var file_files_files_proto_msgTypes = make([]protoimpl.MessageInfo, 38)
 var file_files_files_proto_goTypes = []any{
 	(*GetFileRequest)(nil),                              // 0: files.GetFileRequest
 	(*GetFilesRequest)(nil),                             // 1: files.GetFilesRequest
@@ -2393,12 +2676,15 @@ var file_files_files_proto_goTypes = []any{
 	(*ExplorerFileEntityLink)(nil),                      // 31: files.ExplorerFileEntityLink
 	(*ExplorerFileRow)(nil),                             // 32: files.ExplorerFileRow
 	(*ListExplorerFilesResponse)(nil),                   // 33: files.ListExplorerFilesResponse
-	nil,                                                 // 34: files.GetFilesResponse.FilesEntry
-	(*timestamppb.Timestamp)(nil),                       // 35: google.protobuf.Timestamp
+	(*ListExplorerComplianceDocsRequest)(nil),           // 34: files.ListExplorerComplianceDocsRequest
+	(*ExplorerComplianceDocRow)(nil),                    // 35: files.ExplorerComplianceDocRow
+	(*ListExplorerComplianceDocsResponse)(nil),          // 36: files.ListExplorerComplianceDocsResponse
+	nil,                           // 37: files.GetFilesResponse.FilesEntry
+	(*timestamppb.Timestamp)(nil), // 38: google.protobuf.Timestamp
 }
 var file_files_files_proto_depIdxs = []int32{
 	2,  // 0: files.GetFileResponse.file:type_name -> files.File
-	34, // 1: files.GetFilesResponse.files:type_name -> files.GetFilesResponse.FilesEntry
+	37, // 1: files.GetFilesResponse.files:type_name -> files.GetFilesResponse.FilesEntry
 	2,  // 2: files.ListCompanyFilesResponse.files:type_name -> files.File
 	10, // 3: files.UploadFileRequest.meta:type_name -> files.UploadFileMeta
 	2,  // 4: files.UploadFileResponse.file:type_name -> files.File
@@ -2407,46 +2693,55 @@ var file_files_files_proto_depIdxs = []int32{
 	20, // 7: files.GetLatestComplianceDocsResponse.docs:type_name -> files.LatestComplianceDoc
 	23, // 8: files.EntityComplianceFlag.worst:type_name -> files.ComplianceFlagReason
 	24, // 9: files.GetComplianceFlagsResponse.flags:type_name -> files.EntityComplianceFlag
-	35, // 10: files.GetDriverScorecardComplianceSignalsRequest.from:type_name -> google.protobuf.Timestamp
-	35, // 11: files.GetDriverScorecardComplianceSignalsRequest.to:type_name -> google.protobuf.Timestamp
-	35, // 12: files.DriverScorecardComplianceDocItem.expires_at:type_name -> google.protobuf.Timestamp
+	38, // 10: files.GetDriverScorecardComplianceSignalsRequest.from:type_name -> google.protobuf.Timestamp
+	38, // 11: files.GetDriverScorecardComplianceSignalsRequest.to:type_name -> google.protobuf.Timestamp
+	38, // 12: files.DriverScorecardComplianceDocItem.expires_at:type_name -> google.protobuf.Timestamp
 	27, // 13: files.DriverScorecardComplianceSignal.doc_items:type_name -> files.DriverScorecardComplianceDocItem
 	28, // 14: files.GetDriverScorecardComplianceSignalsResponse.drivers:type_name -> files.DriverScorecardComplianceSignal
-	35, // 15: files.ListExplorerFilesRequest.period_from:type_name -> google.protobuf.Timestamp
-	35, // 16: files.ListExplorerFilesRequest.period_to:type_name -> google.protobuf.Timestamp
-	35, // 17: files.ExplorerFileRow.created_at:type_name -> google.protobuf.Timestamp
+	38, // 15: files.ListExplorerFilesRequest.period_from:type_name -> google.protobuf.Timestamp
+	38, // 16: files.ListExplorerFilesRequest.period_to:type_name -> google.protobuf.Timestamp
+	38, // 17: files.ExplorerFileRow.created_at:type_name -> google.protobuf.Timestamp
 	31, // 18: files.ExplorerFileRow.links:type_name -> files.ExplorerFileEntityLink
 	32, // 19: files.ListExplorerFilesResponse.rows:type_name -> files.ExplorerFileRow
-	2,  // 20: files.GetFilesResponse.FilesEntry.value:type_name -> files.File
-	0,  // 21: files.FilesService.GetFile:input_type -> files.GetFileRequest
-	1,  // 22: files.FilesService.GetFiles:input_type -> files.GetFilesRequest
-	7,  // 23: files.FilesService.Download:input_type -> files.DownloadRequest
-	5,  // 24: files.FilesService.ListCompanyFiles:input_type -> files.ListCompanyFilesRequest
-	9,  // 25: files.FilesService.UploadFile:input_type -> files.UploadFileRequest
-	14, // 26: files.FilesService.CheckDispatchCompliance:input_type -> files.CheckDispatchComplianceRequest
-	17, // 27: files.FilesService.CheckCustomerCompliance:input_type -> files.CheckCustomerComplianceRequest
-	12, // 28: files.FilesService.DeleteFile:input_type -> files.DeleteFileRequest
-	19, // 29: files.FilesService.GetLatestComplianceDocs:input_type -> files.GetLatestComplianceDocsRequest
-	22, // 30: files.FilesService.GetComplianceFlags:input_type -> files.GetComplianceFlagsRequest
-	26, // 31: files.FilesService.GetDriverScorecardComplianceSignals:input_type -> files.GetDriverScorecardComplianceSignalsRequest
-	30, // 32: files.FilesService.ListExplorerFiles:input_type -> files.ListExplorerFilesRequest
-	3,  // 33: files.FilesService.GetFile:output_type -> files.GetFileResponse
-	4,  // 34: files.FilesService.GetFiles:output_type -> files.GetFilesResponse
-	8,  // 35: files.FilesService.Download:output_type -> files.DownloadResponse
-	6,  // 36: files.FilesService.ListCompanyFiles:output_type -> files.ListCompanyFilesResponse
-	11, // 37: files.FilesService.UploadFile:output_type -> files.UploadFileResponse
-	16, // 38: files.FilesService.CheckDispatchCompliance:output_type -> files.CheckDispatchComplianceResponse
-	18, // 39: files.FilesService.CheckCustomerCompliance:output_type -> files.CheckCustomerComplianceResponse
-	13, // 40: files.FilesService.DeleteFile:output_type -> files.DeleteFileResponse
-	21, // 41: files.FilesService.GetLatestComplianceDocs:output_type -> files.GetLatestComplianceDocsResponse
-	25, // 42: files.FilesService.GetComplianceFlags:output_type -> files.GetComplianceFlagsResponse
-	29, // 43: files.FilesService.GetDriverScorecardComplianceSignals:output_type -> files.GetDriverScorecardComplianceSignalsResponse
-	33, // 44: files.FilesService.ListExplorerFiles:output_type -> files.ListExplorerFilesResponse
-	33, // [33:45] is the sub-list for method output_type
-	21, // [21:33] is the sub-list for method input_type
-	21, // [21:21] is the sub-list for extension type_name
-	21, // [21:21] is the sub-list for extension extendee
-	0,  // [0:21] is the sub-list for field type_name
+	38, // 20: files.ListExplorerComplianceDocsRequest.period_from:type_name -> google.protobuf.Timestamp
+	38, // 21: files.ListExplorerComplianceDocsRequest.period_to:type_name -> google.protobuf.Timestamp
+	38, // 22: files.ExplorerComplianceDocRow.issued_at:type_name -> google.protobuf.Timestamp
+	38, // 23: files.ExplorerComplianceDocRow.expires_at:type_name -> google.protobuf.Timestamp
+	38, // 24: files.ExplorerComplianceDocRow.created_at:type_name -> google.protobuf.Timestamp
+	31, // 25: files.ExplorerComplianceDocRow.links:type_name -> files.ExplorerFileEntityLink
+	35, // 26: files.ListExplorerComplianceDocsResponse.rows:type_name -> files.ExplorerComplianceDocRow
+	2,  // 27: files.GetFilesResponse.FilesEntry.value:type_name -> files.File
+	0,  // 28: files.FilesService.GetFile:input_type -> files.GetFileRequest
+	1,  // 29: files.FilesService.GetFiles:input_type -> files.GetFilesRequest
+	7,  // 30: files.FilesService.Download:input_type -> files.DownloadRequest
+	5,  // 31: files.FilesService.ListCompanyFiles:input_type -> files.ListCompanyFilesRequest
+	9,  // 32: files.FilesService.UploadFile:input_type -> files.UploadFileRequest
+	14, // 33: files.FilesService.CheckDispatchCompliance:input_type -> files.CheckDispatchComplianceRequest
+	17, // 34: files.FilesService.CheckCustomerCompliance:input_type -> files.CheckCustomerComplianceRequest
+	12, // 35: files.FilesService.DeleteFile:input_type -> files.DeleteFileRequest
+	19, // 36: files.FilesService.GetLatestComplianceDocs:input_type -> files.GetLatestComplianceDocsRequest
+	22, // 37: files.FilesService.GetComplianceFlags:input_type -> files.GetComplianceFlagsRequest
+	26, // 38: files.FilesService.GetDriverScorecardComplianceSignals:input_type -> files.GetDriverScorecardComplianceSignalsRequest
+	30, // 39: files.FilesService.ListExplorerFiles:input_type -> files.ListExplorerFilesRequest
+	34, // 40: files.FilesService.ListExplorerComplianceDocs:input_type -> files.ListExplorerComplianceDocsRequest
+	3,  // 41: files.FilesService.GetFile:output_type -> files.GetFileResponse
+	4,  // 42: files.FilesService.GetFiles:output_type -> files.GetFilesResponse
+	8,  // 43: files.FilesService.Download:output_type -> files.DownloadResponse
+	6,  // 44: files.FilesService.ListCompanyFiles:output_type -> files.ListCompanyFilesResponse
+	11, // 45: files.FilesService.UploadFile:output_type -> files.UploadFileResponse
+	16, // 46: files.FilesService.CheckDispatchCompliance:output_type -> files.CheckDispatchComplianceResponse
+	18, // 47: files.FilesService.CheckCustomerCompliance:output_type -> files.CheckCustomerComplianceResponse
+	13, // 48: files.FilesService.DeleteFile:output_type -> files.DeleteFileResponse
+	21, // 49: files.FilesService.GetLatestComplianceDocs:output_type -> files.GetLatestComplianceDocsResponse
+	25, // 50: files.FilesService.GetComplianceFlags:output_type -> files.GetComplianceFlagsResponse
+	29, // 51: files.FilesService.GetDriverScorecardComplianceSignals:output_type -> files.GetDriverScorecardComplianceSignalsResponse
+	33, // 52: files.FilesService.ListExplorerFiles:output_type -> files.ListExplorerFilesResponse
+	36, // 53: files.FilesService.ListExplorerComplianceDocs:output_type -> files.ListExplorerComplianceDocsResponse
+	41, // [41:54] is the sub-list for method output_type
+	28, // [28:41] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_files_files_proto_init() }
@@ -2464,7 +2759,7 @@ func file_files_files_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_files_files_proto_rawDesc), len(file_files_files_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   35,
+			NumMessages:   38,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

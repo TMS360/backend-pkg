@@ -70,6 +70,10 @@ service FilesService {
   // DEV-6138: batched Context Explorer read for general files linked via
   // file_links (excludes soft-deleted / removed links).
   rpc ListExplorerFiles (ListExplorerFilesRequest) returns (ListExplorerFilesResponse);
+
+  // DEV-4682: batched Context Explorer read for compliance documents (driver and
+  // truck DQF/compliance files with computed status and expiry date).
+  rpc ListExplorerComplianceDocs (ListExplorerComplianceDocsRequest) returns (ListExplorerComplianceDocsResponse);
 }
 
 message GetFileRequest {
@@ -347,5 +351,37 @@ message ExplorerFileRow {
 
 message ListExplorerFilesResponse {
   repeated ExplorerFileRow rows = 1;
+  bool over_cap = 2;
+}
+
+// ── Context Explorer compliance documents (DEV-4682) ────────────────────────
+
+message ListExplorerComplianceDocsRequest {
+  string company_id = 1;
+  repeated string file_ids = 2;
+  // Optional entity filter matching file_links.entity_type ("DRIVER" or "TRUCK").
+  // When empty, returns DRIVER and TRUCK compliance documents.
+  string entity_type = 3;
+  repeated string entity_ids = 4;
+  // Optional period filter on expiry date (expires_at within [period_from, period_to]).
+  google.protobuf.Timestamp period_from = 5;
+  google.protobuf.Timestamp period_to = 6;
+  int32 limit = 7;
+}
+
+message ExplorerComplianceDocRow {
+  string file_id = 1;
+  string filename = 2;
+  string document_type = 3;
+  string document_type_code = 4;
+  string status = 5;
+  google.protobuf.Timestamp issued_at = 6;
+  google.protobuf.Timestamp expires_at = 7;
+  google.protobuf.Timestamp created_at = 8;
+  repeated ExplorerFileEntityLink links = 9;
+}
+
+message ListExplorerComplianceDocsResponse {
+  repeated ExplorerComplianceDocRow rows = 1;
   bool over_cap = 2;
 }

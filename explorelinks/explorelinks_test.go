@@ -48,14 +48,18 @@ func TestCatalogCompleteness(t *testing.T) {
 
 func TestDatedEdges(t *testing.T) {
 	datedPairs := map[[2]RecordType]bool{
-		{RecordOwner, RecordTruck}:    true,
-		{RecordTruck, RecordOwner}:    true,
-		{RecordTruck, RecordDriver}:   true,
-		{RecordDriver, RecordTruck}:   true,
-		{RecordTruck, RecordTrailer}:  true,
-		{RecordTrailer, RecordTruck}:  true,
-		{RecordDriver, RecordTrailer}: true,
-		{RecordTrailer, RecordDriver}: true,
+		{RecordOwner, RecordTruck}:             true,
+		{RecordTruck, RecordOwner}:             true,
+		{RecordTruck, RecordDriver}:            true,
+		{RecordDriver, RecordTruck}:            true,
+		{RecordTruck, RecordTrailer}:           true,
+		{RecordTrailer, RecordTruck}:           true,
+		{RecordDriver, RecordTrailer}:          true,
+		{RecordTrailer, RecordDriver}:          true,
+		{RecordDispatchTeam, RecordOfficeUser}: true,
+		{RecordOfficeUser, RecordDispatchTeam}: true,
+		{RecordTruck, RecordDispatchTeam}:      true,
+		{RecordDispatchTeam, RecordTruck}:      true,
 	}
 	for _, e := range Edges {
 		want := datedPairs[[2]RecordType{e.From, e.To}]
@@ -73,8 +77,8 @@ func TestPathForViewerRespectsPermissions(t *testing.T) {
 	}
 
 	visible := VisibleTypes(noAccounting)
-	if len(visible) != 10 {
-		t.Fatalf("visible without pay_statements = %v, want 10 types", visible)
+	if len(visible) != 17 {
+		t.Fatalf("visible without pay_statements = %v, want 17 types", visible)
 	}
 	for _, r := range visible {
 		if r == RecordDriverStatement || r == RecordOwnerStatement {
@@ -157,6 +161,65 @@ func TestPathForViewerRespectsPermissions(t *testing.T) {
 	for _, step := range p {
 		if step == RecordTrip {
 			t.Fatalf("path %v stepped through unreadable TRIP", p)
+		}
+	}
+
+	// Phase 5 permission gates and paths (DEV-6138).
+	noClaims := func(r RecordType) bool {
+		return Permission(r) != "claims_view"
+	}
+	for _, r := range VisibleTypes(noClaims) {
+		if r == RecordClaim {
+			t.Fatalf("CLAIM leaked into VisibleTypes without claims_view")
+		}
+	}
+	if _, ok := PathForViewer(RecordShipment, RecordClaim, noClaims); ok {
+		t.Fatal("expected no path to CLAIM without claims_view")
+	}
+	for _, from := range AllRecordTypes {
+		for _, to := range AllRecordTypes {
+			if path, ok := PathForViewer(from, to, noClaims); ok {
+				for _, step := range path {
+					if step == RecordClaim {
+						t.Fatalf("path %s -> %s walked through unreadable CLAIM: %v", from, to, path)
+					}
+				}
+			}
+		}
+	}
+
+	noMaint := func(r RecordType) bool {
+		return Permission(r) != "fleet.maintenance.view"
+	}
+	for _, r := range VisibleTypes(noMaint) {
+		if r == RecordWorkOrder {
+			t.Fatalf("WORK_ORDER leaked into VisibleTypes without fleet.maintenance.view")
+		}
+	}
+	if _, ok := PathForViewer(RecordTruck, RecordWorkOrder, noMaint); ok {
+		t.Fatal("expected no path to WORK_ORDER without fleet.maintenance.view")
+	}
+
+	noFiles := func(r RecordType) bool {
+		return Permission(r) != "settings.files.view"
+	}
+	if _, ok := PathForViewer(RecordShipment, RecordFile, noFiles); ok {
+		t.Fatal("expected no path to FILE without settings.files.view")
+	}
+
+	directPairs := [][2]RecordType{
+		{RecordTruck, RecordWorkOrder},
+		{RecordWorkOrder, RecordFile},
+		{RecordShipment, RecordCase},
+		{RecordCase, RecordClaim},
+		{RecordOfficeUser, RecordTrip},
+		{RecordOfficeUser, RecordDispatchTeam},
+		{RecordDispatchTeam, RecordTruck},
+	}
+	for _, pair := range directPairs {
+		path, ok := Path(pair[0], pair[1])
+		if !ok || len(path) != 2 || path[0] != pair[0] || path[1] != pair[1] {
+			t.Fatalf("expected direct edge %s -> %s, got %v (ok=%v)", pair[0], pair[1], path, ok)
 		}
 	}
 }

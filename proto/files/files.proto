@@ -66,6 +66,10 @@ service FilesService {
   // DEV-6322: batched per-driver DQF compliance status, expiring/overdue counts,
   // dispatch override count, and document items scoped strictly to company_id.
   rpc GetDriverScorecardComplianceSignals (GetDriverScorecardComplianceSignalsRequest) returns (GetDriverScorecardComplianceSignalsResponse);
+
+  // DEV-6138: batched Context Explorer read for general files linked via
+  // file_links (excludes soft-deleted / removed links).
+  rpc ListExplorerFiles (ListExplorerFilesRequest) returns (ListExplorerFilesResponse);
 }
 
 message GetFileRequest {
@@ -310,4 +314,38 @@ message DriverScorecardComplianceSignal {
 
 message GetDriverScorecardComplianceSignalsResponse {
   repeated DriverScorecardComplianceSignal drivers = 1;
+}
+
+// ── Context Explorer general linked files (DEV-6138) ────────────────────────
+
+message ListExplorerFilesRequest {
+  string company_id = 1;
+  repeated string file_ids = 2;
+  // Optional entity filter matching file_links.entity_type (e.g. SHIPMENT, TRIP, DRIVER, TRUCK, TRAILER, TASK).
+  string entity_type = 3;
+  repeated string entity_ids = 4;
+  google.protobuf.Timestamp period_from = 5;
+  google.protobuf.Timestamp period_to = 6;
+  int32 limit = 7;
+}
+
+message ExplorerFileEntityLink {
+  string entity_type = 1;
+  string entity_id = 2;
+}
+
+message ExplorerFileRow {
+  string file_id = 1;
+  string filename = 2;
+  string document_type = 3;
+  string document_type_id = 4;
+  string mime_type = 5;
+  int64 size_bytes = 6;
+  google.protobuf.Timestamp created_at = 7;
+  repeated ExplorerFileEntityLink links = 8;
+}
+
+message ListExplorerFilesResponse {
+  repeated ExplorerFileRow rows = 1;
+  bool over_cap = 2;
 }

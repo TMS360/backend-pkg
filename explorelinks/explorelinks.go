@@ -40,6 +40,20 @@ const (
 	RecordDriverStatement RecordType = "DRIVER_STATEMENT"
 	// RecordOwnerStatement is a truck owner settlement (TO-) in backend-accounting.
 	RecordOwnerStatement RecordType = "OWNER_STATEMENT"
+	// RecordWorkOrder is a maintenance work order (WO-) in backend-tasks (DEV-6138).
+	RecordWorkOrder RecordType = "WORK_ORDER"
+	// RecordCase is a risk (RM-) or safety (SFT-) case in backend-tasks (DEV-6138).
+	RecordCase RecordType = "CASE"
+	// RecordClaim is an insurance claim (CLM-) in backend-tasks (DEV-6138).
+	RecordClaim RecordType = "CLAIM"
+	// RecordTask is an ordinary non-work-order task in backend-tasks (DEV-6138).
+	RecordTask RecordType = "TASK"
+	// RecordOfficeUser is an office user / dispatcher in tms-auth (DEV-6138).
+	RecordOfficeUser RecordType = "OFFICE_USER"
+	// RecordDispatchTeam is a dispatch team in tms-teams (DEV-6138).
+	RecordDispatchTeam RecordType = "DISPATCH_TEAM"
+	// RecordFile is a general linked file in tms-files (DEV-6138).
+	RecordFile RecordType = "FILE"
 )
 
 // Owning service names matching searchcatalog.
@@ -50,6 +64,7 @@ const (
 	ServiceMediator   = "tms-mediator"
 	ServiceAccounting = "backend-accounting"
 	ServiceTasks      = "backend-tasks"
+	ServiceFiles      = "tms-files"
 )
 
 // Hop identifiers used by walkers to dispatch each link to its owning service.
@@ -71,6 +86,35 @@ const (
 	HopOwnerStatementsByTrip      = "owner_statements_by_trip"
 	HopDriverStatementsByDriver   = "driver_statements_by_driver"
 	HopOwnerStatementsByOwner     = "owner_statements_by_owner"
+	HopWorkOrdersByTruck          = "work_orders_by_truck"
+	HopWorkOrdersByTrailer        = "work_orders_by_trailer"
+	HopCasesByShipment            = "cases_by_shipment"
+	HopCasesByDriver              = "cases_by_driver"
+	HopCasesByTruck               = "cases_by_truck"
+	HopCasesByTrailer             = "cases_by_trailer"
+	HopClaimsByShipment           = "claims_by_shipment"
+	HopClaimsByTrip               = "claims_by_trip"
+	HopClaimsByDriver             = "claims_by_driver"
+	HopClaimsByTruck              = "claims_by_truck"
+	HopClaimsByTrailer            = "claims_by_trailer"
+	HopClaimsByCase               = "claims_by_case"
+	HopTasksByShipment            = "tasks_by_shipment"
+	HopTasksByTrip                = "tasks_by_trip"
+	HopTasksByDriver              = "tasks_by_driver"
+	HopTasksByTruck               = "tasks_by_truck"
+	HopTasksByTrailer             = "tasks_by_trailer"
+	HopTasksByDispatchTeam        = "tasks_by_dispatch_team"
+	HopTasksByOfficeUser          = "tasks_by_office_user"
+	HopOfficeUsersByTrip          = "office_users_by_trip"
+	HopTeamDispatchers            = "team_dispatchers"
+	HopTeamTruckRoster            = "team_truck_roster"
+	HopFilesByShipment            = "files_by_shipment"
+	HopFilesByTrip                = "files_by_trip"
+	HopFilesByDriver              = "files_by_driver"
+	HopFilesByTruck               = "files_by_truck"
+	HopFilesByTrailer             = "files_by_trailer"
+	HopFilesByTask                = "files_by_task"
+	HopFilesByWorkOrder           = "files_by_work_order"
 )
 
 // AllRecordTypes lists every record type in canonical display order.
@@ -87,6 +131,13 @@ var AllRecordTypes = []RecordType{
 	RecordFailure,
 	RecordDriverStatement,
 	RecordOwnerStatement,
+	RecordWorkOrder,
+	RecordCase,
+	RecordClaim,
+	RecordTask,
+	RecordOfficeUser,
+	RecordDispatchTeam,
+	RecordFile,
 }
 
 // RecordMeta describes one record type: who owns its rows and which permission
@@ -111,6 +162,13 @@ var Records = map[RecordType]RecordMeta{
 	RecordFailure:         {Type: RecordFailure, Service: ServiceTasks, Permission: "tasks.tasks.view"},
 	RecordDriverStatement: {Type: RecordDriverStatement, Service: ServiceAccounting, Permission: "accounting.pay_statements.view"},
 	RecordOwnerStatement:  {Type: RecordOwnerStatement, Service: ServiceAccounting, Permission: "accounting.pay_statements.view"},
+	RecordWorkOrder:       {Type: RecordWorkOrder, Service: ServiceTasks, Permission: "fleet.maintenance.view"},
+	RecordCase:            {Type: RecordCase, Service: ServiceTasks, Permission: "tasks.tasks.view"},
+	RecordClaim:           {Type: RecordClaim, Service: ServiceTasks, Permission: "claims_view"},
+	RecordTask:            {Type: RecordTask, Service: ServiceTasks, Permission: "tasks.tasks.view"},
+	RecordOfficeUser:      {Type: RecordOfficeUser, Service: ServiceAuth, Permission: "settings.office_users.view"},
+	RecordDispatchTeam:    {Type: RecordDispatchTeam, Service: ServiceTeams, Permission: "teams.teams.view"},
+	RecordFile:            {Type: RecordFile, Service: ServiceFiles, Permission: "settings.files.view"},
 }
 
 // IsValid reports whether r is a declared record type.
@@ -154,6 +212,36 @@ var Edges = []Edge{
 	{From: RecordTrip, To: RecordOwnerStatement, Hop: HopOwnerStatementsByTrip, Service: ServiceAccounting, Dated: false, Permission: "accounting.pay_statements.view"},
 	{From: RecordDriver, To: RecordDriverStatement, Hop: HopDriverStatementsByDriver, Service: ServiceAccounting, Dated: false, Permission: "accounting.pay_statements.view"},
 	{From: RecordOwner, To: RecordOwnerStatement, Hop: HopOwnerStatementsByOwner, Service: ServiceAccounting, Dated: false, Permission: "accounting.pay_statements.view"},
+	// Phase 5 operational and work types (DEV-6138).
+	{From: RecordTruck, To: RecordWorkOrder, Hop: HopWorkOrdersByTruck, Service: ServiceTasks, Dated: false, Permission: "fleet.maintenance.view"},
+	{From: RecordTrailer, To: RecordWorkOrder, Hop: HopWorkOrdersByTrailer, Service: ServiceTasks, Dated: false, Permission: "fleet.maintenance.view"},
+	{From: RecordShipment, To: RecordCase, Hop: HopCasesByShipment, Service: ServiceTasks, Dated: false, Permission: "tasks.tasks.view"},
+	{From: RecordDriver, To: RecordCase, Hop: HopCasesByDriver, Service: ServiceTasks, Dated: false, Permission: "tasks.tasks.view"},
+	{From: RecordTruck, To: RecordCase, Hop: HopCasesByTruck, Service: ServiceTasks, Dated: false, Permission: "tasks.tasks.view"},
+	{From: RecordTrailer, To: RecordCase, Hop: HopCasesByTrailer, Service: ServiceTasks, Dated: false, Permission: "tasks.tasks.view"},
+	{From: RecordShipment, To: RecordClaim, Hop: HopClaimsByShipment, Service: ServiceTasks, Dated: false, Permission: "claims_view"},
+	{From: RecordTrip, To: RecordClaim, Hop: HopClaimsByTrip, Service: ServiceTasks, Dated: false, Permission: "claims_view"},
+	{From: RecordDriver, To: RecordClaim, Hop: HopClaimsByDriver, Service: ServiceTasks, Dated: false, Permission: "claims_view"},
+	{From: RecordTruck, To: RecordClaim, Hop: HopClaimsByTruck, Service: ServiceTasks, Dated: false, Permission: "claims_view"},
+	{From: RecordTrailer, To: RecordClaim, Hop: HopClaimsByTrailer, Service: ServiceTasks, Dated: false, Permission: "claims_view"},
+	{From: RecordCase, To: RecordClaim, Hop: HopClaimsByCase, Service: ServiceTasks, Dated: false, Permission: "claims_view"},
+	{From: RecordShipment, To: RecordTask, Hop: HopTasksByShipment, Service: ServiceTasks, Dated: false, Permission: "tasks.tasks.view"},
+	{From: RecordTrip, To: RecordTask, Hop: HopTasksByTrip, Service: ServiceTasks, Dated: false, Permission: "tasks.tasks.view"},
+	{From: RecordDriver, To: RecordTask, Hop: HopTasksByDriver, Service: ServiceTasks, Dated: false, Permission: "tasks.tasks.view"},
+	{From: RecordTruck, To: RecordTask, Hop: HopTasksByTruck, Service: ServiceTasks, Dated: false, Permission: "tasks.tasks.view"},
+	{From: RecordTrailer, To: RecordTask, Hop: HopTasksByTrailer, Service: ServiceTasks, Dated: false, Permission: "tasks.tasks.view"},
+	{From: RecordDispatchTeam, To: RecordTask, Hop: HopTasksByDispatchTeam, Service: ServiceTasks, Dated: false, Permission: "tasks.tasks.view"},
+	{From: RecordOfficeUser, To: RecordTask, Hop: HopTasksByOfficeUser, Service: ServiceTasks, Dated: false, Permission: "tasks.tasks.view"},
+	{From: RecordTrip, To: RecordOfficeUser, Hop: HopOfficeUsersByTrip, Service: ServiceLoads, Dated: false, Permission: "settings.office_users.view"},
+	{From: RecordDispatchTeam, To: RecordOfficeUser, Hop: HopTeamDispatchers, Service: ServiceTeams, Dated: true, Permission: "settings.office_users.view"},
+	{From: RecordTruck, To: RecordDispatchTeam, Hop: HopTeamTruckRoster, Service: ServiceTeams, Dated: true, Permission: "teams.teams.view"},
+	{From: RecordShipment, To: RecordFile, Hop: HopFilesByShipment, Service: ServiceFiles, Dated: false, Permission: "settings.files.view"},
+	{From: RecordTrip, To: RecordFile, Hop: HopFilesByTrip, Service: ServiceFiles, Dated: false, Permission: "settings.files.view"},
+	{From: RecordDriver, To: RecordFile, Hop: HopFilesByDriver, Service: ServiceFiles, Dated: false, Permission: "settings.files.view"},
+	{From: RecordTruck, To: RecordFile, Hop: HopFilesByTruck, Service: ServiceFiles, Dated: false, Permission: "settings.files.view"},
+	{From: RecordTrailer, To: RecordFile, Hop: HopFilesByTrailer, Service: ServiceFiles, Dated: false, Permission: "settings.files.view"},
+	{From: RecordTask, To: RecordFile, Hop: HopFilesByTask, Service: ServiceFiles, Dated: false, Permission: "settings.files.view"},
+	{From: RecordWorkOrder, To: RecordFile, Hop: HopFilesByWorkOrder, Service: ServiceFiles, Dated: false, Permission: "settings.files.view"},
 }
 
 // Paths holds the fixed walk path for every ordered pair of distinct record

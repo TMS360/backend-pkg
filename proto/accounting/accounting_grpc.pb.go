@@ -21,15 +21,17 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AccountingService_CreateAssetCharge_FullMethodName         = "/accounting.AccountingService/CreateAssetCharge"
-	AccountingService_ListTruckWeeklyPnL_FullMethodName        = "/accounting.AccountingService/ListTruckWeeklyPnL"
-	AccountingService_ListTripStatements_FullMethodName        = "/accounting.AccountingService/ListTripStatements"
-	AccountingService_CreateVendorBillFromTask_FullMethodName  = "/accounting.AccountingService/CreateVendorBillFromTask"
-	AccountingService_RequestAdjustmentFromTask_FullMethodName = "/accounting.AccountingService/RequestAdjustmentFromTask"
-	AccountingService_GetDriverFuelCardStates_FullMethodName   = "/accounting.AccountingService/GetDriverFuelCardStates"
-	AccountingService_ListExplorerStatements_FullMethodName    = "/accounting.AccountingService/ListExplorerStatements"
-	AccountingService_ListExplorerFuelEvents_FullMethodName    = "/accounting.AccountingService/ListExplorerFuelEvents"
-	AccountingService_ListExplorerTollEvents_FullMethodName    = "/accounting.AccountingService/ListExplorerTollEvents"
+	AccountingService_CreateAssetCharge_FullMethodName          = "/accounting.AccountingService/CreateAssetCharge"
+	AccountingService_ListTruckWeeklyPnL_FullMethodName         = "/accounting.AccountingService/ListTruckWeeklyPnL"
+	AccountingService_ListTripStatements_FullMethodName         = "/accounting.AccountingService/ListTripStatements"
+	AccountingService_GetShipmentCustomerCharges_FullMethodName = "/accounting.AccountingService/GetShipmentCustomerCharges"
+	AccountingService_CreateVendorBillFromTask_FullMethodName   = "/accounting.AccountingService/CreateVendorBillFromTask"
+	AccountingService_RequestAdjustmentFromTask_FullMethodName  = "/accounting.AccountingService/RequestAdjustmentFromTask"
+	AccountingService_GetDriverFuelCardStates_FullMethodName    = "/accounting.AccountingService/GetDriverFuelCardStates"
+	AccountingService_ListExplorerStatements_FullMethodName     = "/accounting.AccountingService/ListExplorerStatements"
+	AccountingService_ListExplorerFuelEvents_FullMethodName     = "/accounting.AccountingService/ListExplorerFuelEvents"
+	AccountingService_ListExplorerTollEvents_FullMethodName     = "/accounting.AccountingService/ListExplorerTollEvents"
+	AccountingService_ListExplorerInvoices_FullMethodName       = "/accounting.AccountingService/ListExplorerInvoices"
 )
 
 // AccountingServiceClient is the client API for AccountingService service.
@@ -78,6 +80,13 @@ type AccountingServiceClient interface {
 	// Live = not deleted and not superseded, any status from draft to locked.
 	// Owner statements are not listed. A trip on no statement is ABSENT.
 	ListTripStatements(ctx context.Context, in *ListTripStatementsRequest, opts ...grpc.CallOption) (*ListTripStatementsResponse, error)
+	// The customer's charges on a load besides the linehaul (DEV-4930): fuel
+	// surcharge, lumper, detention and the other accessorial lines, summed the
+	// same way as Shipment.otherPay. backend-load adds it to the customer rate
+	// to get the Customer total a Driver gross may not exceed.
+	//
+	// A load with no such lines answers 0.
+	GetShipmentCustomerCharges(ctx context.Context, in *GetShipmentCustomerChargesRequest, opts ...grpc.CallOption) (*GetShipmentCustomerChargesResponse, error)
 	// The draft bill a shop sends for a completed task (DEV-2614, first caller
 	// the maintenance work order in backend-tasks, DEV-2615).
 	//
@@ -131,6 +140,10 @@ type AccountingServiceClient interface {
 	// ListExplorerTollEvents returns toll crossings matching optional
 	// event/statement/truck/period filters for Context Explorer (DEV-4682). Read-only.
 	ListExplorerTollEvents(ctx context.Context, in *ListExplorerTollEventsRequest, opts ...grpc.CallOption) (*ListExplorerTollEventsResponse, error)
+	// ListExplorerInvoices returns non-deleted customer invoices matching optional
+	// invoice/shipment/customer/period filters for Context Explorer (DEV-4675).
+	// Carries status and payment_substate together (BL §22). Read-only.
+	ListExplorerInvoices(ctx context.Context, in *ListExplorerInvoicesRequest, opts ...grpc.CallOption) (*ListExplorerInvoicesResponse, error)
 }
 
 type accountingServiceClient struct {
@@ -165,6 +178,16 @@ func (c *accountingServiceClient) ListTripStatements(ctx context.Context, in *Li
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListTripStatementsResponse)
 	err := c.cc.Invoke(ctx, AccountingService_ListTripStatements_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountingServiceClient) GetShipmentCustomerCharges(ctx context.Context, in *GetShipmentCustomerChargesRequest, opts ...grpc.CallOption) (*GetShipmentCustomerChargesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetShipmentCustomerChargesResponse)
+	err := c.cc.Invoke(ctx, AccountingService_GetShipmentCustomerCharges_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -231,6 +254,16 @@ func (c *accountingServiceClient) ListExplorerTollEvents(ctx context.Context, in
 	return out, nil
 }
 
+func (c *accountingServiceClient) ListExplorerInvoices(ctx context.Context, in *ListExplorerInvoicesRequest, opts ...grpc.CallOption) (*ListExplorerInvoicesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListExplorerInvoicesResponse)
+	err := c.cc.Invoke(ctx, AccountingService_ListExplorerInvoices_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AccountingServiceServer is the server API for AccountingService service.
 // All implementations must embed UnimplementedAccountingServiceServer
 // for forward compatibility.
@@ -277,6 +310,13 @@ type AccountingServiceServer interface {
 	// Live = not deleted and not superseded, any status from draft to locked.
 	// Owner statements are not listed. A trip on no statement is ABSENT.
 	ListTripStatements(context.Context, *ListTripStatementsRequest) (*ListTripStatementsResponse, error)
+	// The customer's charges on a load besides the linehaul (DEV-4930): fuel
+	// surcharge, lumper, detention and the other accessorial lines, summed the
+	// same way as Shipment.otherPay. backend-load adds it to the customer rate
+	// to get the Customer total a Driver gross may not exceed.
+	//
+	// A load with no such lines answers 0.
+	GetShipmentCustomerCharges(context.Context, *GetShipmentCustomerChargesRequest) (*GetShipmentCustomerChargesResponse, error)
 	// The draft bill a shop sends for a completed task (DEV-2614, first caller
 	// the maintenance work order in backend-tasks, DEV-2615).
 	//
@@ -330,6 +370,10 @@ type AccountingServiceServer interface {
 	// ListExplorerTollEvents returns toll crossings matching optional
 	// event/statement/truck/period filters for Context Explorer (DEV-4682). Read-only.
 	ListExplorerTollEvents(context.Context, *ListExplorerTollEventsRequest) (*ListExplorerTollEventsResponse, error)
+	// ListExplorerInvoices returns non-deleted customer invoices matching optional
+	// invoice/shipment/customer/period filters for Context Explorer (DEV-4675).
+	// Carries status and payment_substate together (BL §22). Read-only.
+	ListExplorerInvoices(context.Context, *ListExplorerInvoicesRequest) (*ListExplorerInvoicesResponse, error)
 	mustEmbedUnimplementedAccountingServiceServer()
 }
 
@@ -349,6 +393,9 @@ func (UnimplementedAccountingServiceServer) ListTruckWeeklyPnL(context.Context, 
 func (UnimplementedAccountingServiceServer) ListTripStatements(context.Context, *ListTripStatementsRequest) (*ListTripStatementsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListTripStatements not implemented")
 }
+func (UnimplementedAccountingServiceServer) GetShipmentCustomerCharges(context.Context, *GetShipmentCustomerChargesRequest) (*GetShipmentCustomerChargesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetShipmentCustomerCharges not implemented")
+}
 func (UnimplementedAccountingServiceServer) CreateVendorBillFromTask(context.Context, *CreateVendorBillFromTaskRequest) (*CreateVendorBillFromTaskResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateVendorBillFromTask not implemented")
 }
@@ -366,6 +413,9 @@ func (UnimplementedAccountingServiceServer) ListExplorerFuelEvents(context.Conte
 }
 func (UnimplementedAccountingServiceServer) ListExplorerTollEvents(context.Context, *ListExplorerTollEventsRequest) (*ListExplorerTollEventsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListExplorerTollEvents not implemented")
+}
+func (UnimplementedAccountingServiceServer) ListExplorerInvoices(context.Context, *ListExplorerInvoicesRequest) (*ListExplorerInvoicesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListExplorerInvoices not implemented")
 }
 func (UnimplementedAccountingServiceServer) mustEmbedUnimplementedAccountingServiceServer() {}
 func (UnimplementedAccountingServiceServer) testEmbeddedByValue()                           {}
@@ -438,6 +488,24 @@ func _AccountingService_ListTripStatements_Handler(srv interface{}, ctx context.
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AccountingServiceServer).ListTripStatements(ctx, req.(*ListTripStatementsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountingService_GetShipmentCustomerCharges_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetShipmentCustomerChargesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountingServiceServer).GetShipmentCustomerCharges(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountingService_GetShipmentCustomerCharges_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountingServiceServer).GetShipmentCustomerCharges(ctx, req.(*GetShipmentCustomerChargesRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -550,6 +618,24 @@ func _AccountingService_ListExplorerTollEvents_Handler(srv interface{}, ctx cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AccountingService_ListExplorerInvoices_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListExplorerInvoicesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountingServiceServer).ListExplorerInvoices(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountingService_ListExplorerInvoices_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountingServiceServer).ListExplorerInvoices(ctx, req.(*ListExplorerInvoicesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AccountingService_ServiceDesc is the grpc.ServiceDesc for AccountingService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -568,6 +654,10 @@ var AccountingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListTripStatements",
 			Handler:    _AccountingService_ListTripStatements_Handler,
+		},
+		{
+			MethodName: "GetShipmentCustomerCharges",
+			Handler:    _AccountingService_GetShipmentCustomerCharges_Handler,
 		},
 		{
 			MethodName: "CreateVendorBillFromTask",
@@ -592,6 +682,10 @@ var AccountingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListExplorerTollEvents",
 			Handler:    _AccountingService_ListExplorerTollEvents_Handler,
+		},
+		{
+			MethodName: "ListExplorerInvoices",
+			Handler:    _AccountingService_ListExplorerInvoices_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

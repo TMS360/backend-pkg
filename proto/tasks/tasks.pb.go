@@ -1195,6 +1195,1206 @@ func (x *ListExplorerFailureReportsResponse) GetOverCap() bool {
 	return false
 }
 
+type ListExplorerWorkOrdersRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	TaskIds   []string               `protobuf:"bytes,2,rep,name=task_ids,json=taskIds,proto3" json:"task_ids,omitempty"`
+	// Optional asset filter: "truck" or "trailer".
+	EntityType string                 `protobuf:"bytes,3,opt,name=entity_type,json=entityType,proto3" json:"entity_type,omitempty"`
+	EntityIds  []string               `protobuf:"bytes,4,rep,name=entity_ids,json=entityIds,proto3" json:"entity_ids,omitempty"`
+	PeriodFrom *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=period_from,json=periodFrom,proto3" json:"period_from,omitempty"`
+	PeriodTo   *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=period_to,json=periodTo,proto3" json:"period_to,omitempty"`
+	Limit      int32                  `protobuf:"varint,7,opt,name=limit,proto3" json:"limit,omitempty"`
+	// When false, cost is masked (has_cost = false, cost = 0).
+	IncludeCost   bool `protobuf:"varint,8,opt,name=include_cost,json=includeCost,proto3" json:"include_cost,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListExplorerWorkOrdersRequest) Reset() {
+	*x = ListExplorerWorkOrdersRequest{}
+	mi := &file_tasks_tasks_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListExplorerWorkOrdersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListExplorerWorkOrdersRequest) ProtoMessage() {}
+
+func (x *ListExplorerWorkOrdersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_tasks_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListExplorerWorkOrdersRequest.ProtoReflect.Descriptor instead.
+func (*ListExplorerWorkOrdersRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_tasks_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ListExplorerWorkOrdersRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *ListExplorerWorkOrdersRequest) GetTaskIds() []string {
+	if x != nil {
+		return x.TaskIds
+	}
+	return nil
+}
+
+func (x *ListExplorerWorkOrdersRequest) GetEntityType() string {
+	if x != nil {
+		return x.EntityType
+	}
+	return ""
+}
+
+func (x *ListExplorerWorkOrdersRequest) GetEntityIds() []string {
+	if x != nil {
+		return x.EntityIds
+	}
+	return nil
+}
+
+func (x *ListExplorerWorkOrdersRequest) GetPeriodFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PeriodFrom
+	}
+	return nil
+}
+
+func (x *ListExplorerWorkOrdersRequest) GetPeriodTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PeriodTo
+	}
+	return nil
+}
+
+func (x *ListExplorerWorkOrdersRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *ListExplorerWorkOrdersRequest) GetIncludeCost() bool {
+	if x != nil {
+		return x.IncludeCost
+	}
+	return false
+}
+
+type ExplorerWorkOrderRow struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TaskId        string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	Number        string                 `protobuf:"bytes,2,opt,name=number,proto3" json:"number,omitempty"`
+	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	Kind          string                 `protobuf:"bytes,4,opt,name=kind,proto3" json:"kind,omitempty"` // planned | breakdown
+	Status        string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
+	Fault         string                 `protobuf:"bytes,6,opt,name=fault,proto3" json:"fault,omitempty"`
+	OutOfService  bool                   `protobuf:"varint,7,opt,name=out_of_service,json=outOfService,proto3" json:"out_of_service,omitempty"`
+	VendorName    string                 `protobuf:"bytes,8,opt,name=vendor_name,json=vendorName,proto3" json:"vendor_name,omitempty"`
+	EntityType    string                 `protobuf:"bytes,9,opt,name=entity_type,json=entityType,proto3" json:"entity_type,omitempty"` // truck | trailer
+	EntityId      string                 `protobuf:"bytes,10,opt,name=entity_id,json=entityId,proto3" json:"entity_id,omitempty"`
+	Cost          float64                `protobuf:"fixed64,11,opt,name=cost,proto3" json:"cost,omitempty"`
+	HasCost       bool                   `protobuf:"varint,12,opt,name=has_cost,json=hasCost,proto3" json:"has_cost,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	CompletedAt   *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=completed_at,json=completedAt,proto3" json:"completed_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExplorerWorkOrderRow) Reset() {
+	*x = ExplorerWorkOrderRow{}
+	mi := &file_tasks_tasks_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExplorerWorkOrderRow) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExplorerWorkOrderRow) ProtoMessage() {}
+
+func (x *ExplorerWorkOrderRow) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_tasks_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExplorerWorkOrderRow.ProtoReflect.Descriptor instead.
+func (*ExplorerWorkOrderRow) Descriptor() ([]byte, []int) {
+	return file_tasks_tasks_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ExplorerWorkOrderRow) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *ExplorerWorkOrderRow) GetNumber() string {
+	if x != nil {
+		return x.Number
+	}
+	return ""
+}
+
+func (x *ExplorerWorkOrderRow) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *ExplorerWorkOrderRow) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *ExplorerWorkOrderRow) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *ExplorerWorkOrderRow) GetFault() string {
+	if x != nil {
+		return x.Fault
+	}
+	return ""
+}
+
+func (x *ExplorerWorkOrderRow) GetOutOfService() bool {
+	if x != nil {
+		return x.OutOfService
+	}
+	return false
+}
+
+func (x *ExplorerWorkOrderRow) GetVendorName() string {
+	if x != nil {
+		return x.VendorName
+	}
+	return ""
+}
+
+func (x *ExplorerWorkOrderRow) GetEntityType() string {
+	if x != nil {
+		return x.EntityType
+	}
+	return ""
+}
+
+func (x *ExplorerWorkOrderRow) GetEntityId() string {
+	if x != nil {
+		return x.EntityId
+	}
+	return ""
+}
+
+func (x *ExplorerWorkOrderRow) GetCost() float64 {
+	if x != nil {
+		return x.Cost
+	}
+	return 0
+}
+
+func (x *ExplorerWorkOrderRow) GetHasCost() bool {
+	if x != nil {
+		return x.HasCost
+	}
+	return false
+}
+
+func (x *ExplorerWorkOrderRow) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *ExplorerWorkOrderRow) GetCompletedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CompletedAt
+	}
+	return nil
+}
+
+type ListExplorerWorkOrdersResponse struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Rows          []*ExplorerWorkOrderRow `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
+	OverCap       bool                    `protobuf:"varint,2,opt,name=over_cap,json=overCap,proto3" json:"over_cap,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListExplorerWorkOrdersResponse) Reset() {
+	*x = ListExplorerWorkOrdersResponse{}
+	mi := &file_tasks_tasks_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListExplorerWorkOrdersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListExplorerWorkOrdersResponse) ProtoMessage() {}
+
+func (x *ListExplorerWorkOrdersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_tasks_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListExplorerWorkOrdersResponse.ProtoReflect.Descriptor instead.
+func (*ListExplorerWorkOrdersResponse) Descriptor() ([]byte, []int) {
+	return file_tasks_tasks_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ListExplorerWorkOrdersResponse) GetRows() []*ExplorerWorkOrderRow {
+	if x != nil {
+		return x.Rows
+	}
+	return nil
+}
+
+func (x *ListExplorerWorkOrdersResponse) GetOverCap() bool {
+	if x != nil {
+		return x.OverCap
+	}
+	return false
+}
+
+type ListExplorerCasesRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	TaskIds   []string               `protobuf:"bytes,2,rep,name=task_ids,json=taskIds,proto3" json:"task_ids,omitempty"`
+	// Optional subject filter: "load", "driver", "truck", or "trailer".
+	SubjectType string                 `protobuf:"bytes,3,opt,name=subject_type,json=subjectType,proto3" json:"subject_type,omitempty"`
+	SubjectIds  []string               `protobuf:"bytes,4,rep,name=subject_ids,json=subjectIds,proto3" json:"subject_ids,omitempty"`
+	PeriodFrom  *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=period_from,json=periodFrom,proto3" json:"period_from,omitempty"`
+	PeriodTo    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=period_to,json=periodTo,proto3" json:"period_to,omitempty"`
+	Limit       int32                  `protobuf:"varint,7,opt,name=limit,proto3" json:"limit,omitempty"`
+	// When false, driver_charge is masked (has_driver_charge = false, driver_charge = 0).
+	IncludeMoney  bool `protobuf:"varint,8,opt,name=include_money,json=includeMoney,proto3" json:"include_money,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListExplorerCasesRequest) Reset() {
+	*x = ListExplorerCasesRequest{}
+	mi := &file_tasks_tasks_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListExplorerCasesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListExplorerCasesRequest) ProtoMessage() {}
+
+func (x *ListExplorerCasesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_tasks_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListExplorerCasesRequest.ProtoReflect.Descriptor instead.
+func (*ListExplorerCasesRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_tasks_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ListExplorerCasesRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *ListExplorerCasesRequest) GetTaskIds() []string {
+	if x != nil {
+		return x.TaskIds
+	}
+	return nil
+}
+
+func (x *ListExplorerCasesRequest) GetSubjectType() string {
+	if x != nil {
+		return x.SubjectType
+	}
+	return ""
+}
+
+func (x *ListExplorerCasesRequest) GetSubjectIds() []string {
+	if x != nil {
+		return x.SubjectIds
+	}
+	return nil
+}
+
+func (x *ListExplorerCasesRequest) GetPeriodFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PeriodFrom
+	}
+	return nil
+}
+
+func (x *ListExplorerCasesRequest) GetPeriodTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PeriodTo
+	}
+	return nil
+}
+
+func (x *ListExplorerCasesRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *ListExplorerCasesRequest) GetIncludeMoney() bool {
+	if x != nil {
+		return x.IncludeMoney
+	}
+	return false
+}
+
+type ExplorerCaseRow struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	TaskId          string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	CaseNumber      string                 `protobuf:"bytes,2,opt,name=case_number,json=caseNumber,proto3" json:"case_number,omitempty"` // RM-... or SFT-...
+	CaseKind        string                 `protobuf:"bytes,3,opt,name=case_kind,json=caseKind,proto3" json:"case_kind,omitempty"`       // risk | safety
+	Title           string                 `protobuf:"bytes,4,opt,name=title,proto3" json:"title,omitempty"`
+	Stage           string                 `protobuf:"bytes,5,opt,name=stage,proto3" json:"stage,omitempty"`
+	Status          string                 `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`
+	DriverCharge    float64                `protobuf:"fixed64,7,opt,name=driver_charge,json=driverCharge,proto3" json:"driver_charge,omitempty"`
+	HasDriverCharge bool                   `protobuf:"varint,8,opt,name=has_driver_charge,json=hasDriverCharge,proto3" json:"has_driver_charge,omitempty"`
+	LoadIds         []string               `protobuf:"bytes,9,rep,name=load_ids,json=loadIds,proto3" json:"load_ids,omitempty"`
+	DriverIds       []string               `protobuf:"bytes,10,rep,name=driver_ids,json=driverIds,proto3" json:"driver_ids,omitempty"`
+	TruckIds        []string               `protobuf:"bytes,11,rep,name=truck_ids,json=truckIds,proto3" json:"truck_ids,omitempty"`
+	TrailerIds      []string               `protobuf:"bytes,12,rep,name=trailer_ids,json=trailerIds,proto3" json:"trailer_ids,omitempty"`
+	OpenedAt        *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=opened_at,json=openedAt,proto3" json:"opened_at,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ExplorerCaseRow) Reset() {
+	*x = ExplorerCaseRow{}
+	mi := &file_tasks_tasks_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExplorerCaseRow) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExplorerCaseRow) ProtoMessage() {}
+
+func (x *ExplorerCaseRow) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_tasks_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExplorerCaseRow.ProtoReflect.Descriptor instead.
+func (*ExplorerCaseRow) Descriptor() ([]byte, []int) {
+	return file_tasks_tasks_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *ExplorerCaseRow) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *ExplorerCaseRow) GetCaseNumber() string {
+	if x != nil {
+		return x.CaseNumber
+	}
+	return ""
+}
+
+func (x *ExplorerCaseRow) GetCaseKind() string {
+	if x != nil {
+		return x.CaseKind
+	}
+	return ""
+}
+
+func (x *ExplorerCaseRow) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *ExplorerCaseRow) GetStage() string {
+	if x != nil {
+		return x.Stage
+	}
+	return ""
+}
+
+func (x *ExplorerCaseRow) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *ExplorerCaseRow) GetDriverCharge() float64 {
+	if x != nil {
+		return x.DriverCharge
+	}
+	return 0
+}
+
+func (x *ExplorerCaseRow) GetHasDriverCharge() bool {
+	if x != nil {
+		return x.HasDriverCharge
+	}
+	return false
+}
+
+func (x *ExplorerCaseRow) GetLoadIds() []string {
+	if x != nil {
+		return x.LoadIds
+	}
+	return nil
+}
+
+func (x *ExplorerCaseRow) GetDriverIds() []string {
+	if x != nil {
+		return x.DriverIds
+	}
+	return nil
+}
+
+func (x *ExplorerCaseRow) GetTruckIds() []string {
+	if x != nil {
+		return x.TruckIds
+	}
+	return nil
+}
+
+func (x *ExplorerCaseRow) GetTrailerIds() []string {
+	if x != nil {
+		return x.TrailerIds
+	}
+	return nil
+}
+
+func (x *ExplorerCaseRow) GetOpenedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.OpenedAt
+	}
+	return nil
+}
+
+type ListExplorerCasesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Rows          []*ExplorerCaseRow     `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
+	OverCap       bool                   `protobuf:"varint,2,opt,name=over_cap,json=overCap,proto3" json:"over_cap,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListExplorerCasesResponse) Reset() {
+	*x = ListExplorerCasesResponse{}
+	mi := &file_tasks_tasks_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListExplorerCasesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListExplorerCasesResponse) ProtoMessage() {}
+
+func (x *ListExplorerCasesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_tasks_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListExplorerCasesResponse.ProtoReflect.Descriptor instead.
+func (*ListExplorerCasesResponse) Descriptor() ([]byte, []int) {
+	return file_tasks_tasks_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *ListExplorerCasesResponse) GetRows() []*ExplorerCaseRow {
+	if x != nil {
+		return x.Rows
+	}
+	return nil
+}
+
+func (x *ListExplorerCasesResponse) GetOverCap() bool {
+	if x != nil {
+		return x.OverCap
+	}
+	return false
+}
+
+type ListExplorerClaimsRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	ClaimIds  []string               `protobuf:"bytes,2,rep,name=claim_ids,json=claimIds,proto3" json:"claim_ids,omitempty"`
+	TaskIds   []string               `protobuf:"bytes,3,rep,name=task_ids,json=taskIds,proto3" json:"task_ids,omitempty"`
+	// Optional subject filter: "load", "trip", "driver", "truck", or "trailer".
+	SubjectType string                 `protobuf:"bytes,4,opt,name=subject_type,json=subjectType,proto3" json:"subject_type,omitempty"`
+	SubjectIds  []string               `protobuf:"bytes,5,rep,name=subject_ids,json=subjectIds,proto3" json:"subject_ids,omitempty"`
+	PeriodFrom  *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=period_from,json=periodFrom,proto3" json:"period_from,omitempty"`
+	PeriodTo    *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=period_to,json=periodTo,proto3" json:"period_to,omitempty"`
+	Limit       int32                  `protobuf:"varint,8,opt,name=limit,proto3" json:"limit,omitempty"`
+	// When false, claimed/settled amounts are masked.
+	IncludeMoney  bool `protobuf:"varint,9,opt,name=include_money,json=includeMoney,proto3" json:"include_money,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListExplorerClaimsRequest) Reset() {
+	*x = ListExplorerClaimsRequest{}
+	mi := &file_tasks_tasks_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListExplorerClaimsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListExplorerClaimsRequest) ProtoMessage() {}
+
+func (x *ListExplorerClaimsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_tasks_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListExplorerClaimsRequest.ProtoReflect.Descriptor instead.
+func (*ListExplorerClaimsRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_tasks_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *ListExplorerClaimsRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *ListExplorerClaimsRequest) GetClaimIds() []string {
+	if x != nil {
+		return x.ClaimIds
+	}
+	return nil
+}
+
+func (x *ListExplorerClaimsRequest) GetTaskIds() []string {
+	if x != nil {
+		return x.TaskIds
+	}
+	return nil
+}
+
+func (x *ListExplorerClaimsRequest) GetSubjectType() string {
+	if x != nil {
+		return x.SubjectType
+	}
+	return ""
+}
+
+func (x *ListExplorerClaimsRequest) GetSubjectIds() []string {
+	if x != nil {
+		return x.SubjectIds
+	}
+	return nil
+}
+
+func (x *ListExplorerClaimsRequest) GetPeriodFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PeriodFrom
+	}
+	return nil
+}
+
+func (x *ListExplorerClaimsRequest) GetPeriodTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PeriodTo
+	}
+	return nil
+}
+
+func (x *ListExplorerClaimsRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *ListExplorerClaimsRequest) GetIncludeMoney() bool {
+	if x != nil {
+		return x.IncludeMoney
+	}
+	return false
+}
+
+type ExplorerClaimRow struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	ClaimId          string                 `protobuf:"bytes,1,opt,name=claim_id,json=claimId,proto3" json:"claim_id,omitempty"`
+	TaskId           string                 `protobuf:"bytes,2,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	ClaimNumber      string                 `protobuf:"bytes,3,opt,name=claim_number,json=claimNumber,proto3" json:"claim_number,omitempty"` // CLM-00001
+	Coverage         string                 `protobuf:"bytes,4,opt,name=coverage,proto3" json:"coverage,omitempty"`
+	Status           string                 `protobuf:"bytes,5,opt,name=status,proto3" json:"status,omitempty"`
+	ClaimedAmount    float64                `protobuf:"fixed64,6,opt,name=claimed_amount,json=claimedAmount,proto3" json:"claimed_amount,omitempty"`
+	HasClaimedAmount bool                   `protobuf:"varint,7,opt,name=has_claimed_amount,json=hasClaimedAmount,proto3" json:"has_claimed_amount,omitempty"`
+	SettledAmount    float64                `protobuf:"fixed64,8,opt,name=settled_amount,json=settledAmount,proto3" json:"settled_amount,omitempty"`
+	HasSettledAmount bool                   `protobuf:"varint,9,opt,name=has_settled_amount,json=hasSettledAmount,proto3" json:"has_settled_amount,omitempty"`
+	LoadId           string                 `protobuf:"bytes,10,opt,name=load_id,json=loadId,proto3" json:"load_id,omitempty"`
+	TripId           string                 `protobuf:"bytes,11,opt,name=trip_id,json=tripId,proto3" json:"trip_id,omitempty"`
+	DriverId         string                 `protobuf:"bytes,12,opt,name=driver_id,json=driverId,proto3" json:"driver_id,omitempty"`
+	TruckId          string                 `protobuf:"bytes,13,opt,name=truck_id,json=truckId,proto3" json:"truck_id,omitempty"`
+	TrailerId        string                 `protobuf:"bytes,14,opt,name=trailer_id,json=trailerId,proto3" json:"trailer_id,omitempty"`
+	ReportedOn       *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=reported_on,json=reportedOn,proto3" json:"reported_on,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *ExplorerClaimRow) Reset() {
+	*x = ExplorerClaimRow{}
+	mi := &file_tasks_tasks_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExplorerClaimRow) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExplorerClaimRow) ProtoMessage() {}
+
+func (x *ExplorerClaimRow) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_tasks_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExplorerClaimRow.ProtoReflect.Descriptor instead.
+func (*ExplorerClaimRow) Descriptor() ([]byte, []int) {
+	return file_tasks_tasks_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *ExplorerClaimRow) GetClaimId() string {
+	if x != nil {
+		return x.ClaimId
+	}
+	return ""
+}
+
+func (x *ExplorerClaimRow) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *ExplorerClaimRow) GetClaimNumber() string {
+	if x != nil {
+		return x.ClaimNumber
+	}
+	return ""
+}
+
+func (x *ExplorerClaimRow) GetCoverage() string {
+	if x != nil {
+		return x.Coverage
+	}
+	return ""
+}
+
+func (x *ExplorerClaimRow) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *ExplorerClaimRow) GetClaimedAmount() float64 {
+	if x != nil {
+		return x.ClaimedAmount
+	}
+	return 0
+}
+
+func (x *ExplorerClaimRow) GetHasClaimedAmount() bool {
+	if x != nil {
+		return x.HasClaimedAmount
+	}
+	return false
+}
+
+func (x *ExplorerClaimRow) GetSettledAmount() float64 {
+	if x != nil {
+		return x.SettledAmount
+	}
+	return 0
+}
+
+func (x *ExplorerClaimRow) GetHasSettledAmount() bool {
+	if x != nil {
+		return x.HasSettledAmount
+	}
+	return false
+}
+
+func (x *ExplorerClaimRow) GetLoadId() string {
+	if x != nil {
+		return x.LoadId
+	}
+	return ""
+}
+
+func (x *ExplorerClaimRow) GetTripId() string {
+	if x != nil {
+		return x.TripId
+	}
+	return ""
+}
+
+func (x *ExplorerClaimRow) GetDriverId() string {
+	if x != nil {
+		return x.DriverId
+	}
+	return ""
+}
+
+func (x *ExplorerClaimRow) GetTruckId() string {
+	if x != nil {
+		return x.TruckId
+	}
+	return ""
+}
+
+func (x *ExplorerClaimRow) GetTrailerId() string {
+	if x != nil {
+		return x.TrailerId
+	}
+	return ""
+}
+
+func (x *ExplorerClaimRow) GetReportedOn() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ReportedOn
+	}
+	return nil
+}
+
+type ListExplorerClaimsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Rows          []*ExplorerClaimRow    `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
+	OverCap       bool                   `protobuf:"varint,2,opt,name=over_cap,json=overCap,proto3" json:"over_cap,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListExplorerClaimsResponse) Reset() {
+	*x = ListExplorerClaimsResponse{}
+	mi := &file_tasks_tasks_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListExplorerClaimsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListExplorerClaimsResponse) ProtoMessage() {}
+
+func (x *ListExplorerClaimsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_tasks_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListExplorerClaimsResponse.ProtoReflect.Descriptor instead.
+func (*ListExplorerClaimsResponse) Descriptor() ([]byte, []int) {
+	return file_tasks_tasks_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *ListExplorerClaimsResponse) GetRows() []*ExplorerClaimRow {
+	if x != nil {
+		return x.Rows
+	}
+	return nil
+}
+
+func (x *ListExplorerClaimsResponse) GetOverCap() bool {
+	if x != nil {
+		return x.OverCap
+	}
+	return false
+}
+
+type ListExplorerTasksRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	TaskIds   []string               `protobuf:"bytes,2,rep,name=task_ids,json=taskIds,proto3" json:"task_ids,omitempty"`
+	// Optional subject filter: "load", "trip", "driver", "truck", "trailer", or "dispatch_team".
+	SubjectType string   `protobuf:"bytes,3,opt,name=subject_type,json=subjectType,proto3" json:"subject_type,omitempty"`
+	SubjectIds  []string `protobuf:"bytes,4,rep,name=subject_ids,json=subjectIds,proto3" json:"subject_ids,omitempty"`
+	// Optional office-user assignee filter (assignee_type = 'user' AND assignee_id IN ...).
+	AssigneeUserIds []string               `protobuf:"bytes,5,rep,name=assignee_user_ids,json=assigneeUserIds,proto3" json:"assignee_user_ids,omitempty"`
+	PeriodFrom      *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=period_from,json=periodFrom,proto3" json:"period_from,omitempty"`
+	PeriodTo        *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=period_to,json=periodTo,proto3" json:"period_to,omitempty"`
+	Limit           int32                  `protobuf:"varint,8,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ListExplorerTasksRequest) Reset() {
+	*x = ListExplorerTasksRequest{}
+	mi := &file_tasks_tasks_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListExplorerTasksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListExplorerTasksRequest) ProtoMessage() {}
+
+func (x *ListExplorerTasksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_tasks_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListExplorerTasksRequest.ProtoReflect.Descriptor instead.
+func (*ListExplorerTasksRequest) Descriptor() ([]byte, []int) {
+	return file_tasks_tasks_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *ListExplorerTasksRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *ListExplorerTasksRequest) GetTaskIds() []string {
+	if x != nil {
+		return x.TaskIds
+	}
+	return nil
+}
+
+func (x *ListExplorerTasksRequest) GetSubjectType() string {
+	if x != nil {
+		return x.SubjectType
+	}
+	return ""
+}
+
+func (x *ListExplorerTasksRequest) GetSubjectIds() []string {
+	if x != nil {
+		return x.SubjectIds
+	}
+	return nil
+}
+
+func (x *ListExplorerTasksRequest) GetAssigneeUserIds() []string {
+	if x != nil {
+		return x.AssigneeUserIds
+	}
+	return nil
+}
+
+func (x *ListExplorerTasksRequest) GetPeriodFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PeriodFrom
+	}
+	return nil
+}
+
+func (x *ListExplorerTasksRequest) GetPeriodTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PeriodTo
+	}
+	return nil
+}
+
+func (x *ListExplorerTasksRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type ExplorerTaskRow struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	TaskId         string                 `protobuf:"bytes,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	TaskNumber     string                 `protobuf:"bytes,2,opt,name=task_number,json=taskNumber,proto3" json:"task_number,omitempty"`
+	Title          string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	Status         string                 `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
+	Priority       string                 `protobuf:"bytes,5,opt,name=priority,proto3" json:"priority,omitempty"`
+	EntityType     string                 `protobuf:"bytes,6,opt,name=entity_type,json=entityType,proto3" json:"entity_type,omitempty"`
+	EntityId       string                 `protobuf:"bytes,7,opt,name=entity_id,json=entityId,proto3" json:"entity_id,omitempty"`
+	AssigneeType   string                 `protobuf:"bytes,8,opt,name=assignee_type,json=assigneeType,proto3" json:"assignee_type,omitempty"`
+	AssigneeId     string                 `protobuf:"bytes,9,opt,name=assignee_id,json=assigneeId,proto3" json:"assignee_id,omitempty"`
+	DispatchTeamId string                 `protobuf:"bytes,10,opt,name=dispatch_team_id,json=dispatchTeamId,proto3" json:"dispatch_team_id,omitempty"`
+	CreatedAt      *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	DueAt          *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=due_at,json=dueAt,proto3" json:"due_at,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ExplorerTaskRow) Reset() {
+	*x = ExplorerTaskRow{}
+	mi := &file_tasks_tasks_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExplorerTaskRow) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExplorerTaskRow) ProtoMessage() {}
+
+func (x *ExplorerTaskRow) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_tasks_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExplorerTaskRow.ProtoReflect.Descriptor instead.
+func (*ExplorerTaskRow) Descriptor() ([]byte, []int) {
+	return file_tasks_tasks_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *ExplorerTaskRow) GetTaskId() string {
+	if x != nil {
+		return x.TaskId
+	}
+	return ""
+}
+
+func (x *ExplorerTaskRow) GetTaskNumber() string {
+	if x != nil {
+		return x.TaskNumber
+	}
+	return ""
+}
+
+func (x *ExplorerTaskRow) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *ExplorerTaskRow) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *ExplorerTaskRow) GetPriority() string {
+	if x != nil {
+		return x.Priority
+	}
+	return ""
+}
+
+func (x *ExplorerTaskRow) GetEntityType() string {
+	if x != nil {
+		return x.EntityType
+	}
+	return ""
+}
+
+func (x *ExplorerTaskRow) GetEntityId() string {
+	if x != nil {
+		return x.EntityId
+	}
+	return ""
+}
+
+func (x *ExplorerTaskRow) GetAssigneeType() string {
+	if x != nil {
+		return x.AssigneeType
+	}
+	return ""
+}
+
+func (x *ExplorerTaskRow) GetAssigneeId() string {
+	if x != nil {
+		return x.AssigneeId
+	}
+	return ""
+}
+
+func (x *ExplorerTaskRow) GetDispatchTeamId() string {
+	if x != nil {
+		return x.DispatchTeamId
+	}
+	return ""
+}
+
+func (x *ExplorerTaskRow) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *ExplorerTaskRow) GetDueAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DueAt
+	}
+	return nil
+}
+
+type ListExplorerTasksResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Rows          []*ExplorerTaskRow     `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
+	OverCap       bool                   `protobuf:"varint,2,opt,name=over_cap,json=overCap,proto3" json:"over_cap,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListExplorerTasksResponse) Reset() {
+	*x = ListExplorerTasksResponse{}
+	mi := &file_tasks_tasks_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListExplorerTasksResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListExplorerTasksResponse) ProtoMessage() {}
+
+func (x *ListExplorerTasksResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tasks_tasks_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListExplorerTasksResponse.ProtoReflect.Descriptor instead.
+func (*ListExplorerTasksResponse) Descriptor() ([]byte, []int) {
+	return file_tasks_tasks_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *ListExplorerTasksResponse) GetRows() []*ExplorerTaskRow {
+	if x != nil {
+		return x.Rows
+	}
+	return nil
+}
+
+func (x *ListExplorerTasksResponse) GetOverCap() bool {
+	if x != nil {
+		return x.OverCap
+	}
+	return false
+}
+
 var File_tasks_tasks_proto protoreflect.FileDescriptor
 
 const file_tasks_tasks_proto_rawDesc = "" +
@@ -1315,7 +2515,143 @@ const file_tasks_tasks_proto_rawDesc = "" +
 	"\x0fhas_tonu_amount\x18\r \x01(\bR\rhasTonuAmount\"t\n" +
 	"\"ListExplorerFailureReportsResponse\x123\n" +
 	"\x04rows\x18\x01 \x03(\v2\x1f.tasks.ExplorerFailureReportRowR\x04rows\x12\x19\n" +
-	"\bover_cap\x18\x02 \x01(\bR\aoverCap2\x9b\x04\n" +
+	"\bover_cap\x18\x02 \x01(\bR\aoverCap\"\xc8\x02\n" +
+	"\x1dListExplorerWorkOrdersRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x19\n" +
+	"\btask_ids\x18\x02 \x03(\tR\ataskIds\x12\x1f\n" +
+	"\ventity_type\x18\x03 \x01(\tR\n" +
+	"entityType\x12\x1d\n" +
+	"\n" +
+	"entity_ids\x18\x04 \x03(\tR\tentityIds\x12;\n" +
+	"\vperiod_from\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"periodFrom\x127\n" +
+	"\tperiod_to\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\bperiodTo\x12\x14\n" +
+	"\x05limit\x18\a \x01(\x05R\x05limit\x12!\n" +
+	"\finclude_cost\x18\b \x01(\bR\vincludeCost\"\xcd\x03\n" +
+	"\x14ExplorerWorkOrderRow\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12\x16\n" +
+	"\x06number\x18\x02 \x01(\tR\x06number\x12\x14\n" +
+	"\x05title\x18\x03 \x01(\tR\x05title\x12\x12\n" +
+	"\x04kind\x18\x04 \x01(\tR\x04kind\x12\x16\n" +
+	"\x06status\x18\x05 \x01(\tR\x06status\x12\x14\n" +
+	"\x05fault\x18\x06 \x01(\tR\x05fault\x12$\n" +
+	"\x0eout_of_service\x18\a \x01(\bR\foutOfService\x12\x1f\n" +
+	"\vvendor_name\x18\b \x01(\tR\n" +
+	"vendorName\x12\x1f\n" +
+	"\ventity_type\x18\t \x01(\tR\n" +
+	"entityType\x12\x1b\n" +
+	"\tentity_id\x18\n" +
+	" \x01(\tR\bentityId\x12\x12\n" +
+	"\x04cost\x18\v \x01(\x01R\x04cost\x12\x19\n" +
+	"\bhas_cost\x18\f \x01(\bR\ahasCost\x129\n" +
+	"\n" +
+	"created_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12=\n" +
+	"\fcompleted_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\vcompletedAt\"l\n" +
+	"\x1eListExplorerWorkOrdersResponse\x12/\n" +
+	"\x04rows\x18\x01 \x03(\v2\x1b.tasks.ExplorerWorkOrderRowR\x04rows\x12\x19\n" +
+	"\bover_cap\x18\x02 \x01(\bR\aoverCap\"\xc9\x02\n" +
+	"\x18ListExplorerCasesRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x19\n" +
+	"\btask_ids\x18\x02 \x03(\tR\ataskIds\x12!\n" +
+	"\fsubject_type\x18\x03 \x01(\tR\vsubjectType\x12\x1f\n" +
+	"\vsubject_ids\x18\x04 \x03(\tR\n" +
+	"subjectIds\x12;\n" +
+	"\vperiod_from\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"periodFrom\x127\n" +
+	"\tperiod_to\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\bperiodTo\x12\x14\n" +
+	"\x05limit\x18\a \x01(\x05R\x05limit\x12#\n" +
+	"\rinclude_money\x18\b \x01(\bR\fincludeMoney\"\xae\x03\n" +
+	"\x0fExplorerCaseRow\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12\x1f\n" +
+	"\vcase_number\x18\x02 \x01(\tR\n" +
+	"caseNumber\x12\x1b\n" +
+	"\tcase_kind\x18\x03 \x01(\tR\bcaseKind\x12\x14\n" +
+	"\x05title\x18\x04 \x01(\tR\x05title\x12\x14\n" +
+	"\x05stage\x18\x05 \x01(\tR\x05stage\x12\x16\n" +
+	"\x06status\x18\x06 \x01(\tR\x06status\x12#\n" +
+	"\rdriver_charge\x18\a \x01(\x01R\fdriverCharge\x12*\n" +
+	"\x11has_driver_charge\x18\b \x01(\bR\x0fhasDriverCharge\x12\x19\n" +
+	"\bload_ids\x18\t \x03(\tR\aloadIds\x12\x1d\n" +
+	"\n" +
+	"driver_ids\x18\n" +
+	" \x03(\tR\tdriverIds\x12\x1b\n" +
+	"\ttruck_ids\x18\v \x03(\tR\btruckIds\x12\x1f\n" +
+	"\vtrailer_ids\x18\f \x03(\tR\n" +
+	"trailerIds\x127\n" +
+	"\topened_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\bopenedAt\"b\n" +
+	"\x19ListExplorerCasesResponse\x12*\n" +
+	"\x04rows\x18\x01 \x03(\v2\x16.tasks.ExplorerCaseRowR\x04rows\x12\x19\n" +
+	"\bover_cap\x18\x02 \x01(\bR\aoverCap\"\xe7\x02\n" +
+	"\x19ListExplorerClaimsRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x1b\n" +
+	"\tclaim_ids\x18\x02 \x03(\tR\bclaimIds\x12\x19\n" +
+	"\btask_ids\x18\x03 \x03(\tR\ataskIds\x12!\n" +
+	"\fsubject_type\x18\x04 \x01(\tR\vsubjectType\x12\x1f\n" +
+	"\vsubject_ids\x18\x05 \x03(\tR\n" +
+	"subjectIds\x12;\n" +
+	"\vperiod_from\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"periodFrom\x127\n" +
+	"\tperiod_to\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\bperiodTo\x12\x14\n" +
+	"\x05limit\x18\b \x01(\x05R\x05limit\x12#\n" +
+	"\rinclude_money\x18\t \x01(\bR\fincludeMoney\"\x8d\x04\n" +
+	"\x10ExplorerClaimRow\x12\x19\n" +
+	"\bclaim_id\x18\x01 \x01(\tR\aclaimId\x12\x17\n" +
+	"\atask_id\x18\x02 \x01(\tR\x06taskId\x12!\n" +
+	"\fclaim_number\x18\x03 \x01(\tR\vclaimNumber\x12\x1a\n" +
+	"\bcoverage\x18\x04 \x01(\tR\bcoverage\x12\x16\n" +
+	"\x06status\x18\x05 \x01(\tR\x06status\x12%\n" +
+	"\x0eclaimed_amount\x18\x06 \x01(\x01R\rclaimedAmount\x12,\n" +
+	"\x12has_claimed_amount\x18\a \x01(\bR\x10hasClaimedAmount\x12%\n" +
+	"\x0esettled_amount\x18\b \x01(\x01R\rsettledAmount\x12,\n" +
+	"\x12has_settled_amount\x18\t \x01(\bR\x10hasSettledAmount\x12\x17\n" +
+	"\aload_id\x18\n" +
+	" \x01(\tR\x06loadId\x12\x17\n" +
+	"\atrip_id\x18\v \x01(\tR\x06tripId\x12\x1b\n" +
+	"\tdriver_id\x18\f \x01(\tR\bdriverId\x12\x19\n" +
+	"\btruck_id\x18\r \x01(\tR\atruckId\x12\x1d\n" +
+	"\n" +
+	"trailer_id\x18\x0e \x01(\tR\ttrailerId\x12;\n" +
+	"\vreported_on\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"reportedOn\"d\n" +
+	"\x1aListExplorerClaimsResponse\x12+\n" +
+	"\x04rows\x18\x01 \x03(\v2\x17.tasks.ExplorerClaimRowR\x04rows\x12\x19\n" +
+	"\bover_cap\x18\x02 \x01(\bR\aoverCap\"\xd0\x02\n" +
+	"\x18ListExplorerTasksRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x19\n" +
+	"\btask_ids\x18\x02 \x03(\tR\ataskIds\x12!\n" +
+	"\fsubject_type\x18\x03 \x01(\tR\vsubjectType\x12\x1f\n" +
+	"\vsubject_ids\x18\x04 \x03(\tR\n" +
+	"subjectIds\x12*\n" +
+	"\x11assignee_user_ids\x18\x05 \x03(\tR\x0fassigneeUserIds\x12;\n" +
+	"\vperiod_from\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"periodFrom\x127\n" +
+	"\tperiod_to\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\bperiodTo\x12\x14\n" +
+	"\x05limit\x18\b \x01(\x05R\x05limit\"\xb1\x03\n" +
+	"\x0fExplorerTaskRow\x12\x17\n" +
+	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12\x1f\n" +
+	"\vtask_number\x18\x02 \x01(\tR\n" +
+	"taskNumber\x12\x14\n" +
+	"\x05title\x18\x03 \x01(\tR\x05title\x12\x16\n" +
+	"\x06status\x18\x04 \x01(\tR\x06status\x12\x1a\n" +
+	"\bpriority\x18\x05 \x01(\tR\bpriority\x12\x1f\n" +
+	"\ventity_type\x18\x06 \x01(\tR\n" +
+	"entityType\x12\x1b\n" +
+	"\tentity_id\x18\a \x01(\tR\bentityId\x12#\n" +
+	"\rassignee_type\x18\b \x01(\tR\fassigneeType\x12\x1f\n" +
+	"\vassignee_id\x18\t \x01(\tR\n" +
+	"assigneeId\x12(\n" +
+	"\x10dispatch_team_id\x18\n" +
+	" \x01(\tR\x0edispatchTeamId\x129\n" +
+	"\n" +
+	"created_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x121\n" +
+	"\x06due_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\x05dueAt\"b\n" +
+	"\x19ListExplorerTasksResponse\x12*\n" +
+	"\x04rows\x18\x01 \x03(\v2\x16.tasks.ExplorerTaskRowR\x04rows\x12\x19\n" +
+	"\bover_cap\x18\x02 \x01(\bR\aoverCap2\x8d\a\n" +
 	"\fTasksService\x12A\n" +
 	"\n" +
 	"CreateTask\x12\x18.tasks.CreateTaskRequest\x1a\x19.tasks.CreateTaskResponse\x12D\n" +
@@ -1323,7 +2659,11 @@ const file_tasks_tasks_proto_rawDesc = "" +
 	"\x13ListOpenAuditChecks\x12!.tasks.ListOpenAuditChecksRequest\x1a\".tasks.ListOpenAuditChecksResponse\x12S\n" +
 	"\x10CreateAuditCheck\x12\x1e.tasks.CreateAuditCheckRequest\x1a\x1f.tasks.CreateAuditCheckResponse\x12\\\n" +
 	"\x13GetAuditCheckAnswer\x12!.tasks.GetAuditCheckAnswerRequest\x1a\".tasks.GetAuditCheckAnswerResponse\x12q\n" +
-	"\x1aListExplorerFailureReports\x12(.tasks.ListExplorerFailureReportsRequest\x1a).tasks.ListExplorerFailureReportsResponseB+Z)github.com/TMS360/backend-pkg/proto/tasksb\x06proto3"
+	"\x1aListExplorerFailureReports\x12(.tasks.ListExplorerFailureReportsRequest\x1a).tasks.ListExplorerFailureReportsResponse\x12e\n" +
+	"\x16ListExplorerWorkOrders\x12$.tasks.ListExplorerWorkOrdersRequest\x1a%.tasks.ListExplorerWorkOrdersResponse\x12V\n" +
+	"\x11ListExplorerCases\x12\x1f.tasks.ListExplorerCasesRequest\x1a .tasks.ListExplorerCasesResponse\x12Y\n" +
+	"\x12ListExplorerClaims\x12 .tasks.ListExplorerClaimsRequest\x1a!.tasks.ListExplorerClaimsResponse\x12V\n" +
+	"\x11ListExplorerTasks\x12\x1f.tasks.ListExplorerTasksRequest\x1a .tasks.ListExplorerTasksResponseB+Z)github.com/TMS360/backend-pkg/proto/tasksb\x06proto3"
 
 var (
 	file_tasks_tasks_proto_rawDescOnce sync.Once
@@ -1337,7 +2677,7 @@ func file_tasks_tasks_proto_rawDescGZIP() []byte {
 	return file_tasks_tasks_proto_rawDescData
 }
 
-var file_tasks_tasks_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_tasks_tasks_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_tasks_tasks_proto_goTypes = []any{
 	(*DedupKey)(nil),                           // 0: tasks.DedupKey
 	(*CreateTaskRequest)(nil),                  // 1: tasks.CreateTaskRequest
@@ -1354,35 +2694,73 @@ var file_tasks_tasks_proto_goTypes = []any{
 	(*ListExplorerFailureReportsRequest)(nil),  // 12: tasks.ListExplorerFailureReportsRequest
 	(*ExplorerFailureReportRow)(nil),           // 13: tasks.ExplorerFailureReportRow
 	(*ListExplorerFailureReportsResponse)(nil), // 14: tasks.ListExplorerFailureReportsResponse
-	(*timestamppb.Timestamp)(nil),              // 15: google.protobuf.Timestamp
+	(*ListExplorerWorkOrdersRequest)(nil),      // 15: tasks.ListExplorerWorkOrdersRequest
+	(*ExplorerWorkOrderRow)(nil),               // 16: tasks.ExplorerWorkOrderRow
+	(*ListExplorerWorkOrdersResponse)(nil),     // 17: tasks.ListExplorerWorkOrdersResponse
+	(*ListExplorerCasesRequest)(nil),           // 18: tasks.ListExplorerCasesRequest
+	(*ExplorerCaseRow)(nil),                    // 19: tasks.ExplorerCaseRow
+	(*ListExplorerCasesResponse)(nil),          // 20: tasks.ListExplorerCasesResponse
+	(*ListExplorerClaimsRequest)(nil),          // 21: tasks.ListExplorerClaimsRequest
+	(*ExplorerClaimRow)(nil),                   // 22: tasks.ExplorerClaimRow
+	(*ListExplorerClaimsResponse)(nil),         // 23: tasks.ListExplorerClaimsResponse
+	(*ListExplorerTasksRequest)(nil),           // 24: tasks.ListExplorerTasksRequest
+	(*ExplorerTaskRow)(nil),                    // 25: tasks.ExplorerTaskRow
+	(*ListExplorerTasksResponse)(nil),          // 26: tasks.ListExplorerTasksResponse
+	(*timestamppb.Timestamp)(nil),              // 27: google.protobuf.Timestamp
 }
 var file_tasks_tasks_proto_depIdxs = []int32{
 	0,  // 0: tasks.CreateTaskRequest.key:type_name -> tasks.DedupKey
-	15, // 1: tasks.CreateTaskRequest.due_at:type_name -> google.protobuf.Timestamp
+	27, // 1: tasks.CreateTaskRequest.due_at:type_name -> google.protobuf.Timestamp
 	0,  // 2: tasks.ResolveTaskRequest.key:type_name -> tasks.DedupKey
 	6,  // 3: tasks.ListOpenAuditChecksResponse.checks:type_name -> tasks.OpenAuditCheck
-	15, // 4: tasks.GetAuditCheckAnswerResponse.answered_at:type_name -> google.protobuf.Timestamp
-	15, // 5: tasks.ListExplorerFailureReportsRequest.period_from:type_name -> google.protobuf.Timestamp
-	15, // 6: tasks.ListExplorerFailureReportsRequest.period_to:type_name -> google.protobuf.Timestamp
-	15, // 7: tasks.ExplorerFailureReportRow.created_at:type_name -> google.protobuf.Timestamp
+	27, // 4: tasks.GetAuditCheckAnswerResponse.answered_at:type_name -> google.protobuf.Timestamp
+	27, // 5: tasks.ListExplorerFailureReportsRequest.period_from:type_name -> google.protobuf.Timestamp
+	27, // 6: tasks.ListExplorerFailureReportsRequest.period_to:type_name -> google.protobuf.Timestamp
+	27, // 7: tasks.ExplorerFailureReportRow.created_at:type_name -> google.protobuf.Timestamp
 	13, // 8: tasks.ListExplorerFailureReportsResponse.rows:type_name -> tasks.ExplorerFailureReportRow
-	1,  // 9: tasks.TasksService.CreateTask:input_type -> tasks.CreateTaskRequest
-	3,  // 10: tasks.TasksService.ResolveTask:input_type -> tasks.ResolveTaskRequest
-	5,  // 11: tasks.TasksService.ListOpenAuditChecks:input_type -> tasks.ListOpenAuditChecksRequest
-	8,  // 12: tasks.TasksService.CreateAuditCheck:input_type -> tasks.CreateAuditCheckRequest
-	10, // 13: tasks.TasksService.GetAuditCheckAnswer:input_type -> tasks.GetAuditCheckAnswerRequest
-	12, // 14: tasks.TasksService.ListExplorerFailureReports:input_type -> tasks.ListExplorerFailureReportsRequest
-	2,  // 15: tasks.TasksService.CreateTask:output_type -> tasks.CreateTaskResponse
-	4,  // 16: tasks.TasksService.ResolveTask:output_type -> tasks.ResolveTaskResponse
-	7,  // 17: tasks.TasksService.ListOpenAuditChecks:output_type -> tasks.ListOpenAuditChecksResponse
-	9,  // 18: tasks.TasksService.CreateAuditCheck:output_type -> tasks.CreateAuditCheckResponse
-	11, // 19: tasks.TasksService.GetAuditCheckAnswer:output_type -> tasks.GetAuditCheckAnswerResponse
-	14, // 20: tasks.TasksService.ListExplorerFailureReports:output_type -> tasks.ListExplorerFailureReportsResponse
-	15, // [15:21] is the sub-list for method output_type
-	9,  // [9:15] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	27, // 9: tasks.ListExplorerWorkOrdersRequest.period_from:type_name -> google.protobuf.Timestamp
+	27, // 10: tasks.ListExplorerWorkOrdersRequest.period_to:type_name -> google.protobuf.Timestamp
+	27, // 11: tasks.ExplorerWorkOrderRow.created_at:type_name -> google.protobuf.Timestamp
+	27, // 12: tasks.ExplorerWorkOrderRow.completed_at:type_name -> google.protobuf.Timestamp
+	16, // 13: tasks.ListExplorerWorkOrdersResponse.rows:type_name -> tasks.ExplorerWorkOrderRow
+	27, // 14: tasks.ListExplorerCasesRequest.period_from:type_name -> google.protobuf.Timestamp
+	27, // 15: tasks.ListExplorerCasesRequest.period_to:type_name -> google.protobuf.Timestamp
+	27, // 16: tasks.ExplorerCaseRow.opened_at:type_name -> google.protobuf.Timestamp
+	19, // 17: tasks.ListExplorerCasesResponse.rows:type_name -> tasks.ExplorerCaseRow
+	27, // 18: tasks.ListExplorerClaimsRequest.period_from:type_name -> google.protobuf.Timestamp
+	27, // 19: tasks.ListExplorerClaimsRequest.period_to:type_name -> google.protobuf.Timestamp
+	27, // 20: tasks.ExplorerClaimRow.reported_on:type_name -> google.protobuf.Timestamp
+	22, // 21: tasks.ListExplorerClaimsResponse.rows:type_name -> tasks.ExplorerClaimRow
+	27, // 22: tasks.ListExplorerTasksRequest.period_from:type_name -> google.protobuf.Timestamp
+	27, // 23: tasks.ListExplorerTasksRequest.period_to:type_name -> google.protobuf.Timestamp
+	27, // 24: tasks.ExplorerTaskRow.created_at:type_name -> google.protobuf.Timestamp
+	27, // 25: tasks.ExplorerTaskRow.due_at:type_name -> google.protobuf.Timestamp
+	25, // 26: tasks.ListExplorerTasksResponse.rows:type_name -> tasks.ExplorerTaskRow
+	1,  // 27: tasks.TasksService.CreateTask:input_type -> tasks.CreateTaskRequest
+	3,  // 28: tasks.TasksService.ResolveTask:input_type -> tasks.ResolveTaskRequest
+	5,  // 29: tasks.TasksService.ListOpenAuditChecks:input_type -> tasks.ListOpenAuditChecksRequest
+	8,  // 30: tasks.TasksService.CreateAuditCheck:input_type -> tasks.CreateAuditCheckRequest
+	10, // 31: tasks.TasksService.GetAuditCheckAnswer:input_type -> tasks.GetAuditCheckAnswerRequest
+	12, // 32: tasks.TasksService.ListExplorerFailureReports:input_type -> tasks.ListExplorerFailureReportsRequest
+	15, // 33: tasks.TasksService.ListExplorerWorkOrders:input_type -> tasks.ListExplorerWorkOrdersRequest
+	18, // 34: tasks.TasksService.ListExplorerCases:input_type -> tasks.ListExplorerCasesRequest
+	21, // 35: tasks.TasksService.ListExplorerClaims:input_type -> tasks.ListExplorerClaimsRequest
+	24, // 36: tasks.TasksService.ListExplorerTasks:input_type -> tasks.ListExplorerTasksRequest
+	2,  // 37: tasks.TasksService.CreateTask:output_type -> tasks.CreateTaskResponse
+	4,  // 38: tasks.TasksService.ResolveTask:output_type -> tasks.ResolveTaskResponse
+	7,  // 39: tasks.TasksService.ListOpenAuditChecks:output_type -> tasks.ListOpenAuditChecksResponse
+	9,  // 40: tasks.TasksService.CreateAuditCheck:output_type -> tasks.CreateAuditCheckResponse
+	11, // 41: tasks.TasksService.GetAuditCheckAnswer:output_type -> tasks.GetAuditCheckAnswerResponse
+	14, // 42: tasks.TasksService.ListExplorerFailureReports:output_type -> tasks.ListExplorerFailureReportsResponse
+	17, // 43: tasks.TasksService.ListExplorerWorkOrders:output_type -> tasks.ListExplorerWorkOrdersResponse
+	20, // 44: tasks.TasksService.ListExplorerCases:output_type -> tasks.ListExplorerCasesResponse
+	23, // 45: tasks.TasksService.ListExplorerClaims:output_type -> tasks.ListExplorerClaimsResponse
+	26, // 46: tasks.TasksService.ListExplorerTasks:output_type -> tasks.ListExplorerTasksResponse
+	37, // [37:47] is the sub-list for method output_type
+	27, // [27:37] is the sub-list for method input_type
+	27, // [27:27] is the sub-list for extension type_name
+	27, // [27:27] is the sub-list for extension extendee
+	0,  // [0:27] is the sub-list for field type_name
 }
 
 func init() { file_tasks_tasks_proto_init() }
@@ -1396,7 +2774,7 @@ func file_tasks_tasks_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tasks_tasks_proto_rawDesc), len(file_tasks_tasks_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   15,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

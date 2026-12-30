@@ -103,6 +103,39 @@ var Catalog = []Entry{
 	{RecordType: "FAILURE", Path: "failure.tonuAmount", Label: "TONU amount", ValueType: ValueNumber, Permission: "tasks.tasks.view", Sortable: true},
 	{RecordType: "FAILURE", Path: "failure.createdAt", Label: "Date", ValueType: ValueDate, Permission: "tasks.tasks.view", Sortable: true},
 
+	// === WORK_ORDER — backend-tasks maintenance work orders, gated fleet.maintenance.view (DEV-6138) ===
+	{RecordType: "WORK_ORDER", Path: "workOrder.number", Label: "Work order #", ValueType: ValueString, Permission: "fleet.maintenance.view", Sortable: true},
+	{RecordType: "WORK_ORDER", Path: "workOrder.kind", Label: "Kind", ValueType: ValueStatus, Permission: "fleet.maintenance.view", Sortable: true},
+	{RecordType: "WORK_ORDER", Path: "workOrder.status", Label: "Status", ValueType: ValueStatus, Permission: "fleet.maintenance.view", Sortable: true},
+	{RecordType: "WORK_ORDER", Path: "workOrder.fault", Label: "Fault", ValueType: ValueStatus, Permission: "fleet.maintenance.view", Sortable: true},
+	{RecordType: "WORK_ORDER", Path: "workOrder.outOfService", Label: "Out of service", ValueType: ValueBool, Permission: "fleet.maintenance.view"},
+
+	// === CASE — backend-tasks risk (RM-) and safety (SFT-) cases, gated tasks.tasks.view (DEV-6138) ===
+	{RecordType: "CASE", Path: "case.number", Label: "Case #", ValueType: ValueString, Permission: "tasks.tasks.view", Sortable: true},
+	{RecordType: "CASE", Path: "case.stage", Label: "Stage", ValueType: ValueStatus, Permission: "tasks.tasks.view", Sortable: true},
+	{RecordType: "CASE", Path: "case.status", Label: "Status", ValueType: ValueStatus, Permission: "tasks.tasks.view", Sortable: true},
+
+	// === CLAIM — backend-tasks insurance claims (CLM-), gated claims_view (DEV-6138) ===
+	{RecordType: "CLAIM", Path: "claim.number", Label: "Claim #", ValueType: ValueString, Permission: "claims_view", Sortable: true},
+	{RecordType: "CLAIM", Path: "claim.coverage", Label: "Coverage", ValueType: ValueStatus, Permission: "claims_view", Sortable: true},
+	{RecordType: "CLAIM", Path: "claim.status", Label: "Status", ValueType: ValueStatus, Permission: "claims_view", Sortable: true},
+
+	// === TASK — backend-tasks ordinary non-work-order tasks, gated tasks.tasks.view (DEV-6138) ===
+	{RecordType: "TASK", Path: "task.status", Label: "Status", ValueType: ValueStatus, Permission: "tasks.tasks.view", Sortable: true},
+	{RecordType: "TASK", Path: "task.priority", Label: "Priority", ValueType: ValueStatus, Permission: "tasks.tasks.view", Sortable: true},
+	{RecordType: "TASK", Path: "task.dueDate", Label: "Due date", ValueType: ValueDate, Permission: "tasks.tasks.view", Sortable: true},
+
+	// === OFFICE_USER — tms-auth office users / dispatchers, gated settings.office_users.view (DEV-6138) ===
+	{RecordType: "OFFICE_USER", Path: "officeUser.name", Label: "Name", ValueType: ValueString, Permission: "settings.office_users.view", Sortable: true},
+	{RecordType: "OFFICE_USER", Path: "officeUser.status", Label: "Status", ValueType: ValueStatus, Permission: "settings.office_users.view", Sortable: true},
+
+	// === DISPATCH_TEAM — tms-teams dispatch teams, gated teams.teams.view (DEV-6138) ===
+	{RecordType: "DISPATCH_TEAM", Path: "dispatchTeam.name", Label: "Team", ValueType: ValueString, Permission: "teams.teams.view", Sortable: true},
+
+	// === FILE — tms-files general linked documents, gated settings.files.view (DEV-6138) ===
+	{RecordType: "FILE", Path: "file.documentType", Label: "Document type", ValueType: ValueString, Permission: "settings.files.view", Sortable: true},
+	{RecordType: "FILE", Path: "file.createdAt", Label: "Uploaded", ValueType: ValueDate, Permission: "settings.files.view", Sortable: true},
+
 	// === DRIVER_CREW — tms-teams crew queries, gated teams.crews.view ===
 	// Verified present in teams.graphqls (DriverCrewDetails), reachable via the
 	// IMPLEMENTED getDriverCrewHistory / getAllCrews resolvers (getCrewByDispatcher

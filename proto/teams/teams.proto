@@ -90,6 +90,10 @@ service TeamsService {
   // answers codes.InvalidArgument when it is empty or not a UUID and never
   // runs the read unscoped.
   rpc GetDriverDispatchFacts(GetDriverDispatchFactsRequest) returns (GetDriverDispatchFactsResponse);
+
+  // DEV-6138: batched Context Explorer read for dispatch teams plus dated
+  // dispatcher-team and truck-team links. company_id is required.
+  rpc ListExplorerDispatchTeams(ListExplorerDispatchTeamsRequest) returns (ListExplorerDispatchTeamsResponse);
 }
 
 message DriverCrewFilter {
@@ -448,4 +452,46 @@ message DriverDispatchFacts {
 
 message GetDriverDispatchFactsResponse {
   repeated DriverDispatchFacts data = 1;
+}
+
+// ── Context Explorer dispatch teams & dated links (DEV-6138) ────────────────
+
+message ListExplorerDispatchTeamsRequest {
+  string company_id = 1;
+  repeated string team_ids = 2;
+  repeated string dispatcher_ids = 3;
+  repeated string truck_ids = 4;
+  google.protobuf.Timestamp period_from = 5;
+  google.protobuf.Timestamp period_to = 6;
+  int32 limit = 7;
+}
+
+message ExplorerDispatchTeamRow {
+  string team_id = 1;
+  string name = 2;
+  bool is_active = 3;
+  string owner_user_id = 4;
+  string manager_user_id = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message ExplorerTeamDispatcherLink {
+  string team_id = 1;
+  string dispatcher_id = 2;
+  google.protobuf.Timestamp valid_from = 3;
+  google.protobuf.Timestamp valid_to = 4;
+}
+
+message ExplorerTeamTruckLink {
+  string team_id = 1;
+  string truck_id = 2;
+  google.protobuf.Timestamp valid_from = 3;
+  google.protobuf.Timestamp valid_to = 4;
+}
+
+message ListExplorerDispatchTeamsResponse {
+  repeated ExplorerDispatchTeamRow teams = 1;
+  repeated ExplorerTeamDispatcherLink dispatcher_links = 2;
+  repeated ExplorerTeamTruckLink truck_links = 3;
+  bool over_cap = 4;
 }

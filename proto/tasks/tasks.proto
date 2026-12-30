@@ -51,6 +51,22 @@ service TasksService {
   // task_failure_reports rows) matching optional task/subject/period filters
   // for Context Explorer (DEV-4681). Read-only.
   rpc ListExplorerFailureReports(ListExplorerFailureReportsRequest) returns (ListExplorerFailureReportsResponse);
+
+  // ListExplorerWorkOrders returns maintenance work orders (kind = maintenance)
+  // matching optional ID/asset/period filters for Context Explorer (DEV-6138).
+  rpc ListExplorerWorkOrders(ListExplorerWorkOrdersRequest) returns (ListExplorerWorkOrdersResponse);
+
+  // ListExplorerCases returns numbered risk (RM-) and safety (SFT-) cases
+  // matching optional ID/subject/period filters for Context Explorer (DEV-6138).
+  rpc ListExplorerCases(ListExplorerCasesRequest) returns (ListExplorerCasesResponse);
+
+  // ListExplorerClaims returns insurance claims (CLM-) matching optional
+  // claim/case/subject/period filters for Context Explorer (DEV-6138).
+  rpc ListExplorerClaims(ListExplorerClaimsRequest) returns (ListExplorerClaimsResponse);
+
+  // ListExplorerTasks returns ordinary non-maintenance tasks matching optional
+  // ID/subject/assignee/period filters for Context Explorer (DEV-6138).
+  rpc ListExplorerTasks(ListExplorerTasksRequest) returns (ListExplorerTasksResponse);
 }
 
 // DedupKey identifies the specific validation occurrence a task belongs to.
@@ -208,5 +224,146 @@ message ExplorerFailureReportRow {
 
 message ListExplorerFailureReportsResponse {
   repeated ExplorerFailureReportRow rows = 1;
+  bool over_cap = 2;
+}
+
+// ── Context Explorer Phase 5 ops & work types (DEV-6138) ────────────────────
+
+message ListExplorerWorkOrdersRequest {
+  string company_id = 1;
+  repeated string task_ids = 2;
+  // Optional asset filter: "truck" or "trailer".
+  string entity_type = 3;
+  repeated string entity_ids = 4;
+  google.protobuf.Timestamp period_from = 5;
+  google.protobuf.Timestamp period_to = 6;
+  int32 limit = 7;
+  // When false, cost is masked (has_cost = false, cost = 0).
+  bool include_cost = 8;
+}
+
+message ExplorerWorkOrderRow {
+  string task_id = 1;
+  string number = 2;
+  string title = 3;
+  string kind = 4;         // planned | breakdown
+  string status = 5;
+  string fault = 6;
+  bool out_of_service = 7;
+  string vendor_name = 8;
+  string entity_type = 9;  // truck | trailer
+  string entity_id = 10;
+  double cost = 11;
+  bool has_cost = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp completed_at = 14;
+}
+
+message ListExplorerWorkOrdersResponse {
+  repeated ExplorerWorkOrderRow rows = 1;
+  bool over_cap = 2;
+}
+
+message ListExplorerCasesRequest {
+  string company_id = 1;
+  repeated string task_ids = 2;
+  // Optional subject filter: "load", "driver", "truck", or "trailer".
+  string subject_type = 3;
+  repeated string subject_ids = 4;
+  google.protobuf.Timestamp period_from = 5;
+  google.protobuf.Timestamp period_to = 6;
+  int32 limit = 7;
+  // When false, driver_charge is masked (has_driver_charge = false, driver_charge = 0).
+  bool include_money = 8;
+}
+
+message ExplorerCaseRow {
+  string task_id = 1;
+  string case_number = 2; // RM-... or SFT-...
+  string case_kind = 3;   // risk | safety
+  string title = 4;
+  string stage = 5;
+  string status = 6;
+  double driver_charge = 7;
+  bool has_driver_charge = 8;
+  repeated string load_ids = 9;
+  repeated string driver_ids = 10;
+  repeated string truck_ids = 11;
+  repeated string trailer_ids = 12;
+  google.protobuf.Timestamp opened_at = 13;
+}
+
+message ListExplorerCasesResponse {
+  repeated ExplorerCaseRow rows = 1;
+  bool over_cap = 2;
+}
+
+message ListExplorerClaimsRequest {
+  string company_id = 1;
+  repeated string claim_ids = 2;
+  repeated string task_ids = 3;
+  // Optional subject filter: "load", "trip", "driver", "truck", or "trailer".
+  string subject_type = 4;
+  repeated string subject_ids = 5;
+  google.protobuf.Timestamp period_from = 6;
+  google.protobuf.Timestamp period_to = 7;
+  int32 limit = 8;
+  // When false, claimed/settled amounts are masked.
+  bool include_money = 9;
+}
+
+message ExplorerClaimRow {
+  string claim_id = 1;
+  string task_id = 2;
+  string claim_number = 3; // CLM-00001
+  string coverage = 4;
+  string status = 5;
+  double claimed_amount = 6;
+  bool has_claimed_amount = 7;
+  double settled_amount = 8;
+  bool has_settled_amount = 9;
+  string load_id = 10;
+  string trip_id = 11;
+  string driver_id = 12;
+  string truck_id = 13;
+  string trailer_id = 14;
+  google.protobuf.Timestamp reported_on = 15;
+}
+
+message ListExplorerClaimsResponse {
+  repeated ExplorerClaimRow rows = 1;
+  bool over_cap = 2;
+}
+
+message ListExplorerTasksRequest {
+  string company_id = 1;
+  repeated string task_ids = 2;
+  // Optional subject filter: "load", "trip", "driver", "truck", "trailer", or "dispatch_team".
+  string subject_type = 3;
+  repeated string subject_ids = 4;
+  // Optional office-user assignee filter (assignee_type = 'user' AND assignee_id IN ...).
+  repeated string assignee_user_ids = 5;
+  google.protobuf.Timestamp period_from = 6;
+  google.protobuf.Timestamp period_to = 7;
+  int32 limit = 8;
+}
+
+message ExplorerTaskRow {
+  string task_id = 1;
+  string task_number = 2;
+  string title = 3;
+  string status = 4;
+  string priority = 5;
+  string entity_type = 6;
+  string entity_id = 7;
+  string assignee_type = 8;
+  string assignee_id = 9;
+  string dispatch_team_id = 10;
+  google.protobuf.Timestamp created_at = 11;
+  google.protobuf.Timestamp due_at = 12;
+}
+
+message ListExplorerTasksResponse {
+  repeated ExplorerTaskRow rows = 1;
   bool over_cap = 2;
 }

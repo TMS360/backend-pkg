@@ -31,6 +31,7 @@ const (
 	AccountingService_ListExplorerStatements_FullMethodName     = "/accounting.AccountingService/ListExplorerStatements"
 	AccountingService_ListExplorerFuelEvents_FullMethodName     = "/accounting.AccountingService/ListExplorerFuelEvents"
 	AccountingService_ListExplorerTollEvents_FullMethodName     = "/accounting.AccountingService/ListExplorerTollEvents"
+	AccountingService_ListExplorerInvoices_FullMethodName       = "/accounting.AccountingService/ListExplorerInvoices"
 )
 
 // AccountingServiceClient is the client API for AccountingService service.
@@ -139,6 +140,10 @@ type AccountingServiceClient interface {
 	// ListExplorerTollEvents returns toll crossings matching optional
 	// event/statement/truck/period filters for Context Explorer (DEV-4682). Read-only.
 	ListExplorerTollEvents(ctx context.Context, in *ListExplorerTollEventsRequest, opts ...grpc.CallOption) (*ListExplorerTollEventsResponse, error)
+	// ListExplorerInvoices returns non-deleted customer invoices matching optional
+	// invoice/shipment/customer/period filters for Context Explorer (DEV-4675).
+	// Carries status and payment_substate together (BL §22). Read-only.
+	ListExplorerInvoices(ctx context.Context, in *ListExplorerInvoicesRequest, opts ...grpc.CallOption) (*ListExplorerInvoicesResponse, error)
 }
 
 type accountingServiceClient struct {
@@ -243,6 +248,16 @@ func (c *accountingServiceClient) ListExplorerTollEvents(ctx context.Context, in
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListExplorerTollEventsResponse)
 	err := c.cc.Invoke(ctx, AccountingService_ListExplorerTollEvents_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountingServiceClient) ListExplorerInvoices(ctx context.Context, in *ListExplorerInvoicesRequest, opts ...grpc.CallOption) (*ListExplorerInvoicesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListExplorerInvoicesResponse)
+	err := c.cc.Invoke(ctx, AccountingService_ListExplorerInvoices_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -355,6 +370,10 @@ type AccountingServiceServer interface {
 	// ListExplorerTollEvents returns toll crossings matching optional
 	// event/statement/truck/period filters for Context Explorer (DEV-4682). Read-only.
 	ListExplorerTollEvents(context.Context, *ListExplorerTollEventsRequest) (*ListExplorerTollEventsResponse, error)
+	// ListExplorerInvoices returns non-deleted customer invoices matching optional
+	// invoice/shipment/customer/period filters for Context Explorer (DEV-4675).
+	// Carries status and payment_substate together (BL §22). Read-only.
+	ListExplorerInvoices(context.Context, *ListExplorerInvoicesRequest) (*ListExplorerInvoicesResponse, error)
 	mustEmbedUnimplementedAccountingServiceServer()
 }
 
@@ -394,6 +413,9 @@ func (UnimplementedAccountingServiceServer) ListExplorerFuelEvents(context.Conte
 }
 func (UnimplementedAccountingServiceServer) ListExplorerTollEvents(context.Context, *ListExplorerTollEventsRequest) (*ListExplorerTollEventsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListExplorerTollEvents not implemented")
+}
+func (UnimplementedAccountingServiceServer) ListExplorerInvoices(context.Context, *ListExplorerInvoicesRequest) (*ListExplorerInvoicesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListExplorerInvoices not implemented")
 }
 func (UnimplementedAccountingServiceServer) mustEmbedUnimplementedAccountingServiceServer() {}
 func (UnimplementedAccountingServiceServer) testEmbeddedByValue()                           {}
@@ -596,6 +618,24 @@ func _AccountingService_ListExplorerTollEvents_Handler(srv interface{}, ctx cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AccountingService_ListExplorerInvoices_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListExplorerInvoicesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountingServiceServer).ListExplorerInvoices(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountingService_ListExplorerInvoices_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountingServiceServer).ListExplorerInvoices(ctx, req.(*ListExplorerInvoicesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AccountingService_ServiceDesc is the grpc.ServiceDesc for AccountingService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -642,6 +682,10 @@ var AccountingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListExplorerTollEvents",
 			Handler:    _AccountingService_ListExplorerTollEvents_Handler,
+		},
+		{
+			MethodName: "ListExplorerInvoices",
+			Handler:    _AccountingService_ListExplorerInvoices_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

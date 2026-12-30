@@ -2082,8 +2082,18 @@ type CrewAssignmentHistoryRow struct {
 	// (RFC3339, with offset), NOT clipped to the window — a per-mile charge splits
 	// a mid-day swap on them, while from/to stay day-granular for asset charges.
 	// ended_at is empty while the crew still holds the asset.
-	StartedAt     string `protobuf:"bytes,6,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
-	EndedAt       string `protobuf:"bytes,7,opt,name=ended_at,json=endedAt,proto3" json:"ended_at,omitempty"`
+	StartedAt string `protobuf:"bytes,6,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
+	EndedAt   string `protobuf:"bytes,7,opt,name=ended_at,json=endedAt,proto3" json:"ended_at,omitempty"`
+	// truck_id is the truck the crew held on this row. Filled by
+	// GetDriverCrewHistory only (DEV-2908).
+	TruckId string `protobuf:"bytes,8,opt,name=truck_id,json=truckId,proto3" json:"truck_id,omitempty"`
+	// asset_id is the truck or trailer the row is about. Filled by
+	// GetCrewAssignmentsHistoryBulk only (DEV-5347).
+	AssetId string `protobuf:"bytes,9,opt,name=asset_id,json=assetId,proto3" json:"asset_id,omitempty"`
+	// trailer_id is the trailer the crew held on this row (DEV-4675). Filled by
+	// GetDriverCrewHistory and GetCrewAssignmentsHistoryBulk so Context Explorer
+	// can walk TRUCK <-> TRAILER and DRIVER <-> TRAILER in one call.
+	TrailerId     string `protobuf:"bytes,10,opt,name=trailer_id,json=trailerId,proto3" json:"trailer_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2163,6 +2173,27 @@ func (x *CrewAssignmentHistoryRow) GetStartedAt() string {
 func (x *CrewAssignmentHistoryRow) GetEndedAt() string {
 	if x != nil {
 		return x.EndedAt
+	}
+	return ""
+}
+
+func (x *CrewAssignmentHistoryRow) GetTruckId() string {
+	if x != nil {
+		return x.TruckId
+	}
+	return ""
+}
+
+func (x *CrewAssignmentHistoryRow) GetAssetId() string {
+	if x != nil {
+		return x.AssetId
+	}
+	return ""
+}
+
+func (x *CrewAssignmentHistoryRow) GetTrailerId() string {
+	if x != nil {
+		return x.TrailerId
 	}
 	return ""
 }
@@ -2707,7 +2738,7 @@ const file_teams_teams_proto_rawDesc = "" +
 	"asset_type\x18\x02 \x01(\x0e2\x14.teams.CrewAssetTypeR\tassetType\x12\x19\n" +
 	"\basset_id\x18\x03 \x01(\tR\aassetId\x12\x12\n" +
 	"\x04from\x18\x04 \x01(\tR\x04from\x12\x0e\n" +
-	"\x02to\x18\x05 \x01(\tR\x02to\"\xed\x01\n" +
+	"\x02to\x18\x05 \x01(\tR\x02to\"\xc2\x02\n" +
 	"\x18CrewAssignmentHistoryRow\x12\x17\n" +
 	"\acrew_id\x18\x01 \x01(\tR\x06crewId\x12*\n" +
 	"\x11primary_driver_id\x18\x02 \x01(\tR\x0fprimaryDriverId\x12.\n" +
@@ -2716,7 +2747,12 @@ const file_teams_teams_proto_rawDesc = "" +
 	"\x02to\x18\x05 \x01(\tR\x02to\x12\x1d\n" +
 	"\n" +
 	"started_at\x18\x06 \x01(\tR\tstartedAt\x12\x19\n" +
-	"\bended_at\x18\a \x01(\tR\aendedAt\"X\n" +
+	"\bended_at\x18\a \x01(\tR\aendedAt\x12\x19\n" +
+	"\btruck_id\x18\b \x01(\tR\atruckId\x12\x19\n" +
+	"\basset_id\x18\t \x01(\tR\aassetId\x12\x1d\n" +
+	"\n" +
+	"trailer_id\x18\n" +
+	" \x01(\tR\ttrailerId\"X\n" +
 	"!GetCrewAssignmentsHistoryResponse\x123\n" +
 	"\x04data\x18\x01 \x03(\v2\x1f.teams.CrewAssignmentHistoryRowR\x04data\"\x8e\x01\n" +
 	"\x1dGetDriverDispatchFactsRequest\x12\x1d\n" +

@@ -118,6 +118,11 @@ service AccountingService {
   // ListExplorerTollEvents returns toll crossings matching optional
   // event/statement/truck/period filters for Context Explorer (DEV-4682). Read-only.
   rpc ListExplorerTollEvents(ListExplorerTollEventsRequest) returns (ListExplorerTollEventsResponse);
+
+  // ListExplorerInvoices returns non-deleted customer invoices matching optional
+  // invoice/shipment/customer/period filters for Context Explorer (DEV-4675).
+  // Carries status and payment_substate together (BL §22). Read-only.
+  rpc ListExplorerInvoices(ListExplorerInvoicesRequest) returns (ListExplorerInvoicesResponse);
 }
 
 message GetDriverFuelCardStatesRequest {
@@ -476,5 +481,43 @@ message ExplorerTollEventRow {
 
 message ListExplorerTollEventsResponse {
   repeated ExplorerTollEventRow rows = 1;
+  bool over_cap = 2;
+}
+
+// ── Context Explorer invoices (DEV-4675) ────────────────────────────────────
+
+message ListExplorerInvoicesRequest {
+  string company_id = 1;
+  // Optional filters; non-empty lists restrict to matching records.
+  repeated string invoice_ids = 2;
+  repeated string shipment_ids = 3;
+  repeated string customer_ids = 4;
+  // Optional period filter: invoice date within [period_from, period_to].
+  google.protobuf.Timestamp period_from = 5;
+  google.protobuf.Timestamp period_to = 6;
+  // Maximum rows to return (server caps at 500 and sets over_cap when >limit).
+  int32 limit = 7;
+}
+
+message ExplorerInvoiceRow {
+  string invoice_id = 1;
+  string invoice_number = 2;
+  string shipment_id = 3;
+  string customer_id = 4;
+  string status = 5;
+  // Payment state alongside status (e.g. PAID, UNPAID, SHORT_PAID,
+  // ADVANCED, RESERVE_RELEASED, CLOSED, REJECTED_BY_FACTOR, CHARGED_BACK,
+  // FOLLOW_UP_NEEDED) so callers never misread a factored advance as unpaid.
+  string payment_substate = 6;
+  double total = 7;
+  google.protobuf.Timestamp due_date = 8;
+  google.protobuf.Timestamp sent_at = 9;
+  google.protobuf.Timestamp paid_at = 10;
+  google.protobuf.Timestamp created_at = 11;
+  string remit_method = 12;
+}
+
+message ListExplorerInvoicesResponse {
+  repeated ExplorerInvoiceRow rows = 1;
   bool over_cap = 2;
 }

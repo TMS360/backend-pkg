@@ -48,10 +48,14 @@ func TestCatalogCompleteness(t *testing.T) {
 
 func TestDatedEdges(t *testing.T) {
 	datedPairs := map[[2]RecordType]bool{
-		{RecordOwner, RecordTruck}:  true,
-		{RecordTruck, RecordOwner}:  true,
-		{RecordTruck, RecordDriver}: true,
-		{RecordDriver, RecordTruck}: true,
+		{RecordOwner, RecordTruck}:    true,
+		{RecordTruck, RecordOwner}:    true,
+		{RecordTruck, RecordDriver}:   true,
+		{RecordDriver, RecordTruck}:   true,
+		{RecordTruck, RecordTrailer}:  true,
+		{RecordTrailer, RecordTruck}:  true,
+		{RecordDriver, RecordTrailer}: true,
+		{RecordTrailer, RecordDriver}: true,
 	}
 	for _, e := range Edges {
 		want := datedPairs[[2]RecordType{e.From, e.To}]
@@ -63,19 +67,43 @@ func TestDatedEdges(t *testing.T) {
 
 func TestPathForViewerRespectsPermissions(t *testing.T) {
 	// User without accounting.pay_statements.view cannot reach statement types
-	// and never walks through them, while Owner/Truck/Driver/Trip still work.
+	// and never walks through them, while other types still work.
 	noAccounting := func(r RecordType) bool {
 		return Permission(r) != "accounting.pay_statements.view"
 	}
 
 	visible := VisibleTypes(noAccounting)
-	if len(visible) != 4 {
-		t.Fatalf("visible without accounting = %v, want 4 types", visible)
+	if len(visible) != 8 {
+		t.Fatalf("visible without pay_statements = %v, want 8 types", visible)
 	}
 	for _, r := range visible {
 		if r == RecordDriverStatement || r == RecordOwnerStatement {
 			t.Fatalf("statement type %s leaked into VisibleTypes", r)
 		}
+	}
+
+	// User without accounting.invoices.view sees no INVOICE type and has no path to it.
+	noInvoices := func(r RecordType) bool {
+		return Permission(r) != "accounting.invoices.view"
+	}
+	for _, r := range VisibleTypes(noInvoices) {
+		if r == RecordInvoice {
+			t.Fatalf("INVOICE leaked into VisibleTypes without accounting.invoices.view")
+		}
+	}
+	if _, ok := PathForViewer(RecordCustomer, RecordInvoice, noInvoices); ok {
+		t.Fatal("expected no path to INVOICE without accounting.invoices.view")
+	}
+
+	// Phase 2 canonical paths (DEV-4675).
+	if p, ok := Path(RecordTruck, RecordTrailer); !ok || len(p) != 2 || p[0] != RecordTruck || p[1] != RecordTrailer {
+		t.Fatalf("expected TRUCK -> TRAILER, got %v (ok=%v)", p, ok)
+	}
+	if p, ok := Path(RecordCustomer, RecordInvoice); !ok || len(p) != 3 || p[0] != RecordCustomer || p[1] != RecordShipment || p[2] != RecordInvoice {
+		t.Fatalf("expected CUSTOMER -> SHIPMENT -> INVOICE, got %v (ok=%v)", p, ok)
+	}
+	if p, ok := Path(RecordOwner, RecordShipment); !ok || len(p) != 4 || p[0] != RecordOwner || p[1] != RecordTruck || p[2] != RecordTrip || p[3] != RecordShipment {
+		t.Fatalf("expected OWNER -> TRUCK -> TRIP -> SHIPMENT, got %v (ok=%v)", p, ok)
 	}
 
 	if _, ok := PathForViewer(RecordOwner, RecordDriverStatement, noAccounting); ok {

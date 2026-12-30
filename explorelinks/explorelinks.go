@@ -32,6 +32,10 @@ const (
 	RecordCustomer RecordType = "CUSTOMER"
 	// RecordInvoice is a customer invoice in backend-accounting (DEV-4675).
 	RecordInvoice RecordType = "INVOICE"
+	// RecordEscrow is a driver's escrow balance account in backend-accounting (DEV-4681).
+	RecordEscrow RecordType = "ESCROW"
+	// RecordFailure is a failure report (incident task) in backend-tasks (DEV-4681).
+	RecordFailure RecordType = "FAILURE"
 	// RecordDriverStatement is a driver pay statement (ST-) in backend-accounting.
 	RecordDriverStatement RecordType = "DRIVER_STATEMENT"
 	// RecordOwnerStatement is a truck owner settlement (TO-) in backend-accounting.
@@ -52,6 +56,7 @@ const (
 	ServiceMediator   = "tms-mediator"
 	ServiceAccounting = "backend-accounting"
 	ServiceFiles      = "tms-files"
+	ServiceTasks      = "backend-tasks"
 )
 
 // Hop identifiers used by walkers to dispatch each link to its owning service.
@@ -65,6 +70,10 @@ const (
 	HopShipmentsByTrip            = "shipments_by_trip"
 	HopCustomersByShipment        = "customers_by_shipment"
 	HopInvoicesByShipment         = "invoices_by_shipment"
+	HopEscrowByDriver             = "escrow_by_driver"
+	HopFailuresByShipment         = "failures_by_shipment"
+	HopFailuresByDriver           = "failures_by_driver"
+	HopFailuresByTruck            = "failures_by_truck"
 	HopDriverStatementsByTrip     = "driver_statements_by_trip"
 	HopOwnerStatementsByTrip      = "owner_statements_by_trip"
 	HopDriverStatementsByDriver   = "driver_statements_by_driver"
@@ -87,6 +96,8 @@ var AllRecordTypes = []RecordType{
 	RecordShipment,
 	RecordCustomer,
 	RecordInvoice,
+	RecordEscrow,
+	RecordFailure,
 	RecordDriverStatement,
 	RecordOwnerStatement,
 	RecordFuel,
@@ -112,6 +123,8 @@ var Records = map[RecordType]RecordMeta{
 	RecordShipment:        {Type: RecordShipment, Service: ServiceLoads, Permission: "shipments.shipments.view"},
 	RecordCustomer:        {Type: RecordCustomer, Service: ServiceMediator, Permission: "customers.brokers.view"},
 	RecordInvoice:         {Type: RecordInvoice, Service: ServiceAccounting, Permission: "accounting.invoices.view"},
+	RecordEscrow:          {Type: RecordEscrow, Service: ServiceAccounting, Permission: "drivers.balance.view"},
+	RecordFailure:         {Type: RecordFailure, Service: ServiceTasks, Permission: "tasks.tasks.view"},
 	RecordDriverStatement: {Type: RecordDriverStatement, Service: ServiceAccounting, Permission: "accounting.pay_statements.view"},
 	RecordOwnerStatement:  {Type: RecordOwnerStatement, Service: ServiceAccounting, Permission: "accounting.pay_statements.view"},
 	RecordFuel:            {Type: RecordFuel, Service: ServiceAccounting, Permission: "accounting.relay_fuel.view"},
@@ -152,6 +165,10 @@ var Edges = []Edge{
 	{From: RecordTrip, To: RecordShipment, Hop: HopShipmentsByTrip, Service: ServiceLoads, Dated: false, Permission: "shipments.shipments.view"},
 	{From: RecordShipment, To: RecordCustomer, Hop: HopCustomersByShipment, Service: ServiceLoads, Dated: false, Permission: "customers.brokers.view"},
 	{From: RecordShipment, To: RecordInvoice, Hop: HopInvoicesByShipment, Service: ServiceAccounting, Dated: false, Permission: "accounting.invoices.view"},
+	{From: RecordDriver, To: RecordEscrow, Hop: HopEscrowByDriver, Service: ServiceAccounting, Dated: false, Permission: "drivers.balance.view"},
+	{From: RecordShipment, To: RecordFailure, Hop: HopFailuresByShipment, Service: ServiceTasks, Dated: false, Permission: "tasks.tasks.view"},
+	{From: RecordDriver, To: RecordFailure, Hop: HopFailuresByDriver, Service: ServiceTasks, Dated: false, Permission: "tasks.tasks.view"},
+	{From: RecordTruck, To: RecordFailure, Hop: HopFailuresByTruck, Service: ServiceTasks, Dated: false, Permission: "tasks.tasks.view"},
 	{From: RecordTrip, To: RecordDriverStatement, Hop: HopDriverStatementsByTrip, Service: ServiceAccounting, Dated: false, Permission: "accounting.pay_statements.view"},
 	{From: RecordTrip, To: RecordOwnerStatement, Hop: HopOwnerStatementsByTrip, Service: ServiceAccounting, Dated: false, Permission: "accounting.pay_statements.view"},
 	{From: RecordDriver, To: RecordDriverStatement, Hop: HopDriverStatementsByDriver, Service: ServiceAccounting, Dated: false, Permission: "accounting.pay_statements.view"},

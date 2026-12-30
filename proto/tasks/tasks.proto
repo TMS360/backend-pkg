@@ -47,6 +47,10 @@ service TasksService {
   // arrived. Read-only and idempotent; a check nobody has answered yet returns
   // answered=false, never an error.
   rpc GetAuditCheckAnswer(GetAuditCheckAnswerRequest) returns (GetAuditCheckAnswerResponse);
+  // ListExplorerFailureReports returns failure reports (incident tasks with
+  // task_failure_reports rows) matching optional task/subject/period filters
+  // for Context Explorer (DEV-4681). Read-only.
+  rpc ListExplorerFailureReports(ListExplorerFailureReportsRequest) returns (ListExplorerFailureReportsResponse);
 }
 
 // DedupKey identifies the specific validation occurrence a task belongs to.
@@ -166,4 +170,42 @@ message GetAuditCheckAnswerResponse {
   string note = 3;        // the department's words; mandatory on a reject
   string answered_by = 4; // UUID
   google.protobuf.Timestamp answered_at = 5;
+}
+// ── Context Explorer failure reports (DEV-4681) ─────────────────────────────
+
+message ListExplorerFailureReportsRequest {
+  string company_id = 1;
+  // Optional filter by failure report (task) IDs.
+  repeated string task_ids = 2;
+  // Optional subject type filter: "load", "driver", or "truck".
+  string subject_type = 3;
+  // Optional subject IDs filter (evaluated with subject_type when set).
+  repeated string subject_ids = 4;
+  // Optional period filter on report date (tasks.created_at).
+  google.protobuf.Timestamp period_from = 5;
+  google.protobuf.Timestamp period_to = 6;
+  // Maximum rows to return (server caps at 500 and sets over_cap when >limit).
+  int32 limit = 7;
+}
+
+message ExplorerFailureReportRow {
+  string task_id = 1;
+  string task_number = 2;
+  string title = 3;
+  string topic = 4;
+  string failure_type = 5;
+  string subject_type = 6;
+  string subject_id = 7;
+  string subject_label = 8;
+  string created_by = 9;
+  google.protobuf.Timestamp created_at = 10;
+  // TONU status: "requested", "will_be_sent", "received", "no_tonu", or "".
+  string tonu_status = 11;
+  double tonu_amount = 12;
+  bool has_tonu_amount = 13;
+}
+
+message ListExplorerFailureReportsResponse {
+  repeated ExplorerFailureReportRow rows = 1;
+  bool over_cap = 2;
 }

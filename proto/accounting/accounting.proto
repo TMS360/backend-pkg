@@ -120,6 +120,14 @@ service AccountingService {
   // on-read period aggregates (collected, paid out, drawn, missed weeks) and
   // recent missed-contribution status for Context Explorer (DEV-4681). Read-only.
   rpc ListExplorerEscrowAccounts(ListExplorerEscrowAccountsRequest) returns (ListExplorerEscrowAccountsResponse);
+
+  // ListExplorerFuelEvents returns fuel purchase transactions matching optional
+  // event/statement/truck/period filters for Context Explorer (DEV-4682). Read-only.
+  rpc ListExplorerFuelEvents(ListExplorerFuelEventsRequest) returns (ListExplorerFuelEventsResponse);
+
+  // ListExplorerTollEvents returns toll crossings matching optional
+  // event/statement/truck/period filters for Context Explorer (DEV-4682). Read-only.
+  rpc ListExplorerTollEvents(ListExplorerTollEventsRequest) returns (ListExplorerTollEventsResponse);
 }
 
 message GetDriverFuelCardStatesRequest {
@@ -486,5 +494,79 @@ message ExplorerEscrowAccountRow {
 
 message ListExplorerEscrowAccountsResponse {
   repeated ExplorerEscrowAccountRow rows = 1;
+  bool over_cap = 2;
+}
+
+// ── Context Explorer fuel & toll events (DEV-4682) ──────────────────────────
+
+message ListExplorerFuelEventsRequest {
+  string company_id = 1;
+  // Optional filters; non-empty lists restrict to matching records.
+  repeated string event_ids = 2;
+  // Matches events applied onto any of these driver statements (external_fuel_applications).
+  repeated string statement_ids = 3;
+  // Matches events linked to any of these trucks (external_fuel_events.truck_id).
+  repeated string truck_ids = 4;
+  // Optional period filter: purchase_at within [period_from, period_to].
+  google.protobuf.Timestamp period_from = 5;
+  google.protobuf.Timestamp period_to = 6;
+  // Maximum rows to return (server caps at 500 and sets over_cap when >limit).
+  int32 limit = 7;
+}
+
+message ExplorerFuelEventRow {
+  string event_id = 1;
+  string transaction_id = 2;
+  string provider = 3;
+  string merchant_name = 4;
+  string truck_id = 5;
+  string driver_id = 6;
+  string ingest_status = 7;
+  double amount_paid = 8;
+  double applied_amount = 9;
+  google.protobuf.Timestamp purchase_at = 10;
+  // Statement IDs this fuel event was applied onto (external_fuel_applications).
+  repeated string statement_ids = 11;
+}
+
+message ListExplorerFuelEventsResponse {
+  repeated ExplorerFuelEventRow rows = 1;
+  bool over_cap = 2;
+}
+
+message ListExplorerTollEventsRequest {
+  string company_id = 1;
+  // Optional filters; non-empty lists restrict to matching records.
+  repeated string event_ids = 2;
+  // Matches crossings applied onto any of these driver statements (toll_applications).
+  repeated string statement_ids = 3;
+  // Matches crossings linked to any of these trucks (toll_events.truck_id).
+  repeated string truck_ids = 4;
+  // Optional period filter: crossing_date within [period_from, period_to].
+  google.protobuf.Timestamp period_from = 5;
+  google.protobuf.Timestamp period_to = 6;
+  // Maximum rows to return (server caps at 500 and sets over_cap when >limit).
+  int32 limit = 7;
+}
+
+message ExplorerTollEventRow {
+  string event_id = 1;
+  string provider = 2;
+  string agency = 3;
+  string entry_plaza = 4;
+  string exit_plaza = 5;
+  string truck_id = 6;
+  string driver_id = 7;
+  string match_status = 8;
+  double amount = 9;
+  double applied_amount = 10;
+  google.protobuf.Timestamp crossing_date = 11;
+  google.protobuf.Timestamp exit_at = 12;
+  // Statement IDs this toll crossing was applied onto (toll_applications).
+  repeated string statement_ids = 13;
+}
+
+message ListExplorerTollEventsResponse {
+  repeated ExplorerTollEventRow rows = 1;
   bool over_cap = 2;
 }

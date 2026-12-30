@@ -30,6 +30,7 @@ const (
 	FilesService_GetLatestComplianceDocs_FullMethodName             = "/files.FilesService/GetLatestComplianceDocs"
 	FilesService_GetComplianceFlags_FullMethodName                  = "/files.FilesService/GetComplianceFlags"
 	FilesService_GetDriverScorecardComplianceSignals_FullMethodName = "/files.FilesService/GetDriverScorecardComplianceSignals"
+	FilesService_ListExplorerFiles_FullMethodName                   = "/files.FilesService/ListExplorerFiles"
 )
 
 // FilesServiceClient is the client API for FilesService service.
@@ -88,6 +89,9 @@ type FilesServiceClient interface {
 	// DEV-6322: batched per-driver DQF compliance status, expiring/overdue counts,
 	// dispatch override count, and document items scoped strictly to company_id.
 	GetDriverScorecardComplianceSignals(ctx context.Context, in *GetDriverScorecardComplianceSignalsRequest, opts ...grpc.CallOption) (*GetDriverScorecardComplianceSignalsResponse, error)
+	// DEV-6138: batched Context Explorer read for general files linked via
+	// file_links (excludes soft-deleted / removed links).
+	ListExplorerFiles(ctx context.Context, in *ListExplorerFilesRequest, opts ...grpc.CallOption) (*ListExplorerFilesResponse, error)
 }
 
 type filesServiceClient struct {
@@ -220,6 +224,16 @@ func (c *filesServiceClient) GetDriverScorecardComplianceSignals(ctx context.Con
 	return out, nil
 }
 
+func (c *filesServiceClient) ListExplorerFiles(ctx context.Context, in *ListExplorerFilesRequest, opts ...grpc.CallOption) (*ListExplorerFilesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListExplorerFilesResponse)
+	err := c.cc.Invoke(ctx, FilesService_ListExplorerFiles_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // FilesServiceServer is the server API for FilesService service.
 // All implementations must embed UnimplementedFilesServiceServer
 // for forward compatibility.
@@ -276,6 +290,9 @@ type FilesServiceServer interface {
 	// DEV-6322: batched per-driver DQF compliance status, expiring/overdue counts,
 	// dispatch override count, and document items scoped strictly to company_id.
 	GetDriverScorecardComplianceSignals(context.Context, *GetDriverScorecardComplianceSignalsRequest) (*GetDriverScorecardComplianceSignalsResponse, error)
+	// DEV-6138: batched Context Explorer read for general files linked via
+	// file_links (excludes soft-deleted / removed links).
+	ListExplorerFiles(context.Context, *ListExplorerFilesRequest) (*ListExplorerFilesResponse, error)
 	mustEmbedUnimplementedFilesServiceServer()
 }
 
@@ -318,6 +335,9 @@ func (UnimplementedFilesServiceServer) GetComplianceFlags(context.Context, *GetC
 }
 func (UnimplementedFilesServiceServer) GetDriverScorecardComplianceSignals(context.Context, *GetDriverScorecardComplianceSignalsRequest) (*GetDriverScorecardComplianceSignalsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetDriverScorecardComplianceSignals not implemented")
+}
+func (UnimplementedFilesServiceServer) ListExplorerFiles(context.Context, *ListExplorerFilesRequest) (*ListExplorerFilesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListExplorerFiles not implemented")
 }
 func (UnimplementedFilesServiceServer) mustEmbedUnimplementedFilesServiceServer() {}
 func (UnimplementedFilesServiceServer) testEmbeddedByValue()                      {}
@@ -520,6 +540,24 @@ func _FilesService_GetDriverScorecardComplianceSignals_Handler(srv interface{}, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _FilesService_ListExplorerFiles_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListExplorerFilesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FilesServiceServer).ListExplorerFiles(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FilesService_ListExplorerFiles_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FilesServiceServer).ListExplorerFiles(ctx, req.(*ListExplorerFilesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // FilesService_ServiceDesc is the grpc.ServiceDesc for FilesService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -562,6 +600,10 @@ var FilesService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetDriverScorecardComplianceSignals",
 			Handler:    _FilesService_GetDriverScorecardComplianceSignals_Handler,
+		},
+		{
+			MethodName: "ListExplorerFiles",
+			Handler:    _FilesService_ListExplorerFiles_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

@@ -73,8 +73,8 @@ func TestPathForViewerRespectsPermissions(t *testing.T) {
 	}
 
 	visible := VisibleTypes(noAccounting)
-	if len(visible) != 10 {
-		t.Fatalf("visible without pay_statements = %v, want 10 types", visible)
+	if len(visible) != 12 {
+		t.Fatalf("visible without pay_statements = %v, want 12 types", visible)
 	}
 	for _, r := range visible {
 		if r == RecordDriverStatement || r == RecordOwnerStatement || r == RecordToll {
@@ -93,6 +93,37 @@ func TestPathForViewerRespectsPermissions(t *testing.T) {
 	}
 	if _, ok := PathForViewer(RecordCustomer, RecordInvoice, noInvoices); ok {
 		t.Fatal("expected no path to INVOICE without accounting.invoices.view")
+	}
+
+	// Phase 3 permission gates and canonical paths (DEV-4681).
+	noBalance := func(r RecordType) bool {
+		return Permission(r) != "drivers.balance.view"
+	}
+	for _, r := range VisibleTypes(noBalance) {
+		if r == RecordEscrow {
+			t.Fatalf("ESCROW leaked into VisibleTypes without drivers.balance.view")
+		}
+	}
+	if _, ok := PathForViewer(RecordDriver, RecordEscrow, noBalance); ok {
+		t.Fatal("expected no path to ESCROW without drivers.balance.view")
+	}
+	if p, ok := Path(RecordDriver, RecordEscrow); !ok || len(p) != 2 || p[0] != RecordDriver || p[1] != RecordEscrow {
+		t.Fatalf("expected DRIVER -> ESCROW, got %v (ok=%v)", p, ok)
+	}
+
+	noTasks := func(r RecordType) bool {
+		return Permission(r) != "tasks.tasks.view"
+	}
+	for _, r := range VisibleTypes(noTasks) {
+		if r == RecordFailure {
+			t.Fatalf("FAILURE leaked into VisibleTypes without tasks.tasks.view")
+		}
+	}
+	if _, ok := PathForViewer(RecordShipment, RecordFailure, noTasks); ok {
+		t.Fatal("expected no path to FAILURE without tasks.tasks.view")
+	}
+	if p, ok := Path(RecordCustomer, RecordFailure); !ok || len(p) != 3 || p[0] != RecordCustomer || p[1] != RecordShipment || p[2] != RecordFailure {
+		t.Fatalf("expected CUSTOMER -> SHIPMENT -> FAILURE, got %v (ok=%v)", p, ok)
 	}
 
 	// Phase 2 canonical paths (DEV-4675).

@@ -105,6 +105,9 @@ func (f *fakeTasksSvc) GetAuditCheckAnswer(_ context.Context, in *pb.GetAuditChe
 	return f.answerResp, nil
 }
 
+func (f *fakeTasksSvc) ListExplorerFailureReports(_ context.Context, _ *pb.ListExplorerFailureReportsRequest, _ ...grpc.CallOption) (*pb.ListExplorerFailureReportsResponse, error) {
+	return &pb.ListExplorerFailureReportsResponse{}, nil
+}
 func validCreate() tasks.CreateParams {
 	return tasks.CreateParams{
 		Key: tasks.Key{

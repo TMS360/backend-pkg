@@ -29,6 +29,7 @@ var Catalog = []Entry{
 	{RecordType: "TRAILER", Path: "trailer.number", Label: "Trailer #", ValueType: ValueString, Permission: "fleet.trailers.view", Sortable: true},
 	{RecordType: "TRAILER", Path: "trailer.primaryDriverName", Label: "Primary driver", ValueType: ValueString, Permission: "fleet.trailers.view"},
 	{RecordType: "TRAILER", Path: "trailer.isCompanyTrailer", Label: "Company trailer", ValueType: ValueBool, Permission: "fleet.trailers.view"},
+	{RecordType: "TRAILER", Path: "trailer.status", Label: "Status", ValueType: ValueStatus, Permission: "fleet.trailers.view", Sortable: true},
 
 	// === TRIP — tms-loads getTrips, gated shipments.trips.view ===
 	// trip.grossRate is editable in tms-loads via updateTripMiles (gated by the
@@ -39,6 +40,24 @@ var Catalog = []Entry{
 	{RecordType: "TRIP", Path: "trip.loadedMiles", Label: "Loaded miles", ValueType: ValueNumber, Permission: "shipments.trips.view"},
 	{RecordType: "TRIP", Path: "trip.emptyMiles", Label: "Empty miles", ValueType: ValueNumber, Permission: "shipments.trips.view", Sortable: true},
 	{RecordType: "TRIP", Path: "trip.grossRate", Label: "Gross rate", ValueType: ValueNumber, Permission: "shipments.trips.view"},
+
+	// === SHIPMENT — tms-loads getShipments, gated shipments.shipments.view (DEV-4675) ===
+	{RecordType: "SHIPMENT", Path: "shipment.loadNumber", Label: "Load #", ValueType: ValueString, Permission: "shipments.shipments.view", Sortable: true},
+	{RecordType: "SHIPMENT", Path: "shipment.status", Label: "Status", ValueType: ValueStatus, Permission: "shipments.shipments.view", Sortable: true},
+	{RecordType: "SHIPMENT", Path: "shipment.totalPay", Label: "Total pay", ValueType: ValueNumber, Permission: "shipments.shipments.view", Sortable: true},
+	{RecordType: "SHIPMENT", Path: "shipment.createdAt", Label: "Created", ValueType: ValueDate, Permission: "shipments.shipments.view", Sortable: true},
+
+	// === CUSTOMER — tms-mediator customers, gated customers.brokers.view (DEV-4675) ===
+	{RecordType: "CUSTOMER", Path: "customer.companyName", Label: "Customer", ValueType: ValueString, Permission: "customers.brokers.view", Sortable: true},
+	{RecordType: "CUSTOMER", Path: "customer.status", Label: "Status", ValueType: ValueStatus, Permission: "customers.brokers.view", Sortable: true},
+	{RecordType: "CUSTOMER", Path: "customer.mcNumber", Label: "MC #", ValueType: ValueString, Permission: "customers.brokers.view"},
+
+	// === INVOICE — backend-accounting invoices, gated accounting.invoices.view (DEV-4675) ===
+	{RecordType: "INVOICE", Path: "invoice.invoiceNumber", Label: "Invoice #", ValueType: ValueString, Permission: "accounting.invoices.view", Sortable: true},
+	{RecordType: "INVOICE", Path: "invoice.status", Label: "Status", ValueType: ValueStatus, Permission: "accounting.invoices.view", Sortable: true},
+	{RecordType: "INVOICE", Path: "invoice.paymentSubstate", Label: "Payment state", ValueType: ValueStatus, Permission: "accounting.invoices.view"},
+	{RecordType: "INVOICE", Path: "invoice.total", Label: "Total", ValueType: ValueNumber, Permission: "accounting.invoices.view", Sortable: true},
+	{RecordType: "INVOICE", Path: "invoice.dueDate", Label: "Due date", ValueType: ValueDate, Permission: "accounting.invoices.view", Sortable: true},
 
 	// === DRIVER_CREW — tms-teams crew queries, gated teams.crews.view ===
 	// Verified present in teams.graphqls (DriverCrewDetails), reachable via the

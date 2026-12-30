@@ -87,56 +87,56 @@ const (
 
 // Hop identifiers used by walkers to dispatch each link to its owning service.
 const (
-	HopOwnershipPeriods           = "ownership_periods"
-	HopCrewHistory                = "crew_history"
-	HopTrailerCrewHistoryByTruck  = "trailer_crew_history_by_truck"
-	HopTrailerCrewHistoryByDriver = "trailer_crew_history_by_driver"
-	HopTripsByTruck               = "trips_by_truck"
-	HopTripsByDriver              = "trips_by_driver"
-	HopShipmentsByTrip            = "shipments_by_trip"
-	HopCustomersByShipment        = "customers_by_shipment"
-	HopInvoicesByShipment         = "invoices_by_shipment"
-	HopEscrowByDriver             = "escrow_by_driver"
-	HopFailuresByShipment         = "failures_by_shipment"
-	HopFailuresByDriver           = "failures_by_driver"
-	HopFailuresByTruck            = "failures_by_truck"
-	HopDriverStatementsByTrip     = "driver_statements_by_trip"
-	HopOwnerStatementsByTrip      = "owner_statements_by_trip"
-	HopDriverStatementsByDriver   = "driver_statements_by_driver"
-	HopOwnerStatementsByOwner     = "owner_statements_by_owner"
-	HopWorkOrdersByTruck          = "work_orders_by_truck"
-	HopWorkOrdersByTrailer        = "work_orders_by_trailer"
-	HopCasesByShipment            = "cases_by_shipment"
-	HopCasesByDriver              = "cases_by_driver"
-	HopCasesByTruck               = "cases_by_truck"
-	HopCasesByTrailer             = "cases_by_trailer"
-	HopClaimsByShipment           = "claims_by_shipment"
-	HopClaimsByTrip               = "claims_by_trip"
-	HopClaimsByDriver             = "claims_by_driver"
-	HopClaimsByTruck              = "claims_by_truck"
-	HopClaimsByTrailer            = "claims_by_trailer"
-	HopClaimsByCase               = "claims_by_case"
-	HopTasksByShipment            = "tasks_by_shipment"
-	HopTasksByTrip                = "tasks_by_trip"
-	HopTasksByDriver              = "tasks_by_driver"
-	HopTasksByTruck               = "tasks_by_truck"
-	HopTasksByTrailer             = "tasks_by_trailer"
-	HopTasksByDispatchTeam        = "tasks_by_dispatch_team"
-	HopTasksByOfficeUser          = "tasks_by_office_user"
-	HopOfficeUsersByTrip          = "office_users_by_trip"
-	HopTeamDispatchers            = "team_dispatchers"
-	HopTeamTruckRoster            = "team_truck_roster"
-	HopFilesByShipment            = "files_by_shipment"
-	HopFilesByTrip                = "files_by_trip"
-	HopFilesByDriver              = "files_by_driver"
-	HopFilesByTruck               = "files_by_truck"
-	HopFilesByTrailer             = "files_by_trailer"
-	HopFilesByTask                = "files_by_task"
-	HopFilesByWorkOrder           = "files_by_work_order"
-	HopFuelByDriverStatement      = "fuel_by_driver_statement"
-	HopFuelByTruck                = "fuel_by_truck"
-	HopTollsByDriverStatement     = "tolls_by_driver_statement"
-	HopTollsByTruck               = "tolls_by_truck"
+	HopOwnershipPeriods                 = "ownership_periods"
+	HopCrewHistory                      = "crew_history"
+	HopTrailerCrewHistoryByTruck        = "trailer_crew_history_by_truck"
+	HopTrailerCrewHistoryByDriver       = "trailer_crew_history_by_driver"
+	HopTripsByTruck                     = "trips_by_truck"
+	HopTripsByDriver                    = "trips_by_driver"
+	HopShipmentsByTrip                  = "shipments_by_trip"
+	HopCustomersByShipment              = "customers_by_shipment"
+	HopInvoicesByShipment               = "invoices_by_shipment"
+	HopEscrowByDriver                   = "escrow_by_driver"
+	HopFailuresByShipment               = "failures_by_shipment"
+	HopFailuresByDriver                 = "failures_by_driver"
+	HopFailuresByTruck                  = "failures_by_truck"
+	HopDriverStatementsByTrip           = "driver_statements_by_trip"
+	HopOwnerStatementsByTrip            = "owner_statements_by_trip"
+	HopDriverStatementsByDriver         = "driver_statements_by_driver"
+	HopOwnerStatementsByOwner           = "owner_statements_by_owner"
+	HopWorkOrdersByTruck                = "work_orders_by_truck"
+	HopWorkOrdersByTrailer              = "work_orders_by_trailer"
+	HopCasesByShipment                  = "cases_by_shipment"
+	HopCasesByDriver                    = "cases_by_driver"
+	HopCasesByTruck                     = "cases_by_truck"
+	HopCasesByTrailer                   = "cases_by_trailer"
+	HopClaimsByShipment                 = "claims_by_shipment"
+	HopClaimsByTrip                     = "claims_by_trip"
+	HopClaimsByDriver                   = "claims_by_driver"
+	HopClaimsByTruck                    = "claims_by_truck"
+	HopClaimsByTrailer                  = "claims_by_trailer"
+	HopClaimsByCase                     = "claims_by_case"
+	HopTasksByShipment                  = "tasks_by_shipment"
+	HopTasksByTrip                      = "tasks_by_trip"
+	HopTasksByDriver                    = "tasks_by_driver"
+	HopTasksByTruck                     = "tasks_by_truck"
+	HopTasksByTrailer                   = "tasks_by_trailer"
+	HopTasksByDispatchTeam              = "tasks_by_dispatch_team"
+	HopTasksByOfficeUser                = "tasks_by_office_user"
+	HopOfficeUsersByTrip                = "office_users_by_trip"
+	HopTeamDispatchers                  = "team_dispatchers"
+	HopTeamTruckRoster                  = "team_truck_roster"
+	HopFilesByShipment                  = "files_by_shipment"
+	HopFilesByTrip                      = "files_by_trip"
+	HopFilesByDriver                    = "files_by_driver"
+	HopFilesByTruck                     = "files_by_truck"
+	HopFilesByTrailer                   = "files_by_trailer"
+	HopFilesByTask                      = "files_by_task"
+	HopFilesByWorkOrder                 = "files_by_work_order"
+	HopFuelByDriverStatement            = "fuel_by_driver_statement"
+	HopFuelByTruck                      = "fuel_by_truck"
+	HopTollsByDriverStatement           = "tolls_by_driver_statement"
+	HopTollsByTruck                     = "tolls_by_truck"
 	HopComplianceDocsByDriver           = "compliance_docs_by_driver"
 	HopComplianceDocsByTruck            = "compliance_docs_by_truck"
 	HopVendorsByWorkOrder               = "vendors_by_work_order"
@@ -204,27 +204,27 @@ type RecordMeta struct {
 
 // Records maps each RecordType to its owning service and view permission.
 var Records = map[RecordType]RecordMeta{
-	RecordOwner:           {Type: RecordOwner, Service: ServiceLoads, Permission: "fleet.trucks.view"},
-	RecordTruck:           {Type: RecordTruck, Service: ServiceLoads, Permission: "fleet.trucks.view"},
-	RecordTrailer:         {Type: RecordTrailer, Service: ServiceLoads, Permission: "fleet.trailers.view"},
-	RecordDriver:          {Type: RecordDriver, Service: ServiceAuth, Permission: "drivers.drivers.view"},
-	RecordTrip:            {Type: RecordTrip, Service: ServiceLoads, Permission: "shipments.trips.view"},
-	RecordShipment:        {Type: RecordShipment, Service: ServiceLoads, Permission: "shipments.shipments.view"},
-	RecordCustomer:        {Type: RecordCustomer, Service: ServiceMediator, Permission: "customers.brokers.view"},
-	RecordInvoice:         {Type: RecordInvoice, Service: ServiceAccounting, Permission: "accounting.invoices.view"},
-	RecordEscrow:          {Type: RecordEscrow, Service: ServiceAccounting, Permission: "drivers.balance.view"},
-	RecordFailure:         {Type: RecordFailure, Service: ServiceTasks, Permission: "tasks.tasks.view"},
-	RecordDriverStatement: {Type: RecordDriverStatement, Service: ServiceAccounting, Permission: "accounting.pay_statements.view"},
-	RecordOwnerStatement:  {Type: RecordOwnerStatement, Service: ServiceAccounting, Permission: "accounting.pay_statements.view"},
-	RecordWorkOrder:       {Type: RecordWorkOrder, Service: ServiceTasks, Permission: "fleet.maintenance.view"},
-	RecordCase:            {Type: RecordCase, Service: ServiceTasks, Permission: "tasks.tasks.view"},
-	RecordClaim:           {Type: RecordClaim, Service: ServiceTasks, Permission: "claims_view"},
-	RecordTask:            {Type: RecordTask, Service: ServiceTasks, Permission: "tasks.tasks.view"},
-	RecordOfficeUser:      {Type: RecordOfficeUser, Service: ServiceAuth, Permission: "settings.office_users.view"},
-	RecordDispatchTeam:    {Type: RecordDispatchTeam, Service: ServiceTeams, Permission: "teams.teams.view"},
-	RecordFile:            {Type: RecordFile, Service: ServiceFiles, Permission: "settings.files.view"},
-	RecordFuel:            {Type: RecordFuel, Service: ServiceAccounting, Permission: "accounting.relay_fuel.view"},
-	RecordToll:            {Type: RecordToll, Service: ServiceAccounting, Permission: "accounting.pay_statements.view"},
+	RecordOwner:               {Type: RecordOwner, Service: ServiceLoads, Permission: "fleet.trucks.view"},
+	RecordTruck:               {Type: RecordTruck, Service: ServiceLoads, Permission: "fleet.trucks.view"},
+	RecordTrailer:             {Type: RecordTrailer, Service: ServiceLoads, Permission: "fleet.trailers.view"},
+	RecordDriver:              {Type: RecordDriver, Service: ServiceAuth, Permission: "drivers.drivers.view"},
+	RecordTrip:                {Type: RecordTrip, Service: ServiceLoads, Permission: "shipments.trips.view"},
+	RecordShipment:            {Type: RecordShipment, Service: ServiceLoads, Permission: "shipments.shipments.view"},
+	RecordCustomer:            {Type: RecordCustomer, Service: ServiceMediator, Permission: "customers.brokers.view"},
+	RecordInvoice:             {Type: RecordInvoice, Service: ServiceAccounting, Permission: "accounting.invoices.view"},
+	RecordEscrow:              {Type: RecordEscrow, Service: ServiceAccounting, Permission: "drivers.balance.view"},
+	RecordFailure:             {Type: RecordFailure, Service: ServiceTasks, Permission: "tasks.tasks.view"},
+	RecordDriverStatement:     {Type: RecordDriverStatement, Service: ServiceAccounting, Permission: "accounting.pay_statements.view"},
+	RecordOwnerStatement:      {Type: RecordOwnerStatement, Service: ServiceAccounting, Permission: "accounting.pay_statements.view"},
+	RecordWorkOrder:           {Type: RecordWorkOrder, Service: ServiceTasks, Permission: "fleet.maintenance.view"},
+	RecordCase:                {Type: RecordCase, Service: ServiceTasks, Permission: "tasks.tasks.view"},
+	RecordClaim:               {Type: RecordClaim, Service: ServiceTasks, Permission: "claims_view"},
+	RecordTask:                {Type: RecordTask, Service: ServiceTasks, Permission: "tasks.tasks.view"},
+	RecordOfficeUser:          {Type: RecordOfficeUser, Service: ServiceAuth, Permission: "settings.office_users.view"},
+	RecordDispatchTeam:        {Type: RecordDispatchTeam, Service: ServiceTeams, Permission: "teams.teams.view"},
+	RecordFile:                {Type: RecordFile, Service: ServiceFiles, Permission: "settings.files.view"},
+	RecordFuel:                {Type: RecordFuel, Service: ServiceAccounting, Permission: "accounting.relay_fuel.view"},
+	RecordToll:                {Type: RecordToll, Service: ServiceAccounting, Permission: "accounting.pay_statements.view"},
 	RecordComplianceDoc:       {Type: RecordComplianceDoc, Service: ServiceFiles, Permission: "settings.compliance.view"},
 	RecordVendor:              {Type: RecordVendor, Service: ServiceAccounting, Permission: "accounting.vendors.view"},
 	RecordVendorBill:          {Type: RecordVendorBill, Service: ServiceAccounting, Permission: "accounting.vendor_bills.view"},

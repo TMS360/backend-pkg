@@ -41,11 +41,20 @@ var Catalog = []Entry{
 	{RecordType: "TRIP", Path: "trip.emptyMiles", Label: "Empty miles", ValueType: ValueNumber, Permission: "shipments.trips.view", Sortable: true},
 	{RecordType: "TRIP", Path: "trip.grossRate", Label: "Gross rate", ValueType: ValueNumber, Permission: "shipments.trips.view"},
 
-	// === SHIPMENT — tms-loads getShipments, gated shipments.shipments.view (DEV-4675) ===
+	// === SHIPMENT — tms-loads getShipments, gated shipments.shipments.view (DEV-4675, DEV-4681) ===
 	{RecordType: "SHIPMENT", Path: "shipment.loadNumber", Label: "Load #", ValueType: ValueString, Permission: "shipments.shipments.view", Sortable: true},
 	{RecordType: "SHIPMENT", Path: "shipment.status", Label: "Status", ValueType: ValueStatus, Permission: "shipments.shipments.view", Sortable: true},
 	{RecordType: "SHIPMENT", Path: "shipment.totalPay", Label: "Total pay", ValueType: ValueNumber, Permission: "shipments.shipments.view", Sortable: true},
 	{RecordType: "SHIPMENT", Path: "shipment.createdAt", Label: "Created", ValueType: ValueDate, Permission: "shipments.shipments.view", Sortable: true},
+	{RecordType: "SHIPMENT", Path: "shipment.hasFailure", Label: "Has failure", ValueType: ValueBool, Permission: "tasks.tasks.view"},
+	{RecordType: "SHIPMENT", Path: "shipment.tonuStatus", Label: "TONU status", ValueType: ValueStatus, Permission: "tasks.tasks.view"},
+	{RecordType: "SHIPMENT", Path: "shipment.pendingRRC", Label: "Pending RRC", ValueType: ValueBool, Permission: "shipments.shipments.view"},
+	{RecordType: "SHIPMENT", Path: "shipment.noInvoice", Label: "No invoice", ValueType: ValueBool, Permission: "accounting.invoices.view"},
+	{RecordType: "SHIPMENT", Path: "shipment.invoiceOverdue", Label: "Invoice overdue", ValueType: ValueBool, Permission: "accounting.invoices.view"},
+
+	// === DRIVER — tms-auth drivers, escrow set filters gated drivers.balance.view (DEV-4681) ===
+	{RecordType: "DRIVER", Path: "driver.hasEscrow", Label: "Has escrow", ValueType: ValueBool, Permission: "drivers.balance.view"},
+	{RecordType: "DRIVER", Path: "driver.escrowMissedLastPayWeeks", Label: "No escrow paid (last pay weeks)", ValueType: ValueNumber, Permission: "drivers.balance.view"},
 
 	// === CUSTOMER — tms-mediator customers, gated customers.brokers.view (DEV-4675) ===
 	{RecordType: "CUSTOMER", Path: "customer.companyName", Label: "Customer", ValueType: ValueString, Permission: "customers.brokers.view", Sortable: true},
@@ -58,6 +67,21 @@ var Catalog = []Entry{
 	{RecordType: "INVOICE", Path: "invoice.paymentSubstate", Label: "Payment state", ValueType: ValueStatus, Permission: "accounting.invoices.view"},
 	{RecordType: "INVOICE", Path: "invoice.total", Label: "Total", ValueType: ValueNumber, Permission: "accounting.invoices.view", Sortable: true},
 	{RecordType: "INVOICE", Path: "invoice.dueDate", Label: "Due date", ValueType: ValueDate, Permission: "accounting.invoices.view", Sortable: true},
+
+	// === ESCROW — backend-accounting driver escrow accounts, gated drivers.balance.view (DEV-4681) ===
+	{RecordType: "ESCROW", Path: "escrow.open", Label: "Open", ValueType: ValueBool, Permission: "drivers.balance.view"},
+	{RecordType: "ESCROW", Path: "escrow.belowTarget", Label: "Below target", ValueType: ValueBool, Permission: "drivers.balance.view"},
+	{RecordType: "ESCROW", Path: "escrow.movedInPeriod", Label: "Money moved in period", ValueType: ValueBool, Permission: "drivers.balance.view"},
+	{RecordType: "ESCROW", Path: "escrow.status", Label: "Status", ValueType: ValueStatus, Permission: "drivers.balance.view", Sortable: true},
+	{RecordType: "ESCROW", Path: "escrow.held", Label: "Held", ValueType: ValueNumber, Permission: "drivers.balance.view", Sortable: true},
+	{RecordType: "ESCROW", Path: "escrow.target", Label: "Target", ValueType: ValueNumber, Permission: "drivers.balance.view", Sortable: true},
+
+	// === FAILURE — backend-tasks failure reports, gated tasks.tasks.view (DEV-4681) ===
+	{RecordType: "FAILURE", Path: "failure.failureType", Label: "Failure type", ValueType: ValueString, Permission: "tasks.tasks.view", Sortable: true},
+	{RecordType: "FAILURE", Path: "failure.topic", Label: "Topic", ValueType: ValueStatus, Permission: "tasks.tasks.view", Sortable: true},
+	{RecordType: "FAILURE", Path: "failure.tonuStatus", Label: "TONU status", ValueType: ValueStatus, Permission: "tasks.tasks.view", Sortable: true},
+	{RecordType: "FAILURE", Path: "failure.tonuAmount", Label: "TONU amount", ValueType: ValueNumber, Permission: "tasks.tasks.view", Sortable: true},
+	{RecordType: "FAILURE", Path: "failure.createdAt", Label: "Date", ValueType: ValueDate, Permission: "tasks.tasks.view", Sortable: true},
 
 	// === DRIVER_CREW — tms-teams crew queries, gated teams.crews.view ===
 	// Verified present in teams.graphqls (DriverCrewDetails), reachable via the

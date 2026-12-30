@@ -30,6 +30,7 @@ const (
 	AccountingService_GetDriverFuelCardStates_FullMethodName    = "/accounting.AccountingService/GetDriverFuelCardStates"
 	AccountingService_ListExplorerStatements_FullMethodName     = "/accounting.AccountingService/ListExplorerStatements"
 	AccountingService_ListExplorerInvoices_FullMethodName       = "/accounting.AccountingService/ListExplorerInvoices"
+	AccountingService_ListExplorerEscrowAccounts_FullMethodName = "/accounting.AccountingService/ListExplorerEscrowAccounts"
 )
 
 // AccountingServiceClient is the client API for AccountingService service.
@@ -136,6 +137,10 @@ type AccountingServiceClient interface {
 	// invoice/shipment/customer/period filters for Context Explorer (DEV-4675).
 	// Carries status and payment_substate together (BL §22). Read-only.
 	ListExplorerInvoices(ctx context.Context, in *ListExplorerInvoicesRequest, opts ...grpc.CallOption) (*ListExplorerInvoicesResponse, error)
+	// ListExplorerEscrowAccounts returns driver escrow balance accounts with
+	// on-read period aggregates (collected, paid out, drawn, missed weeks) and
+	// recent missed-contribution status for Context Explorer (DEV-4681). Read-only.
+	ListExplorerEscrowAccounts(ctx context.Context, in *ListExplorerEscrowAccountsRequest, opts ...grpc.CallOption) (*ListExplorerEscrowAccountsResponse, error)
 }
 
 type accountingServiceClient struct {
@@ -230,6 +235,16 @@ func (c *accountingServiceClient) ListExplorerInvoices(ctx context.Context, in *
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListExplorerInvoicesResponse)
 	err := c.cc.Invoke(ctx, AccountingService_ListExplorerInvoices_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountingServiceClient) ListExplorerEscrowAccounts(ctx context.Context, in *ListExplorerEscrowAccountsRequest, opts ...grpc.CallOption) (*ListExplorerEscrowAccountsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListExplorerEscrowAccountsResponse)
+	err := c.cc.Invoke(ctx, AccountingService_ListExplorerEscrowAccounts_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -340,6 +355,10 @@ type AccountingServiceServer interface {
 	// invoice/shipment/customer/period filters for Context Explorer (DEV-4675).
 	// Carries status and payment_substate together (BL §22). Read-only.
 	ListExplorerInvoices(context.Context, *ListExplorerInvoicesRequest) (*ListExplorerInvoicesResponse, error)
+	// ListExplorerEscrowAccounts returns driver escrow balance accounts with
+	// on-read period aggregates (collected, paid out, drawn, missed weeks) and
+	// recent missed-contribution status for Context Explorer (DEV-4681). Read-only.
+	ListExplorerEscrowAccounts(context.Context, *ListExplorerEscrowAccountsRequest) (*ListExplorerEscrowAccountsResponse, error)
 	mustEmbedUnimplementedAccountingServiceServer()
 }
 
@@ -376,6 +395,9 @@ func (UnimplementedAccountingServiceServer) ListExplorerStatements(context.Conte
 }
 func (UnimplementedAccountingServiceServer) ListExplorerInvoices(context.Context, *ListExplorerInvoicesRequest) (*ListExplorerInvoicesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListExplorerInvoices not implemented")
+}
+func (UnimplementedAccountingServiceServer) ListExplorerEscrowAccounts(context.Context, *ListExplorerEscrowAccountsRequest) (*ListExplorerEscrowAccountsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListExplorerEscrowAccounts not implemented")
 }
 func (UnimplementedAccountingServiceServer) mustEmbedUnimplementedAccountingServiceServer() {}
 func (UnimplementedAccountingServiceServer) testEmbeddedByValue()                           {}
@@ -560,6 +582,24 @@ func _AccountingService_ListExplorerInvoices_Handler(srv interface{}, ctx contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AccountingService_ListExplorerEscrowAccounts_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListExplorerEscrowAccountsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountingServiceServer).ListExplorerEscrowAccounts(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountingService_ListExplorerEscrowAccounts_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountingServiceServer).ListExplorerEscrowAccounts(ctx, req.(*ListExplorerEscrowAccountsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AccountingService_ServiceDesc is the grpc.ServiceDesc for AccountingService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -602,6 +642,10 @@ var AccountingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListExplorerInvoices",
 			Handler:    _AccountingService_ListExplorerInvoices_Handler,
+		},
+		{
+			MethodName: "ListExplorerEscrowAccounts",
+			Handler:    _AccountingService_ListExplorerEscrowAccounts_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

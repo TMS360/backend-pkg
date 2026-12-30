@@ -113,6 +113,10 @@ func (f *fakeTasksSvc) ListCompanyTaskIDs(_ context.Context, _ *pb.ListCompanyTa
 	return &pb.ListCompanyTaskIDsResponse{}, nil
 }
 
+func (f *fakeTasksSvc) ListExplorerFailureReports(_ context.Context, _ *pb.ListExplorerFailureReportsRequest, _ ...grpc.CallOption) (*pb.ListExplorerFailureReportsResponse, error) {
+	return &pb.ListExplorerFailureReportsResponse{}, nil
+}
+
 func validCreate() tasks.CreateParams {
 	return tasks.CreateParams{
 		Key: tasks.Key{

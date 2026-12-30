@@ -76,11 +76,22 @@ func TestGet_PathUnderWrongRecordType(t *testing.T) {
 // masking layer has something to enforce.
 func TestGatedFieldCarriesPermission(t *testing.T) {
 	cases := map[string]string{
-		"truck.number":                  "fleet.trucks.view",
-		"trailer.number":                "fleet.trailers.view",
-		"trip.grossRate":                "shipments.trips.view",
-		"driverCrew.status":             "teams.crews.view",
-		"driverCrew.primaryDriver.name": "teams.crews.view",
+		"truck.number":                    "fleet.trucks.view",
+		"trailer.number":                  "fleet.trailers.view",
+		"trip.grossRate":                  "shipments.trips.view",
+		"shipment.hasFailure":             "tasks.tasks.view",
+		"shipment.tonuStatus":             "tasks.tasks.view",
+		"shipment.pendingRRC":             "shipments.shipments.view",
+		"shipment.noInvoice":              "accounting.invoices.view",
+		"shipment.invoiceOverdue":         "accounting.invoices.view",
+		"driver.hasEscrow":                "drivers.balance.view",
+		"driver.escrowMissedLastPayWeeks": "drivers.balance.view",
+		"escrow.open":                     "drivers.balance.view",
+		"escrow.belowTarget":              "drivers.balance.view",
+		"escrow.movedInPeriod":            "drivers.balance.view",
+		"failure.tonuStatus":              "tasks.tasks.view",
+		"driverCrew.status":               "teams.crews.view",
+		"driverCrew.primaryDriver.name":   "teams.crews.view",
 	}
 	for path, wantPerm := range cases {
 		e, ok := fieldcatalog.Lookup(path)

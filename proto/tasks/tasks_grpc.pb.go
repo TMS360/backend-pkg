@@ -28,6 +28,7 @@ const (
 	TasksService_GetAuditCheckAnswer_FullMethodName             = "/tasks.TasksService/GetAuditCheckAnswer"
 	TasksService_GetDriverScorecardRecordSignals_FullMethodName = "/tasks.TasksService/GetDriverScorecardRecordSignals"
 	TasksService_ListCompanyTaskIDs_FullMethodName              = "/tasks.TasksService/ListCompanyTaskIDs"
+	TasksService_ListExplorerFailureReports_FullMethodName      = "/tasks.TasksService/ListExplorerFailureReports"
 )
 
 // TasksServiceClient is the client API for TasksService service.
@@ -80,6 +81,10 @@ type TasksServiceClient interface {
 	// task of the company; that is an answer, not an error. company_id must
 	// be the company of the caller in the metadata. Read-only.
 	ListCompanyTaskIDs(ctx context.Context, in *ListCompanyTaskIDsRequest, opts ...grpc.CallOption) (*ListCompanyTaskIDsResponse, error)
+	// ListExplorerFailureReports returns failure reports (incident tasks with
+	// task_failure_reports rows) matching optional task/subject/period filters
+	// for Context Explorer (DEV-4681). Read-only.
+	ListExplorerFailureReports(ctx context.Context, in *ListExplorerFailureReportsRequest, opts ...grpc.CallOption) (*ListExplorerFailureReportsResponse, error)
 }
 
 type tasksServiceClient struct {
@@ -160,6 +165,16 @@ func (c *tasksServiceClient) ListCompanyTaskIDs(ctx context.Context, in *ListCom
 	return out, nil
 }
 
+func (c *tasksServiceClient) ListExplorerFailureReports(ctx context.Context, in *ListExplorerFailureReportsRequest, opts ...grpc.CallOption) (*ListExplorerFailureReportsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListExplorerFailureReportsResponse)
+	err := c.cc.Invoke(ctx, TasksService_ListExplorerFailureReports_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TasksServiceServer is the server API for TasksService service.
 // All implementations must embed UnimplementedTasksServiceServer
 // for forward compatibility.
@@ -210,6 +225,10 @@ type TasksServiceServer interface {
 	// task of the company; that is an answer, not an error. company_id must
 	// be the company of the caller in the metadata. Read-only.
 	ListCompanyTaskIDs(context.Context, *ListCompanyTaskIDsRequest) (*ListCompanyTaskIDsResponse, error)
+	// ListExplorerFailureReports returns failure reports (incident tasks with
+	// task_failure_reports rows) matching optional task/subject/period filters
+	// for Context Explorer (DEV-4681). Read-only.
+	ListExplorerFailureReports(context.Context, *ListExplorerFailureReportsRequest) (*ListExplorerFailureReportsResponse, error)
 	mustEmbedUnimplementedTasksServiceServer()
 }
 
@@ -240,6 +259,9 @@ func (UnimplementedTasksServiceServer) GetDriverScorecardRecordSignals(context.C
 }
 func (UnimplementedTasksServiceServer) ListCompanyTaskIDs(context.Context, *ListCompanyTaskIDsRequest) (*ListCompanyTaskIDsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListCompanyTaskIDs not implemented")
+}
+func (UnimplementedTasksServiceServer) ListExplorerFailureReports(context.Context, *ListExplorerFailureReportsRequest) (*ListExplorerFailureReportsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListExplorerFailureReports not implemented")
 }
 func (UnimplementedTasksServiceServer) mustEmbedUnimplementedTasksServiceServer() {}
 func (UnimplementedTasksServiceServer) testEmbeddedByValue()                      {}
@@ -388,6 +410,24 @@ func _TasksService_ListCompanyTaskIDs_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TasksService_ListExplorerFailureReports_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListExplorerFailureReportsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TasksServiceServer).ListExplorerFailureReports(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TasksService_ListExplorerFailureReports_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TasksServiceServer).ListExplorerFailureReports(ctx, req.(*ListExplorerFailureReportsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TasksService_ServiceDesc is the grpc.ServiceDesc for TasksService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -422,6 +462,10 @@ var TasksService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListCompanyTaskIDs",
 			Handler:    _TasksService_ListCompanyTaskIDs_Handler,
+		},
+		{
+			MethodName: "ListExplorerFailureReports",
+			Handler:    _TasksService_ListExplorerFailureReports_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

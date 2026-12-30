@@ -428,6 +428,10 @@ message CrewAssignmentHistoryRow {
   // asset_id is the truck or trailer the row is about. Filled by
   // GetCrewAssignmentsHistoryBulk only (DEV-5347); empty on the other reads.
   string asset_id = 9;
+  // trailer_id is the trailer the crew held on this row (DEV-4675). Filled by
+  // GetDriverCrewHistory and GetCrewAssignmentsHistoryBulk so Context Explorer
+  // can walk TRUCK <-> TRAILER and DRIVER <-> TRAILER in one call.
+  string trailer_id = 10;
 }
 
 // GetCrewAssignmentsHistoryBulkRequest asks GetCrewAssignmentsHistoryBulk for

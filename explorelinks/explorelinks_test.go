@@ -77,11 +77,11 @@ func TestPathForViewerRespectsPermissions(t *testing.T) {
 	}
 
 	visible := VisibleTypes(noAccounting)
-	if len(visible) != 19 {
-		t.Fatalf("visible without pay_statements = %v, want 19 types", visible)
+	if len(visible) != 24 {
+		t.Fatalf("visible without pay_statements = %v, want 24 types", visible)
 	}
 	for _, r := range visible {
-		if r == RecordDriverStatement || r == RecordOwnerStatement || r == RecordToll {
+		if r == RecordDriverStatement || r == RecordOwnerStatement || r == RecordDispatcherStatement || r == RecordToll {
 			t.Fatalf("statement/toll type %s leaked into VisibleTypes", r)
 		}
 	}
@@ -259,5 +259,64 @@ func TestPathForViewerRespectsPermissions(t *testing.T) {
 	}
 	if _, ok := PathForViewer(RecordDriver, RecordComplianceDoc, noCompliance); ok {
 		t.Fatal("expected no path to COMPLIANCE_DOC without settings.compliance.view")
+	}
+
+	// Phase 5 accounting and vendor types (DEV-6139).
+	phase5AccountingDirect := [][2]RecordType{
+		{RecordWorkOrder, RecordVendor},
+		{RecordVendor, RecordVendorBill},
+		{RecordWorkOrder, RecordVendorBill},
+		{RecordCase, RecordVendorBill},
+		{RecordTruck, RecordVendorBill},
+		{RecordTrailer, RecordVendorBill},
+		{RecordVendor, RecordExpense},
+		{RecordTruck, RecordExpense},
+		{RecordDriver, RecordExpense},
+		{RecordTrip, RecordExpense},
+		{RecordOfficeUser, RecordDispatcherStatement},
+		{RecordDispatchTeam, RecordDispatcherStatement},
+		{RecordDriver, RecordDriverBalance},
+		{RecordDriverStatement, RecordDriverBalance},
+		{RecordTruck, RecordAssetCharge},
+		{RecordTrailer, RecordAssetCharge},
+		{RecordDriver, RecordAssetCharge},
+		{RecordOwner, RecordAssetCharge},
+		{RecordOfficeUser, RecordAssetCharge},
+		{RecordDriverStatement, RecordAssetCharge},
+		{RecordOwnerStatement, RecordAssetCharge},
+	}
+	for _, pair := range phase5AccountingDirect {
+		path, ok := Path(pair[0], pair[1])
+		if !ok || len(path) != 2 || path[0] != pair[0] || path[1] != pair[1] {
+			t.Fatalf("expected direct edge %s -> %s, got %v (ok=%v)", pair[0], pair[1], path, ok)
+		}
+	}
+
+	// User without vendor_bills and expenses sees neither and never steps through them.
+	noBillsOrExpenses := func(r RecordType) bool {
+		return Permission(r) != "accounting.vendor_bills.view" && Permission(r) != "accounting.expenses.view"
+	}
+	for _, r := range VisibleTypes(noBillsOrExpenses) {
+		if r == RecordVendorBill || r == RecordExpense {
+			t.Fatalf("%s leaked into VisibleTypes without permission", r)
+		}
+	}
+	for _, from := range AllRecordTypes {
+		for _, to := range AllRecordTypes {
+			if path, ok := PathForViewer(from, to, noBillsOrExpenses); ok {
+				for _, step := range path {
+					if step == RecordVendorBill || step == RecordExpense {
+						t.Fatalf("path %s -> %s stepped through hidden %s: %v", from, to, step, path)
+					}
+				}
+			}
+		}
+	}
+	// If bills, expenses and work orders are all hidden, Truck cannot reach Vendor.
+	noBillsExpensesOrWO := func(r RecordType) bool {
+		return noBillsOrExpenses(r) && r != RecordWorkOrder
+	}
+	if p, ok := PathForViewer(RecordTruck, RecordVendor, noBillsExpensesOrWO); ok {
+		t.Fatalf("expected no path TRUCK -> VENDOR when bills, expenses and work orders are hidden, got %v", p)
 	}
 }

@@ -115,6 +115,11 @@ service AccountingService {
   // invoice/shipment/customer/period filters for Context Explorer (DEV-4675).
   // Carries status and payment_substate together (BL §22). Read-only.
   rpc ListExplorerInvoices(ListExplorerInvoicesRequest) returns (ListExplorerInvoicesResponse);
+
+  // ListExplorerEscrowAccounts returns driver escrow balance accounts with
+  // on-read period aggregates (collected, paid out, drawn, missed weeks) and
+  // recent missed-contribution status for Context Explorer (DEV-4681). Read-only.
+  rpc ListExplorerEscrowAccounts(ListExplorerEscrowAccountsRequest) returns (ListExplorerEscrowAccountsResponse);
 }
 
 message GetDriverFuelCardStatesRequest {
@@ -435,5 +440,51 @@ message ExplorerInvoiceRow {
 
 message ListExplorerInvoicesResponse {
   repeated ExplorerInvoiceRow rows = 1;
+  bool over_cap = 2;
+}
+
+message ListExplorerEscrowAccountsRequest {
+  string company_id = 1;
+  // Optional filters; non-empty lists restrict to matching records.
+  repeated string escrow_ids = 2;
+  repeated string driver_ids = 3;
+  // Period window for collected/paid_out/drawn/missed_weeks aggregates.
+  // When nil, defaults to Jan 1 of the current year through now.
+  google.protobuf.Timestamp period_from = 4;
+  google.protobuf.Timestamp period_to = 5;
+  // Maximum rows to return (server caps at 500 and sets over_cap when >limit).
+  int32 limit = 6;
+  // Number of most recent pay weeks (with a posted or draft pay batch) to check
+  // for missed escrow contributions. Defaults to 2 when <= 0.
+  int32 missed_pay_weeks_window = 7;
+}
+
+message ExplorerEscrowAccountRow {
+  string account_id = 1;
+  string driver_id = 2;
+  string name = 3;
+  // Account lifecycle status: "open" or "closed".
+  string status = 4;
+  double held = 5;
+  double target = 6;
+  // On-read period aggregates (never stored).
+  double collected = 7;
+  double paid_out = 8;
+  double drawn = 9;
+  // Count of pay weeks in the period that have a live driver statement for this
+  // driver without a fund line ('down' paydown) for this escrow account.
+  int32 missed_weeks = 10;
+  // True when open, held < target, and the driver had no escrow contribution
+  // across the last missed_pay_weeks_window pay weeks.
+  bool missed_recent_pay_weeks = 11;
+  // Human-readable reason escrow was skipped in the recent missed weeks
+  // (e.g. "Net pay below floor", "No statement", "Auto-withhold paused").
+  string skip_reason = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp closed_at = 14;
+}
+
+message ListExplorerEscrowAccountsResponse {
+  repeated ExplorerEscrowAccountRow rows = 1;
   bool over_cap = 2;
 }

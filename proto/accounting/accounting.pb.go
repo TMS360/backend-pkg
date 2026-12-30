@@ -2144,6 +2144,312 @@ func (x *ListExplorerInvoicesResponse) GetOverCap() bool {
 	return false
 }
 
+type ListExplorerEscrowAccountsRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	// Optional filters; non-empty lists restrict to matching records.
+	EscrowIds []string `protobuf:"bytes,2,rep,name=escrow_ids,json=escrowIds,proto3" json:"escrow_ids,omitempty"`
+	DriverIds []string `protobuf:"bytes,3,rep,name=driver_ids,json=driverIds,proto3" json:"driver_ids,omitempty"`
+	// Period window for collected/paid_out/drawn/missed_weeks aggregates.
+	// When nil, defaults to Jan 1 of the current year through now.
+	PeriodFrom *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=period_from,json=periodFrom,proto3" json:"period_from,omitempty"`
+	PeriodTo   *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=period_to,json=periodTo,proto3" json:"period_to,omitempty"`
+	// Maximum rows to return (server caps at 500 and sets over_cap when >limit).
+	Limit int32 `protobuf:"varint,6,opt,name=limit,proto3" json:"limit,omitempty"`
+	// Number of most recent pay weeks (with a posted or draft pay batch) to check
+	// for missed escrow contributions. Defaults to 2 when <= 0.
+	MissedPayWeeksWindow int32 `protobuf:"varint,7,opt,name=missed_pay_weeks_window,json=missedPayWeeksWindow,proto3" json:"missed_pay_weeks_window,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *ListExplorerEscrowAccountsRequest) Reset() {
+	*x = ListExplorerEscrowAccountsRequest{}
+	mi := &file_accounting_accounting_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListExplorerEscrowAccountsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListExplorerEscrowAccountsRequest) ProtoMessage() {}
+
+func (x *ListExplorerEscrowAccountsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_accounting_accounting_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListExplorerEscrowAccountsRequest.ProtoReflect.Descriptor instead.
+func (*ListExplorerEscrowAccountsRequest) Descriptor() ([]byte, []int) {
+	return file_accounting_accounting_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *ListExplorerEscrowAccountsRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *ListExplorerEscrowAccountsRequest) GetEscrowIds() []string {
+	if x != nil {
+		return x.EscrowIds
+	}
+	return nil
+}
+
+func (x *ListExplorerEscrowAccountsRequest) GetDriverIds() []string {
+	if x != nil {
+		return x.DriverIds
+	}
+	return nil
+}
+
+func (x *ListExplorerEscrowAccountsRequest) GetPeriodFrom() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PeriodFrom
+	}
+	return nil
+}
+
+func (x *ListExplorerEscrowAccountsRequest) GetPeriodTo() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PeriodTo
+	}
+	return nil
+}
+
+func (x *ListExplorerEscrowAccountsRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *ListExplorerEscrowAccountsRequest) GetMissedPayWeeksWindow() int32 {
+	if x != nil {
+		return x.MissedPayWeeksWindow
+	}
+	return 0
+}
+
+type ExplorerEscrowAccountRow struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	AccountId string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	DriverId  string                 `protobuf:"bytes,2,opt,name=driver_id,json=driverId,proto3" json:"driver_id,omitempty"`
+	Name      string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// Account lifecycle status: "open" or "closed".
+	Status string  `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
+	Held   float64 `protobuf:"fixed64,5,opt,name=held,proto3" json:"held,omitempty"`
+	Target float64 `protobuf:"fixed64,6,opt,name=target,proto3" json:"target,omitempty"`
+	// On-read period aggregates (never stored).
+	Collected float64 `protobuf:"fixed64,7,opt,name=collected,proto3" json:"collected,omitempty"`
+	PaidOut   float64 `protobuf:"fixed64,8,opt,name=paid_out,json=paidOut,proto3" json:"paid_out,omitempty"`
+	Drawn     float64 `protobuf:"fixed64,9,opt,name=drawn,proto3" json:"drawn,omitempty"`
+	// Count of pay weeks in the period that have a live driver statement for this
+	// driver without a fund line ('down' paydown) for this escrow account.
+	MissedWeeks int32 `protobuf:"varint,10,opt,name=missed_weeks,json=missedWeeks,proto3" json:"missed_weeks,omitempty"`
+	// True when open, held < target, and the driver had no escrow contribution
+	// across the last missed_pay_weeks_window pay weeks.
+	MissedRecentPayWeeks bool `protobuf:"varint,11,opt,name=missed_recent_pay_weeks,json=missedRecentPayWeeks,proto3" json:"missed_recent_pay_weeks,omitempty"`
+	// Human-readable reason escrow was skipped in the recent missed weeks
+	// (e.g. "Net pay below floor", "No statement", "Auto-withhold paused").
+	SkipReason    string                 `protobuf:"bytes,12,opt,name=skip_reason,json=skipReason,proto3" json:"skip_reason,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	ClosedAt      *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=closed_at,json=closedAt,proto3" json:"closed_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExplorerEscrowAccountRow) Reset() {
+	*x = ExplorerEscrowAccountRow{}
+	mi := &file_accounting_accounting_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExplorerEscrowAccountRow) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExplorerEscrowAccountRow) ProtoMessage() {}
+
+func (x *ExplorerEscrowAccountRow) ProtoReflect() protoreflect.Message {
+	mi := &file_accounting_accounting_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExplorerEscrowAccountRow.ProtoReflect.Descriptor instead.
+func (*ExplorerEscrowAccountRow) Descriptor() ([]byte, []int) {
+	return file_accounting_accounting_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *ExplorerEscrowAccountRow) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *ExplorerEscrowAccountRow) GetDriverId() string {
+	if x != nil {
+		return x.DriverId
+	}
+	return ""
+}
+
+func (x *ExplorerEscrowAccountRow) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ExplorerEscrowAccountRow) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *ExplorerEscrowAccountRow) GetHeld() float64 {
+	if x != nil {
+		return x.Held
+	}
+	return 0
+}
+
+func (x *ExplorerEscrowAccountRow) GetTarget() float64 {
+	if x != nil {
+		return x.Target
+	}
+	return 0
+}
+
+func (x *ExplorerEscrowAccountRow) GetCollected() float64 {
+	if x != nil {
+		return x.Collected
+	}
+	return 0
+}
+
+func (x *ExplorerEscrowAccountRow) GetPaidOut() float64 {
+	if x != nil {
+		return x.PaidOut
+	}
+	return 0
+}
+
+func (x *ExplorerEscrowAccountRow) GetDrawn() float64 {
+	if x != nil {
+		return x.Drawn
+	}
+	return 0
+}
+
+func (x *ExplorerEscrowAccountRow) GetMissedWeeks() int32 {
+	if x != nil {
+		return x.MissedWeeks
+	}
+	return 0
+}
+
+func (x *ExplorerEscrowAccountRow) GetMissedRecentPayWeeks() bool {
+	if x != nil {
+		return x.MissedRecentPayWeeks
+	}
+	return false
+}
+
+func (x *ExplorerEscrowAccountRow) GetSkipReason() string {
+	if x != nil {
+		return x.SkipReason
+	}
+	return ""
+}
+
+func (x *ExplorerEscrowAccountRow) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *ExplorerEscrowAccountRow) GetClosedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ClosedAt
+	}
+	return nil
+}
+
+type ListExplorerEscrowAccountsResponse struct {
+	state         protoimpl.MessageState      `protogen:"open.v1"`
+	Rows          []*ExplorerEscrowAccountRow `protobuf:"bytes,1,rep,name=rows,proto3" json:"rows,omitempty"`
+	OverCap       bool                        `protobuf:"varint,2,opt,name=over_cap,json=overCap,proto3" json:"over_cap,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListExplorerEscrowAccountsResponse) Reset() {
+	*x = ListExplorerEscrowAccountsResponse{}
+	mi := &file_accounting_accounting_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListExplorerEscrowAccountsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListExplorerEscrowAccountsResponse) ProtoMessage() {}
+
+func (x *ListExplorerEscrowAccountsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_accounting_accounting_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListExplorerEscrowAccountsResponse.ProtoReflect.Descriptor instead.
+func (*ListExplorerEscrowAccountsResponse) Descriptor() ([]byte, []int) {
+	return file_accounting_accounting_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *ListExplorerEscrowAccountsResponse) GetRows() []*ExplorerEscrowAccountRow {
+	if x != nil {
+		return x.Rows
+	}
+	return nil
+}
+
+func (x *ListExplorerEscrowAccountsResponse) GetOverCap() bool {
+	if x != nil {
+		return x.OverCap
+	}
+	return false
+}
+
 var File_accounting_accounting_proto protoreflect.FileDescriptor
 
 const file_accounting_accounting_proto_rawDesc = "" +
@@ -2324,6 +2630,40 @@ const file_accounting_accounting_proto_rawDesc = "" +
 	"\fremit_method\x18\f \x01(\tR\vremitMethod\"m\n" +
 	"\x1cListExplorerInvoicesResponse\x122\n" +
 	"\x04rows\x18\x01 \x03(\v2\x1e.accounting.ExplorerInvoiceRowR\x04rows\x12\x19\n" +
+	"\bover_cap\x18\x02 \x01(\bR\aoverCap\"\xc3\x02\n" +
+	"!ListExplorerEscrowAccountsRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x1d\n" +
+	"\n" +
+	"escrow_ids\x18\x02 \x03(\tR\tescrowIds\x12\x1d\n" +
+	"\n" +
+	"driver_ids\x18\x03 \x03(\tR\tdriverIds\x12;\n" +
+	"\vperiod_from\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"periodFrom\x127\n" +
+	"\tperiod_to\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\bperiodTo\x12\x14\n" +
+	"\x05limit\x18\x06 \x01(\x05R\x05limit\x125\n" +
+	"\x17missed_pay_weeks_window\x18\a \x01(\x05R\x14missedPayWeeksWindow\"\xec\x03\n" +
+	"\x18ExplorerEscrowAccountRow\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\x12\x1b\n" +
+	"\tdriver_id\x18\x02 \x01(\tR\bdriverId\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x16\n" +
+	"\x06status\x18\x04 \x01(\tR\x06status\x12\x12\n" +
+	"\x04held\x18\x05 \x01(\x01R\x04held\x12\x16\n" +
+	"\x06target\x18\x06 \x01(\x01R\x06target\x12\x1c\n" +
+	"\tcollected\x18\a \x01(\x01R\tcollected\x12\x19\n" +
+	"\bpaid_out\x18\b \x01(\x01R\apaidOut\x12\x14\n" +
+	"\x05drawn\x18\t \x01(\x01R\x05drawn\x12!\n" +
+	"\fmissed_weeks\x18\n" +
+	" \x01(\x05R\vmissedWeeks\x125\n" +
+	"\x17missed_recent_pay_weeks\x18\v \x01(\bR\x14missedRecentPayWeeks\x12\x1f\n" +
+	"\vskip_reason\x18\f \x01(\tR\n" +
+	"skipReason\x129\n" +
+	"\n" +
+	"created_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x127\n" +
+	"\tclosed_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\bclosedAt\"y\n" +
+	"\"ListExplorerEscrowAccountsResponse\x128\n" +
+	"\x04rows\x18\x01 \x03(\v2$.accounting.ExplorerEscrowAccountRowR\x04rows\x12\x19\n" +
 	"\bover_cap\x18\x02 \x01(\bR\aoverCap*U\n" +
 	"\tAssetKind\x12\x1a\n" +
 	"\x16ASSET_KIND_UNSPECIFIED\x10\x00\x12\x14\n" +
@@ -2348,7 +2688,7 @@ const file_accounting_accounting_proto_rawDesc = "" +
 	"\x15ExplorerStatementKind\x12'\n" +
 	"#EXPLORER_STATEMENT_KIND_UNSPECIFIED\x10\x00\x12\"\n" +
 	"\x1eEXPLORER_STATEMENT_KIND_DRIVER\x10\x01\x12!\n" +
-	"\x1dEXPLORER_STATEMENT_KIND_OWNER\x10\x022\xfd\a\n" +
+	"\x1dEXPLORER_STATEMENT_KIND_OWNER\x10\x022\xfa\b\n" +
 	"\x11AccountingService\x12`\n" +
 	"\x11CreateAssetCharge\x12$.accounting.CreateAssetChargeRequest\x1a%.accounting.CreateAssetChargeResponse\x12c\n" +
 	"\x12ListTruckWeeklyPnL\x12%.accounting.ListTruckWeeklyPnLRequest\x1a&.accounting.ListTruckWeeklyPnLResponse\x12c\n" +
@@ -2358,7 +2698,8 @@ const file_accounting_accounting_proto_rawDesc = "" +
 	"\x19RequestAdjustmentFromTask\x12,.accounting.RequestAdjustmentFromTaskRequest\x1a-.accounting.RequestAdjustmentFromTaskResponse\x12r\n" +
 	"\x17GetDriverFuelCardStates\x12*.accounting.GetDriverFuelCardStatesRequest\x1a+.accounting.GetDriverFuelCardStatesResponse\x12o\n" +
 	"\x16ListExplorerStatements\x12).accounting.ListExplorerStatementsRequest\x1a*.accounting.ListExplorerStatementsResponse\x12i\n" +
-	"\x14ListExplorerInvoices\x12'.accounting.ListExplorerInvoicesRequest\x1a(.accounting.ListExplorerInvoicesResponseB0Z.github.com/TMS360/backend-pkg/proto/accountingb\x06proto3"
+	"\x14ListExplorerInvoices\x12'.accounting.ListExplorerInvoicesRequest\x1a(.accounting.ListExplorerInvoicesResponse\x12{\n" +
+	"\x1aListExplorerEscrowAccounts\x12-.accounting.ListExplorerEscrowAccountsRequest\x1a..accounting.ListExplorerEscrowAccountsResponseB0Z.github.com/TMS360/backend-pkg/proto/accountingb\x06proto3"
 
 var (
 	file_accounting_accounting_proto_rawDescOnce sync.Once
@@ -2373,7 +2714,7 @@ func file_accounting_accounting_proto_rawDescGZIP() []byte {
 }
 
 var file_accounting_accounting_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_accounting_accounting_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_accounting_accounting_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_accounting_accounting_proto_goTypes = []any{
 	(AssetKind)(0),                             // 0: accounting.AssetKind
 	(ChargeFault)(0),                           // 1: accounting.ChargeFault
@@ -2404,59 +2745,69 @@ var file_accounting_accounting_proto_goTypes = []any{
 	(*ListExplorerInvoicesRequest)(nil),        // 26: accounting.ListExplorerInvoicesRequest
 	(*ExplorerInvoiceRow)(nil),                 // 27: accounting.ExplorerInvoiceRow
 	(*ListExplorerInvoicesResponse)(nil),       // 28: accounting.ListExplorerInvoicesResponse
-	(*timestamppb.Timestamp)(nil),              // 29: google.protobuf.Timestamp
+	(*ListExplorerEscrowAccountsRequest)(nil),  // 29: accounting.ListExplorerEscrowAccountsRequest
+	(*ExplorerEscrowAccountRow)(nil),           // 30: accounting.ExplorerEscrowAccountRow
+	(*ListExplorerEscrowAccountsResponse)(nil), // 31: accounting.ListExplorerEscrowAccountsResponse
+	(*timestamppb.Timestamp)(nil),              // 32: google.protobuf.Timestamp
 }
 var file_accounting_accounting_proto_depIdxs = []int32{
 	6,  // 0: accounting.GetDriverFuelCardStatesResponse.states:type_name -> accounting.DriverFuelCardState
 	0,  // 1: accounting.CreateAssetChargeRequest.asset_type:type_name -> accounting.AssetKind
-	29, // 2: accounting.CreateAssetChargeRequest.charge_date:type_name -> google.protobuf.Timestamp
+	32, // 2: accounting.CreateAssetChargeRequest.charge_date:type_name -> google.protobuf.Timestamp
 	1,  // 3: accounting.CreateAssetChargeRequest.fault:type_name -> accounting.ChargeFault
 	2,  // 4: accounting.CreateAssetChargeRequest.source_kind:type_name -> accounting.ChargeSourceKind
-	29, // 5: accounting.ListTruckWeeklyPnLRequest.from:type_name -> google.protobuf.Timestamp
-	29, // 6: accounting.ListTruckWeeklyPnLRequest.to:type_name -> google.protobuf.Timestamp
-	29, // 7: accounting.TruckWeekPnL.week_start:type_name -> google.protobuf.Timestamp
+	32, // 5: accounting.ListTruckWeeklyPnLRequest.from:type_name -> google.protobuf.Timestamp
+	32, // 6: accounting.ListTruckWeeklyPnLRequest.to:type_name -> google.protobuf.Timestamp
+	32, // 7: accounting.TruckWeekPnL.week_start:type_name -> google.protobuf.Timestamp
 	11, // 8: accounting.ListTruckWeeklyPnLResponse.rows:type_name -> accounting.TruckWeekPnL
 	14, // 9: accounting.ListTripStatementsResponse.rows:type_name -> accounting.TripStatement
 	3,  // 10: accounting.CreateVendorBillFromTaskRequest.source_kind:type_name -> accounting.VendorBillSourceKind
-	29, // 11: accounting.CreateVendorBillFromTaskRequest.bill_date:type_name -> google.protobuf.Timestamp
+	32, // 11: accounting.CreateVendorBillFromTaskRequest.bill_date:type_name -> google.protobuf.Timestamp
 	0,  // 12: accounting.CreateVendorBillFromTaskRequest.asset_type:type_name -> accounting.AssetKind
 	18, // 13: accounting.CreateVendorBillFromTaskRequest.lines:type_name -> accounting.VendorBillLineInput
 	4,  // 14: accounting.ListExplorerStatementsRequest.kind:type_name -> accounting.ExplorerStatementKind
-	29, // 15: accounting.ListExplorerStatementsRequest.period_from:type_name -> google.protobuf.Timestamp
-	29, // 16: accounting.ListExplorerStatementsRequest.period_to:type_name -> google.protobuf.Timestamp
-	29, // 17: accounting.ExplorerStatementRow.period_start:type_name -> google.protobuf.Timestamp
-	29, // 18: accounting.ExplorerStatementRow.period_end:type_name -> google.protobuf.Timestamp
+	32, // 15: accounting.ListExplorerStatementsRequest.period_from:type_name -> google.protobuf.Timestamp
+	32, // 16: accounting.ListExplorerStatementsRequest.period_to:type_name -> google.protobuf.Timestamp
+	32, // 17: accounting.ExplorerStatementRow.period_start:type_name -> google.protobuf.Timestamp
+	32, // 18: accounting.ExplorerStatementRow.period_end:type_name -> google.protobuf.Timestamp
 	24, // 19: accounting.ListExplorerStatementsResponse.rows:type_name -> accounting.ExplorerStatementRow
-	29, // 20: accounting.ListExplorerInvoicesRequest.period_from:type_name -> google.protobuf.Timestamp
-	29, // 21: accounting.ListExplorerInvoicesRequest.period_to:type_name -> google.protobuf.Timestamp
-	29, // 22: accounting.ExplorerInvoiceRow.due_date:type_name -> google.protobuf.Timestamp
-	29, // 23: accounting.ExplorerInvoiceRow.sent_at:type_name -> google.protobuf.Timestamp
-	29, // 24: accounting.ExplorerInvoiceRow.paid_at:type_name -> google.protobuf.Timestamp
-	29, // 25: accounting.ExplorerInvoiceRow.created_at:type_name -> google.protobuf.Timestamp
+	32, // 20: accounting.ListExplorerInvoicesRequest.period_from:type_name -> google.protobuf.Timestamp
+	32, // 21: accounting.ListExplorerInvoicesRequest.period_to:type_name -> google.protobuf.Timestamp
+	32, // 22: accounting.ExplorerInvoiceRow.due_date:type_name -> google.protobuf.Timestamp
+	32, // 23: accounting.ExplorerInvoiceRow.sent_at:type_name -> google.protobuf.Timestamp
+	32, // 24: accounting.ExplorerInvoiceRow.paid_at:type_name -> google.protobuf.Timestamp
+	32, // 25: accounting.ExplorerInvoiceRow.created_at:type_name -> google.protobuf.Timestamp
 	27, // 26: accounting.ListExplorerInvoicesResponse.rows:type_name -> accounting.ExplorerInvoiceRow
-	8,  // 27: accounting.AccountingService.CreateAssetCharge:input_type -> accounting.CreateAssetChargeRequest
-	10, // 28: accounting.AccountingService.ListTruckWeeklyPnL:input_type -> accounting.ListTruckWeeklyPnLRequest
-	13, // 29: accounting.AccountingService.ListTripStatements:input_type -> accounting.ListTripStatementsRequest
-	16, // 30: accounting.AccountingService.GetShipmentCustomerCharges:input_type -> accounting.GetShipmentCustomerChargesRequest
-	19, // 31: accounting.AccountingService.CreateVendorBillFromTask:input_type -> accounting.CreateVendorBillFromTaskRequest
-	21, // 32: accounting.AccountingService.RequestAdjustmentFromTask:input_type -> accounting.RequestAdjustmentFromTaskRequest
-	5,  // 33: accounting.AccountingService.GetDriverFuelCardStates:input_type -> accounting.GetDriverFuelCardStatesRequest
-	23, // 34: accounting.AccountingService.ListExplorerStatements:input_type -> accounting.ListExplorerStatementsRequest
-	26, // 35: accounting.AccountingService.ListExplorerInvoices:input_type -> accounting.ListExplorerInvoicesRequest
-	9,  // 36: accounting.AccountingService.CreateAssetCharge:output_type -> accounting.CreateAssetChargeResponse
-	12, // 37: accounting.AccountingService.ListTruckWeeklyPnL:output_type -> accounting.ListTruckWeeklyPnLResponse
-	15, // 38: accounting.AccountingService.ListTripStatements:output_type -> accounting.ListTripStatementsResponse
-	17, // 39: accounting.AccountingService.GetShipmentCustomerCharges:output_type -> accounting.GetShipmentCustomerChargesResponse
-	20, // 40: accounting.AccountingService.CreateVendorBillFromTask:output_type -> accounting.CreateVendorBillFromTaskResponse
-	22, // 41: accounting.AccountingService.RequestAdjustmentFromTask:output_type -> accounting.RequestAdjustmentFromTaskResponse
-	7,  // 42: accounting.AccountingService.GetDriverFuelCardStates:output_type -> accounting.GetDriverFuelCardStatesResponse
-	25, // 43: accounting.AccountingService.ListExplorerStatements:output_type -> accounting.ListExplorerStatementsResponse
-	28, // 44: accounting.AccountingService.ListExplorerInvoices:output_type -> accounting.ListExplorerInvoicesResponse
-	36, // [36:45] is the sub-list for method output_type
-	27, // [27:36] is the sub-list for method input_type
-	27, // [27:27] is the sub-list for extension type_name
-	27, // [27:27] is the sub-list for extension extendee
-	0,  // [0:27] is the sub-list for field type_name
+	32, // 27: accounting.ListExplorerEscrowAccountsRequest.period_from:type_name -> google.protobuf.Timestamp
+	32, // 28: accounting.ListExplorerEscrowAccountsRequest.period_to:type_name -> google.protobuf.Timestamp
+	32, // 29: accounting.ExplorerEscrowAccountRow.created_at:type_name -> google.protobuf.Timestamp
+	32, // 30: accounting.ExplorerEscrowAccountRow.closed_at:type_name -> google.protobuf.Timestamp
+	30, // 31: accounting.ListExplorerEscrowAccountsResponse.rows:type_name -> accounting.ExplorerEscrowAccountRow
+	8,  // 32: accounting.AccountingService.CreateAssetCharge:input_type -> accounting.CreateAssetChargeRequest
+	10, // 33: accounting.AccountingService.ListTruckWeeklyPnL:input_type -> accounting.ListTruckWeeklyPnLRequest
+	13, // 34: accounting.AccountingService.ListTripStatements:input_type -> accounting.ListTripStatementsRequest
+	16, // 35: accounting.AccountingService.GetShipmentCustomerCharges:input_type -> accounting.GetShipmentCustomerChargesRequest
+	19, // 36: accounting.AccountingService.CreateVendorBillFromTask:input_type -> accounting.CreateVendorBillFromTaskRequest
+	21, // 37: accounting.AccountingService.RequestAdjustmentFromTask:input_type -> accounting.RequestAdjustmentFromTaskRequest
+	5,  // 38: accounting.AccountingService.GetDriverFuelCardStates:input_type -> accounting.GetDriverFuelCardStatesRequest
+	23, // 39: accounting.AccountingService.ListExplorerStatements:input_type -> accounting.ListExplorerStatementsRequest
+	26, // 40: accounting.AccountingService.ListExplorerInvoices:input_type -> accounting.ListExplorerInvoicesRequest
+	29, // 41: accounting.AccountingService.ListExplorerEscrowAccounts:input_type -> accounting.ListExplorerEscrowAccountsRequest
+	9,  // 42: accounting.AccountingService.CreateAssetCharge:output_type -> accounting.CreateAssetChargeResponse
+	12, // 43: accounting.AccountingService.ListTruckWeeklyPnL:output_type -> accounting.ListTruckWeeklyPnLResponse
+	15, // 44: accounting.AccountingService.ListTripStatements:output_type -> accounting.ListTripStatementsResponse
+	17, // 45: accounting.AccountingService.GetShipmentCustomerCharges:output_type -> accounting.GetShipmentCustomerChargesResponse
+	20, // 46: accounting.AccountingService.CreateVendorBillFromTask:output_type -> accounting.CreateVendorBillFromTaskResponse
+	22, // 47: accounting.AccountingService.RequestAdjustmentFromTask:output_type -> accounting.RequestAdjustmentFromTaskResponse
+	7,  // 48: accounting.AccountingService.GetDriverFuelCardStates:output_type -> accounting.GetDriverFuelCardStatesResponse
+	25, // 49: accounting.AccountingService.ListExplorerStatements:output_type -> accounting.ListExplorerStatementsResponse
+	28, // 50: accounting.AccountingService.ListExplorerInvoices:output_type -> accounting.ListExplorerInvoicesResponse
+	31, // 51: accounting.AccountingService.ListExplorerEscrowAccounts:output_type -> accounting.ListExplorerEscrowAccountsResponse
+	42, // [42:52] is the sub-list for method output_type
+	32, // [32:42] is the sub-list for method input_type
+	32, // [32:32] is the sub-list for extension type_name
+	32, // [32:32] is the sub-list for extension extendee
+	0,  // [0:32] is the sub-list for field type_name
 }
 
 func init() { file_accounting_accounting_proto_init() }
@@ -2470,7 +2821,7 @@ func file_accounting_accounting_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_accounting_accounting_proto_rawDesc), len(file_accounting_accounting_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   24,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

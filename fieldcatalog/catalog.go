@@ -136,6 +136,39 @@ var Catalog = []Entry{
 	{RecordType: "FILE", Path: "file.documentType", Label: "Document type", ValueType: ValueString, Permission: "settings.files.view", Sortable: true},
 	{RecordType: "FILE", Path: "file.createdAt", Label: "Uploaded", ValueType: ValueDate, Permission: "settings.files.view", Sortable: true},
 
+	// === VENDOR — backend-accounting AP vendors, gated accounting.vendors.view (DEV-6139) ===
+	{RecordType: "VENDOR", Path: "vendor.name", Label: "Vendor", ValueType: ValueString, Permission: "accounting.vendors.view", Sortable: true},
+	{RecordType: "VENDOR", Path: "vendor.type", Label: "Type", ValueType: ValueStatus, Permission: "accounting.vendors.view", Sortable: true},
+	{RecordType: "VENDOR", Path: "vendor.status", Label: "Status", ValueType: ValueStatus, Permission: "accounting.vendors.view", Sortable: true},
+
+	// === VENDOR_BILL — backend-accounting AP vendor bills, gated accounting.vendor_bills.view (DEV-6139) ===
+	{RecordType: "VENDOR_BILL", Path: "vendorBill.billNumber", Label: "Bill #", ValueType: ValueString, Permission: "accounting.vendor_bills.view", Sortable: true},
+	{RecordType: "VENDOR_BILL", Path: "vendorBill.status", Label: "Status", ValueType: ValueStatus, Permission: "accounting.vendor_bills.view", Sortable: true},
+	{RecordType: "VENDOR_BILL", Path: "vendorBill.dueDate", Label: "Due date", ValueType: ValueDate, Permission: "accounting.vendor_bills.view", Sortable: true},
+	{RecordType: "VENDOR_BILL", Path: "vendorBill.total", Label: "Total", ValueType: ValueNumber, Permission: "accounting.vendor_bills.view", Sortable: true},
+
+	// === EXPENSE — backend-accounting company expenses, gated accounting.expenses.view (DEV-6139) ===
+	{RecordType: "EXPENSE", Path: "expense.number", Label: "Expense #", ValueType: ValueString, Permission: "accounting.expenses.view", Sortable: true},
+	{RecordType: "EXPENSE", Path: "expense.category", Label: "Category", ValueType: ValueString, Permission: "accounting.expenses.view", Sortable: true},
+	{RecordType: "EXPENSE", Path: "expense.status", Label: "Status", ValueType: ValueStatus, Permission: "accounting.expenses.view", Sortable: true},
+	{RecordType: "EXPENSE", Path: "expense.date", Label: "Date", ValueType: ValueDate, Permission: "accounting.expenses.view", Sortable: true},
+	{RecordType: "EXPENSE", Path: "expense.amount", Label: "Amount", ValueType: ValueNumber, Permission: "accounting.expenses.view", Sortable: true},
+
+	// === DISPATCHER_STATEMENT — backend-accounting dispatcher pay statements, gated accounting.pay_statements.view (DEV-6139) ===
+	{RecordType: "DISPATCHER_STATEMENT", Path: "dispatcherStatement.number", Label: "Statement #", ValueType: ValueString, Permission: "accounting.pay_statements.view", Sortable: true},
+	{RecordType: "DISPATCHER_STATEMENT", Path: "dispatcherStatement.status", Label: "Status", ValueType: ValueStatus, Permission: "accounting.pay_statements.view", Sortable: true},
+	{RecordType: "DISPATCHER_STATEMENT", Path: "dispatcherStatement.netPay", Label: "Net pay", ValueType: ValueNumber, Permission: "accounting.pay_statements.view", Sortable: true},
+
+	// === DRIVER_BALANCE — backend-accounting non-escrow driver balance accounts, gated drivers.balance.view (DEV-6139) ===
+	{RecordType: "DRIVER_BALANCE", Path: "driverBalance.source", Label: "Kind", ValueType: ValueStatus, Permission: "drivers.balance.view", Sortable: true},
+	{RecordType: "DRIVER_BALANCE", Path: "driverBalance.status", Label: "Status", ValueType: ValueStatus, Permission: "drivers.balance.view", Sortable: true},
+	{RecordType: "DRIVER_BALANCE", Path: "driverBalance.remainingBalance", Label: "Remaining balance", ValueType: ValueNumber, Permission: "drivers.balance.view", Sortable: true},
+
+	// === ASSET_CHARGE — backend-accounting asset & person charges, gated fleet.asset_charges.view (DEV-6139) ===
+	{RecordType: "ASSET_CHARGE", Path: "assetCharge.status", Label: "Status", ValueType: ValueStatus, Permission: "fleet.asset_charges.view", Sortable: true},
+	{RecordType: "ASSET_CHARGE", Path: "assetCharge.payer", Label: "Payer", ValueType: ValueStatus, Permission: "fleet.asset_charges.view", Sortable: true},
+	{RecordType: "ASSET_CHARGE", Path: "assetCharge.kind", Label: "Kind", ValueType: ValueStatus, Permission: "fleet.asset_charges.view", Sortable: true},
+	{RecordType: "ASSET_CHARGE", Path: "assetCharge.amount", Label: "Amount", ValueType: ValueNumber, Permission: "fleet.asset_charges.view", Sortable: true},
 	// === DRIVER_CREW — tms-teams crew queries, gated teams.crews.view ===
 	// Verified present in teams.graphqls (DriverCrewDetails), reachable via the
 	// IMPLEMENTED getDriverCrewHistory / getAllCrews resolvers (getCrewByDispatcher

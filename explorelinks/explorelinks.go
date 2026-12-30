@@ -20,10 +20,18 @@ const (
 	RecordOwner RecordType = "OWNER"
 	// RecordTruck is a truck in tms-loads.
 	RecordTruck RecordType = "TRUCK"
+	// RecordTrailer is a trailer in tms-loads (DEV-4675).
+	RecordTrailer RecordType = "TRAILER"
 	// RecordDriver is a driver in tms-auth.
 	RecordDriver RecordType = "DRIVER"
 	// RecordTrip is a trip in tms-loads.
 	RecordTrip RecordType = "TRIP"
+	// RecordShipment is a shipment (load) in tms-loads (DEV-4675).
+	RecordShipment RecordType = "SHIPMENT"
+	// RecordCustomer is a customer/broker in tms-mediator (DEV-4675).
+	RecordCustomer RecordType = "CUSTOMER"
+	// RecordInvoice is a customer invoice in backend-accounting (DEV-4675).
+	RecordInvoice RecordType = "INVOICE"
 	// RecordDriverStatement is a driver pay statement (ST-) in backend-accounting.
 	RecordDriverStatement RecordType = "DRIVER_STATEMENT"
 	// RecordOwnerStatement is a truck owner settlement (TO-) in backend-accounting.
@@ -41,34 +49,44 @@ const (
 	ServiceLoads      = "tms-loads"
 	ServiceTeams      = "tms-teams"
 	ServiceAuth       = "tms-auth"
+	ServiceMediator   = "tms-mediator"
 	ServiceAccounting = "backend-accounting"
 	ServiceFiles      = "tms-files"
 )
 
 // Hop identifiers used by walkers to dispatch each link to its owning service.
 const (
-	HopOwnershipPeriods         = "ownership_periods"
-	HopCrewHistory              = "crew_history"
-	HopTripsByTruck             = "trips_by_truck"
-	HopTripsByDriver            = "trips_by_driver"
-	HopDriverStatementsByTrip   = "driver_statements_by_trip"
-	HopOwnerStatementsByTrip    = "owner_statements_by_trip"
-	HopDriverStatementsByDriver = "driver_statements_by_driver"
-	HopOwnerStatementsByOwner   = "owner_statements_by_owner"
-	HopFuelByDriverStatement    = "fuel_by_driver_statement"
-	HopFuelByTruck              = "fuel_by_truck"
-	HopTollsByDriverStatement   = "tolls_by_driver_statement"
-	HopTollsByTruck             = "tolls_by_truck"
-	HopComplianceDocsByDriver   = "compliance_docs_by_driver"
-	HopComplianceDocsByTruck    = "compliance_docs_by_truck"
+	HopOwnershipPeriods           = "ownership_periods"
+	HopCrewHistory                = "crew_history"
+	HopTrailerCrewHistoryByTruck  = "trailer_crew_history_by_truck"
+	HopTrailerCrewHistoryByDriver = "trailer_crew_history_by_driver"
+	HopTripsByTruck               = "trips_by_truck"
+	HopTripsByDriver              = "trips_by_driver"
+	HopShipmentsByTrip            = "shipments_by_trip"
+	HopCustomersByShipment        = "customers_by_shipment"
+	HopInvoicesByShipment         = "invoices_by_shipment"
+	HopDriverStatementsByTrip     = "driver_statements_by_trip"
+	HopOwnerStatementsByTrip      = "owner_statements_by_trip"
+	HopDriverStatementsByDriver   = "driver_statements_by_driver"
+	HopOwnerStatementsByOwner     = "owner_statements_by_owner"
+	HopFuelByDriverStatement      = "fuel_by_driver_statement"
+	HopFuelByTruck                = "fuel_by_truck"
+	HopTollsByDriverStatement     = "tolls_by_driver_statement"
+	HopTollsByTruck               = "tolls_by_truck"
+	HopComplianceDocsByDriver     = "compliance_docs_by_driver"
+	HopComplianceDocsByTruck      = "compliance_docs_by_truck"
 )
 
 // AllRecordTypes lists every record type in canonical display order.
 var AllRecordTypes = []RecordType{
 	RecordOwner,
 	RecordTruck,
+	RecordTrailer,
 	RecordDriver,
 	RecordTrip,
+	RecordShipment,
+	RecordCustomer,
+	RecordInvoice,
 	RecordDriverStatement,
 	RecordOwnerStatement,
 	RecordFuel,
@@ -88,8 +106,12 @@ type RecordMeta struct {
 var Records = map[RecordType]RecordMeta{
 	RecordOwner:           {Type: RecordOwner, Service: ServiceLoads, Permission: "fleet.trucks.view"},
 	RecordTruck:           {Type: RecordTruck, Service: ServiceLoads, Permission: "fleet.trucks.view"},
+	RecordTrailer:         {Type: RecordTrailer, Service: ServiceLoads, Permission: "fleet.trailers.view"},
 	RecordDriver:          {Type: RecordDriver, Service: ServiceAuth, Permission: "drivers.drivers.view"},
 	RecordTrip:            {Type: RecordTrip, Service: ServiceLoads, Permission: "shipments.trips.view"},
+	RecordShipment:        {Type: RecordShipment, Service: ServiceLoads, Permission: "shipments.shipments.view"},
+	RecordCustomer:        {Type: RecordCustomer, Service: ServiceMediator, Permission: "customers.brokers.view"},
+	RecordInvoice:         {Type: RecordInvoice, Service: ServiceAccounting, Permission: "accounting.invoices.view"},
 	RecordDriverStatement: {Type: RecordDriverStatement, Service: ServiceAccounting, Permission: "accounting.pay_statements.view"},
 	RecordOwnerStatement:  {Type: RecordOwnerStatement, Service: ServiceAccounting, Permission: "accounting.pay_statements.view"},
 	RecordFuel:            {Type: RecordFuel, Service: ServiceAccounting, Permission: "accounting.relay_fuel.view"},
@@ -123,8 +145,13 @@ type Edge struct {
 var Edges = []Edge{
 	{From: RecordOwner, To: RecordTruck, Hop: HopOwnershipPeriods, Service: ServiceLoads, Dated: true, Permission: "fleet.trucks.view"},
 	{From: RecordTruck, To: RecordDriver, Hop: HopCrewHistory, Service: ServiceTeams, Dated: true, Permission: "drivers.drivers.view"},
+	{From: RecordTruck, To: RecordTrailer, Hop: HopTrailerCrewHistoryByTruck, Service: ServiceTeams, Dated: true, Permission: "fleet.trailers.view"},
+	{From: RecordDriver, To: RecordTrailer, Hop: HopTrailerCrewHistoryByDriver, Service: ServiceTeams, Dated: true, Permission: "fleet.trailers.view"},
 	{From: RecordTruck, To: RecordTrip, Hop: HopTripsByTruck, Service: ServiceLoads, Dated: false, Permission: "shipments.trips.view"},
 	{From: RecordDriver, To: RecordTrip, Hop: HopTripsByDriver, Service: ServiceLoads, Dated: false, Permission: "shipments.trips.view"},
+	{From: RecordTrip, To: RecordShipment, Hop: HopShipmentsByTrip, Service: ServiceLoads, Dated: false, Permission: "shipments.shipments.view"},
+	{From: RecordShipment, To: RecordCustomer, Hop: HopCustomersByShipment, Service: ServiceLoads, Dated: false, Permission: "customers.brokers.view"},
+	{From: RecordShipment, To: RecordInvoice, Hop: HopInvoicesByShipment, Service: ServiceAccounting, Dated: false, Permission: "accounting.invoices.view"},
 	{From: RecordTrip, To: RecordDriverStatement, Hop: HopDriverStatementsByTrip, Service: ServiceAccounting, Dated: false, Permission: "accounting.pay_statements.view"},
 	{From: RecordTrip, To: RecordOwnerStatement, Hop: HopOwnerStatementsByTrip, Service: ServiceAccounting, Dated: false, Permission: "accounting.pay_statements.view"},
 	{From: RecordDriver, To: RecordDriverStatement, Hop: HopDriverStatementsByDriver, Service: ServiceAccounting, Dated: false, Permission: "accounting.pay_statements.view"},

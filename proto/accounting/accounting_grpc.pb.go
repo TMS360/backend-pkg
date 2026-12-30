@@ -21,18 +21,24 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AccountingService_CreateAssetCharge_FullMethodName          = "/accounting.AccountingService/CreateAssetCharge"
-	AccountingService_ListTruckWeeklyPnL_FullMethodName         = "/accounting.AccountingService/ListTruckWeeklyPnL"
-	AccountingService_ListTripStatements_FullMethodName         = "/accounting.AccountingService/ListTripStatements"
-	AccountingService_GetShipmentCustomerCharges_FullMethodName = "/accounting.AccountingService/GetShipmentCustomerCharges"
-	AccountingService_CreateVendorBillFromTask_FullMethodName   = "/accounting.AccountingService/CreateVendorBillFromTask"
-	AccountingService_RequestAdjustmentFromTask_FullMethodName  = "/accounting.AccountingService/RequestAdjustmentFromTask"
-	AccountingService_GetDriverFuelCardStates_FullMethodName    = "/accounting.AccountingService/GetDriverFuelCardStates"
-	AccountingService_ListExplorerStatements_FullMethodName     = "/accounting.AccountingService/ListExplorerStatements"
-	AccountingService_ListExplorerInvoices_FullMethodName       = "/accounting.AccountingService/ListExplorerInvoices"
-	AccountingService_ListExplorerEscrowAccounts_FullMethodName = "/accounting.AccountingService/ListExplorerEscrowAccounts"
-	AccountingService_ListExplorerFuelEvents_FullMethodName     = "/accounting.AccountingService/ListExplorerFuelEvents"
-	AccountingService_ListExplorerTollEvents_FullMethodName     = "/accounting.AccountingService/ListExplorerTollEvents"
+	AccountingService_CreateAssetCharge_FullMethodName                = "/accounting.AccountingService/CreateAssetCharge"
+	AccountingService_ListTruckWeeklyPnL_FullMethodName               = "/accounting.AccountingService/ListTruckWeeklyPnL"
+	AccountingService_ListTripStatements_FullMethodName               = "/accounting.AccountingService/ListTripStatements"
+	AccountingService_GetShipmentCustomerCharges_FullMethodName       = "/accounting.AccountingService/GetShipmentCustomerCharges"
+	AccountingService_CreateVendorBillFromTask_FullMethodName         = "/accounting.AccountingService/CreateVendorBillFromTask"
+	AccountingService_RequestAdjustmentFromTask_FullMethodName        = "/accounting.AccountingService/RequestAdjustmentFromTask"
+	AccountingService_GetDriverFuelCardStates_FullMethodName          = "/accounting.AccountingService/GetDriverFuelCardStates"
+	AccountingService_ListExplorerStatements_FullMethodName           = "/accounting.AccountingService/ListExplorerStatements"
+	AccountingService_ListExplorerInvoices_FullMethodName             = "/accounting.AccountingService/ListExplorerInvoices"
+	AccountingService_ListExplorerEscrowAccounts_FullMethodName       = "/accounting.AccountingService/ListExplorerEscrowAccounts"
+	AccountingService_ListExplorerFuelEvents_FullMethodName           = "/accounting.AccountingService/ListExplorerFuelEvents"
+	AccountingService_ListExplorerTollEvents_FullMethodName           = "/accounting.AccountingService/ListExplorerTollEvents"
+	AccountingService_ListExplorerVendors_FullMethodName              = "/accounting.AccountingService/ListExplorerVendors"
+	AccountingService_ListExplorerVendorBills_FullMethodName          = "/accounting.AccountingService/ListExplorerVendorBills"
+	AccountingService_ListExplorerExpenses_FullMethodName             = "/accounting.AccountingService/ListExplorerExpenses"
+	AccountingService_ListExplorerDispatcherStatements_FullMethodName = "/accounting.AccountingService/ListExplorerDispatcherStatements"
+	AccountingService_ListExplorerDriverBalances_FullMethodName       = "/accounting.AccountingService/ListExplorerDriverBalances"
+	AccountingService_ListExplorerCharges_FullMethodName              = "/accounting.AccountingService/ListExplorerCharges"
 )
 
 // AccountingServiceClient is the client API for AccountingService service.
@@ -149,6 +155,29 @@ type AccountingServiceClient interface {
 	// ListExplorerTollEvents returns toll crossings matching optional
 	// event/statement/truck/period filters for Context Explorer (DEV-4682). Read-only.
 	ListExplorerTollEvents(ctx context.Context, in *ListExplorerTollEventsRequest, opts ...grpc.CallOption) (*ListExplorerTollEventsResponse, error)
+	// ListExplorerVendors returns AP vendors matching optional vendor, work-order
+	// or expense filters for Context Explorer (DEV-6139). Read-only.
+	ListExplorerVendors(ctx context.Context, in *ListExplorerVendorsRequest, opts ...grpc.CallOption) (*ListExplorerVendorsResponse, error)
+	// ListExplorerVendorBills returns vendor/shop bills matching optional bill,
+	// vendor, work-order, safety-case, truck, trailer or period filters for
+	// Context Explorer (DEV-6139). Read-only.
+	ListExplorerVendorBills(ctx context.Context, in *ListExplorerVendorBillsRequest, opts ...grpc.CallOption) (*ListExplorerVendorBillsResponse, error)
+	// ListExplorerExpenses returns company expenses matching optional expense,
+	// truck, driver, shipment, vendor or period filters for Context Explorer
+	// (DEV-6139). Read-only.
+	ListExplorerExpenses(ctx context.Context, in *ListExplorerExpensesRequest, opts ...grpc.CallOption) (*ListExplorerExpensesResponse, error)
+	// ListExplorerDispatcherStatements returns dispatcher pay statements (DP-)
+	// matching optional statement, dispatcher, team or period filters for Context
+	// Explorer (DEV-6139). Excludes superseded by default. Read-only.
+	ListExplorerDispatcherStatements(ctx context.Context, in *ListExplorerDispatcherStatementsRequest, opts ...grpc.CallOption) (*ListExplorerDispatcherStatementsResponse, error)
+	// ListExplorerDriverBalances returns non-escrow driver balance accounts
+	// (loans, advances, recurring deductions, chargebacks, waiting charges) for
+	// Context Explorer (DEV-6139). Excludes escrow/escrow_refund. Read-only.
+	ListExplorerDriverBalances(ctx context.Context, in *ListExplorerDriverBalancesRequest, opts ...grpc.CallOption) (*ListExplorerDriverBalancesResponse, error)
+	// ListExplorerCharges returns asset (truck/trailer) and person charge lines
+	// matching optional asset, payer, statement or period filters for Context
+	// Explorer (DEV-6139). Read-only.
+	ListExplorerCharges(ctx context.Context, in *ListExplorerChargesRequest, opts ...grpc.CallOption) (*ListExplorerChargesResponse, error)
 }
 
 type accountingServiceClient struct {
@@ -279,6 +308,66 @@ func (c *accountingServiceClient) ListExplorerTollEvents(ctx context.Context, in
 	return out, nil
 }
 
+func (c *accountingServiceClient) ListExplorerVendors(ctx context.Context, in *ListExplorerVendorsRequest, opts ...grpc.CallOption) (*ListExplorerVendorsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListExplorerVendorsResponse)
+	err := c.cc.Invoke(ctx, AccountingService_ListExplorerVendors_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountingServiceClient) ListExplorerVendorBills(ctx context.Context, in *ListExplorerVendorBillsRequest, opts ...grpc.CallOption) (*ListExplorerVendorBillsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListExplorerVendorBillsResponse)
+	err := c.cc.Invoke(ctx, AccountingService_ListExplorerVendorBills_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountingServiceClient) ListExplorerExpenses(ctx context.Context, in *ListExplorerExpensesRequest, opts ...grpc.CallOption) (*ListExplorerExpensesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListExplorerExpensesResponse)
+	err := c.cc.Invoke(ctx, AccountingService_ListExplorerExpenses_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountingServiceClient) ListExplorerDispatcherStatements(ctx context.Context, in *ListExplorerDispatcherStatementsRequest, opts ...grpc.CallOption) (*ListExplorerDispatcherStatementsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListExplorerDispatcherStatementsResponse)
+	err := c.cc.Invoke(ctx, AccountingService_ListExplorerDispatcherStatements_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountingServiceClient) ListExplorerDriverBalances(ctx context.Context, in *ListExplorerDriverBalancesRequest, opts ...grpc.CallOption) (*ListExplorerDriverBalancesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListExplorerDriverBalancesResponse)
+	err := c.cc.Invoke(ctx, AccountingService_ListExplorerDriverBalances_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *accountingServiceClient) ListExplorerCharges(ctx context.Context, in *ListExplorerChargesRequest, opts ...grpc.CallOption) (*ListExplorerChargesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListExplorerChargesResponse)
+	err := c.cc.Invoke(ctx, AccountingService_ListExplorerCharges_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AccountingServiceServer is the server API for AccountingService service.
 // All implementations must embed UnimplementedAccountingServiceServer
 // for forward compatibility.
@@ -393,6 +482,29 @@ type AccountingServiceServer interface {
 	// ListExplorerTollEvents returns toll crossings matching optional
 	// event/statement/truck/period filters for Context Explorer (DEV-4682). Read-only.
 	ListExplorerTollEvents(context.Context, *ListExplorerTollEventsRequest) (*ListExplorerTollEventsResponse, error)
+	// ListExplorerVendors returns AP vendors matching optional vendor, work-order
+	// or expense filters for Context Explorer (DEV-6139). Read-only.
+	ListExplorerVendors(context.Context, *ListExplorerVendorsRequest) (*ListExplorerVendorsResponse, error)
+	// ListExplorerVendorBills returns vendor/shop bills matching optional bill,
+	// vendor, work-order, safety-case, truck, trailer or period filters for
+	// Context Explorer (DEV-6139). Read-only.
+	ListExplorerVendorBills(context.Context, *ListExplorerVendorBillsRequest) (*ListExplorerVendorBillsResponse, error)
+	// ListExplorerExpenses returns company expenses matching optional expense,
+	// truck, driver, shipment, vendor or period filters for Context Explorer
+	// (DEV-6139). Read-only.
+	ListExplorerExpenses(context.Context, *ListExplorerExpensesRequest) (*ListExplorerExpensesResponse, error)
+	// ListExplorerDispatcherStatements returns dispatcher pay statements (DP-)
+	// matching optional statement, dispatcher, team or period filters for Context
+	// Explorer (DEV-6139). Excludes superseded by default. Read-only.
+	ListExplorerDispatcherStatements(context.Context, *ListExplorerDispatcherStatementsRequest) (*ListExplorerDispatcherStatementsResponse, error)
+	// ListExplorerDriverBalances returns non-escrow driver balance accounts
+	// (loans, advances, recurring deductions, chargebacks, waiting charges) for
+	// Context Explorer (DEV-6139). Excludes escrow/escrow_refund. Read-only.
+	ListExplorerDriverBalances(context.Context, *ListExplorerDriverBalancesRequest) (*ListExplorerDriverBalancesResponse, error)
+	// ListExplorerCharges returns asset (truck/trailer) and person charge lines
+	// matching optional asset, payer, statement or period filters for Context
+	// Explorer (DEV-6139). Read-only.
+	ListExplorerCharges(context.Context, *ListExplorerChargesRequest) (*ListExplorerChargesResponse, error)
 	mustEmbedUnimplementedAccountingServiceServer()
 }
 
@@ -438,6 +550,24 @@ func (UnimplementedAccountingServiceServer) ListExplorerFuelEvents(context.Conte
 }
 func (UnimplementedAccountingServiceServer) ListExplorerTollEvents(context.Context, *ListExplorerTollEventsRequest) (*ListExplorerTollEventsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListExplorerTollEvents not implemented")
+}
+func (UnimplementedAccountingServiceServer) ListExplorerVendors(context.Context, *ListExplorerVendorsRequest) (*ListExplorerVendorsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListExplorerVendors not implemented")
+}
+func (UnimplementedAccountingServiceServer) ListExplorerVendorBills(context.Context, *ListExplorerVendorBillsRequest) (*ListExplorerVendorBillsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListExplorerVendorBills not implemented")
+}
+func (UnimplementedAccountingServiceServer) ListExplorerExpenses(context.Context, *ListExplorerExpensesRequest) (*ListExplorerExpensesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListExplorerExpenses not implemented")
+}
+func (UnimplementedAccountingServiceServer) ListExplorerDispatcherStatements(context.Context, *ListExplorerDispatcherStatementsRequest) (*ListExplorerDispatcherStatementsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListExplorerDispatcherStatements not implemented")
+}
+func (UnimplementedAccountingServiceServer) ListExplorerDriverBalances(context.Context, *ListExplorerDriverBalancesRequest) (*ListExplorerDriverBalancesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListExplorerDriverBalances not implemented")
+}
+func (UnimplementedAccountingServiceServer) ListExplorerCharges(context.Context, *ListExplorerChargesRequest) (*ListExplorerChargesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListExplorerCharges not implemented")
 }
 func (UnimplementedAccountingServiceServer) mustEmbedUnimplementedAccountingServiceServer() {}
 func (UnimplementedAccountingServiceServer) testEmbeddedByValue()                           {}
@@ -676,6 +806,114 @@ func _AccountingService_ListExplorerTollEvents_Handler(srv interface{}, ctx cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AccountingService_ListExplorerVendors_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListExplorerVendorsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountingServiceServer).ListExplorerVendors(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountingService_ListExplorerVendors_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountingServiceServer).ListExplorerVendors(ctx, req.(*ListExplorerVendorsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountingService_ListExplorerVendorBills_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListExplorerVendorBillsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountingServiceServer).ListExplorerVendorBills(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountingService_ListExplorerVendorBills_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountingServiceServer).ListExplorerVendorBills(ctx, req.(*ListExplorerVendorBillsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountingService_ListExplorerExpenses_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListExplorerExpensesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountingServiceServer).ListExplorerExpenses(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountingService_ListExplorerExpenses_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountingServiceServer).ListExplorerExpenses(ctx, req.(*ListExplorerExpensesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountingService_ListExplorerDispatcherStatements_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListExplorerDispatcherStatementsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountingServiceServer).ListExplorerDispatcherStatements(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountingService_ListExplorerDispatcherStatements_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountingServiceServer).ListExplorerDispatcherStatements(ctx, req.(*ListExplorerDispatcherStatementsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountingService_ListExplorerDriverBalances_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListExplorerDriverBalancesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountingServiceServer).ListExplorerDriverBalances(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountingService_ListExplorerDriverBalances_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountingServiceServer).ListExplorerDriverBalances(ctx, req.(*ListExplorerDriverBalancesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AccountingService_ListExplorerCharges_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListExplorerChargesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AccountingServiceServer).ListExplorerCharges(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AccountingService_ListExplorerCharges_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AccountingServiceServer).ListExplorerCharges(ctx, req.(*ListExplorerChargesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AccountingService_ServiceDesc is the grpc.ServiceDesc for AccountingService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -730,6 +968,30 @@ var AccountingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListExplorerTollEvents",
 			Handler:    _AccountingService_ListExplorerTollEvents_Handler,
+		},
+		{
+			MethodName: "ListExplorerVendors",
+			Handler:    _AccountingService_ListExplorerVendors_Handler,
+		},
+		{
+			MethodName: "ListExplorerVendorBills",
+			Handler:    _AccountingService_ListExplorerVendorBills_Handler,
+		},
+		{
+			MethodName: "ListExplorerExpenses",
+			Handler:    _AccountingService_ListExplorerExpenses_Handler,
+		},
+		{
+			MethodName: "ListExplorerDispatcherStatements",
+			Handler:    _AccountingService_ListExplorerDispatcherStatements_Handler,
+		},
+		{
+			MethodName: "ListExplorerDriverBalances",
+			Handler:    _AccountingService_ListExplorerDriverBalances_Handler,
+		},
+		{
+			MethodName: "ListExplorerCharges",
+			Handler:    _AccountingService_ListExplorerCharges_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

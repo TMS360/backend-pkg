@@ -70,6 +70,8 @@ const (
 	LoadsService_GetTruckSamsaraMiles_FullMethodName           = "/loads.LoadsService/GetTruckSamsaraMiles"
 	LoadsService_GetAssetComplianceFacts_FullMethodName        = "/loads.LoadsService/GetAssetComplianceFacts"
 	LoadsService_ApplyDriverAnswer_FullMethodName              = "/loads.LoadsService/ApplyDriverAnswer"
+	LoadsService_GetLoadDispatchFacts_FullMethodName           = "/loads.LoadsService/GetLoadDispatchFacts"
+	LoadsService_GetDriverScorecardLoadSignals_FullMethodName  = "/loads.LoadsService/GetDriverScorecardLoadSignals"
 )
 
 // LoadsServiceClient is the client API for LoadsService service.
@@ -372,6 +374,16 @@ type LoadsServiceClient interface {
 	// decides whether the tap counts and returns the toast the member sees.
 	// Idempotent per tap_id. company_id is passed explicitly.
 	ApplyDriverAnswer(ctx context.Context, in *ApplyDriverAnswerRequest, opts ...grpc.CallOption) (*ApplyDriverAnswerResponse, error)
+	// ── Explore list action load facts (called by backend-tasks, DEV-4907) ────
+	// Returns each existing non-deleted load's currently shown dispatcher
+	// (current trip, lowest dispatcher id) and first pickup timestamp.
+	// Missing keys mean the load does not exist (or was deleted) in this company.
+	GetLoadDispatchFacts(ctx context.Context, in *GetLoadDispatchFactsRequest, opts ...grpc.CallOption) (*GetLoadDispatchFactsResponse, error)
+	// ── Driver Scorecard batch load signals (DEV-6322) ────────────────────────
+	// Returns batched per-driver unexcused late stop load IDs (excluding
+	// "Not his fault" and imported loads), average POD upload lag in hours, and
+	// active customer ban counts (0 when driver_customer_bans does not exist).
+	GetDriverScorecardLoadSignals(ctx context.Context, in *GetDriverScorecardLoadSignalsRequest, opts ...grpc.CallOption) (*GetDriverScorecardLoadSignalsResponse, error)
 }
 
 type loadsServiceClient struct {
@@ -861,6 +873,26 @@ func (c *loadsServiceClient) ApplyDriverAnswer(ctx context.Context, in *ApplyDri
 	return out, nil
 }
 
+func (c *loadsServiceClient) GetLoadDispatchFacts(ctx context.Context, in *GetLoadDispatchFactsRequest, opts ...grpc.CallOption) (*GetLoadDispatchFactsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetLoadDispatchFactsResponse)
+	err := c.cc.Invoke(ctx, LoadsService_GetLoadDispatchFacts_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *loadsServiceClient) GetDriverScorecardLoadSignals(ctx context.Context, in *GetDriverScorecardLoadSignalsRequest, opts ...grpc.CallOption) (*GetDriverScorecardLoadSignalsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetDriverScorecardLoadSignalsResponse)
+	err := c.cc.Invoke(ctx, LoadsService_GetDriverScorecardLoadSignals_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // LoadsServiceServer is the server API for LoadsService service.
 // All implementations must embed UnimplementedLoadsServiceServer
 // for forward compatibility.
@@ -1161,6 +1193,16 @@ type LoadsServiceServer interface {
 	// decides whether the tap counts and returns the toast the member sees.
 	// Idempotent per tap_id. company_id is passed explicitly.
 	ApplyDriverAnswer(context.Context, *ApplyDriverAnswerRequest) (*ApplyDriverAnswerResponse, error)
+	// ── Explore list action load facts (called by backend-tasks, DEV-4907) ────
+	// Returns each existing non-deleted load's currently shown dispatcher
+	// (current trip, lowest dispatcher id) and first pickup timestamp.
+	// Missing keys mean the load does not exist (or was deleted) in this company.
+	GetLoadDispatchFacts(context.Context, *GetLoadDispatchFactsRequest) (*GetLoadDispatchFactsResponse, error)
+	// ── Driver Scorecard batch load signals (DEV-6322) ────────────────────────
+	// Returns batched per-driver unexcused late stop load IDs (excluding
+	// "Not his fault" and imported loads), average POD upload lag in hours, and
+	// active customer ban counts (0 when driver_customer_bans does not exist).
+	GetDriverScorecardLoadSignals(context.Context, *GetDriverScorecardLoadSignalsRequest) (*GetDriverScorecardLoadSignalsResponse, error)
 	mustEmbedUnimplementedLoadsServiceServer()
 }
 
@@ -1311,6 +1353,12 @@ func (UnimplementedLoadsServiceServer) GetAssetComplianceFacts(context.Context, 
 }
 func (UnimplementedLoadsServiceServer) ApplyDriverAnswer(context.Context, *ApplyDriverAnswerRequest) (*ApplyDriverAnswerResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ApplyDriverAnswer not implemented")
+}
+func (UnimplementedLoadsServiceServer) GetLoadDispatchFacts(context.Context, *GetLoadDispatchFactsRequest) (*GetLoadDispatchFactsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetLoadDispatchFacts not implemented")
+}
+func (UnimplementedLoadsServiceServer) GetDriverScorecardLoadSignals(context.Context, *GetDriverScorecardLoadSignalsRequest) (*GetDriverScorecardLoadSignalsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetDriverScorecardLoadSignals not implemented")
 }
 func (UnimplementedLoadsServiceServer) mustEmbedUnimplementedLoadsServiceServer() {}
 func (UnimplementedLoadsServiceServer) testEmbeddedByValue()                      {}
@@ -2172,6 +2220,42 @@ func _LoadsService_ApplyDriverAnswer_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _LoadsService_GetLoadDispatchFacts_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetLoadDispatchFactsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LoadsServiceServer).GetLoadDispatchFacts(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LoadsService_GetLoadDispatchFacts_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LoadsServiceServer).GetLoadDispatchFacts(ctx, req.(*GetLoadDispatchFactsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _LoadsService_GetDriverScorecardLoadSignals_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetDriverScorecardLoadSignalsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LoadsServiceServer).GetDriverScorecardLoadSignals(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LoadsService_GetDriverScorecardLoadSignals_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LoadsServiceServer).GetDriverScorecardLoadSignals(ctx, req.(*GetDriverScorecardLoadSignalsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // LoadsService_ServiceDesc is the grpc.ServiceDesc for LoadsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -2362,6 +2446,14 @@ var LoadsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ApplyDriverAnswer",
 			Handler:    _LoadsService_ApplyDriverAnswer_Handler,
+		},
+		{
+			MethodName: "GetLoadDispatchFacts",
+			Handler:    _LoadsService_GetLoadDispatchFacts_Handler,
+		},
+		{
+			MethodName: "GetDriverScorecardLoadSignals",
+			Handler:    _LoadsService_GetDriverScorecardLoadSignals_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

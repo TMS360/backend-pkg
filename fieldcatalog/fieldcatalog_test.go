@@ -79,6 +79,12 @@ func TestGatedFieldCarriesPermission(t *testing.T) {
 		"truck.number":                  "fleet.trucks.view",
 		"trailer.number":                "fleet.trailers.view",
 		"trip.grossRate":                "shipments.trips.view",
+		"fuel.merchantName":             "accounting.relay_fuel.view",
+		"fuel.amountPaid":               "accounting.relay_fuel.view",
+		"toll.agency":                   "accounting.pay_statements.view",
+		"toll.crossingDate":             "accounting.pay_statements.view",
+		"complianceDoc.documentType":    "settings.compliance.view",
+		"complianceDoc.expiresAt":       "settings.compliance.view",
 		"driverCrew.status":             "teams.crews.view",
 		"driverCrew.primaryDriver.name": "teams.crews.view",
 	}

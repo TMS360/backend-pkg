@@ -10,8 +10,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -1884,7 +1886,7 @@ func (c *Client) CreateAlertConfiguration(ctx context.Context, config AlertConfi
 		return nil, fmt.Errorf("failed to marshal alert configuration: %w", err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.host+"/alerts/configurations", strings.NewReader(string(body)))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.host+alertConfigurationsPath, strings.NewReader(string(body)))
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
@@ -1915,36 +1917,43 @@ func (c *Client) CreateAlertConfiguration(ctx context.Context, config AlertConfi
 	return &alertResponse.Data, nil
 }
 
-// GetAlertConfiguration получает конфигурацию алерта по ID
+// GetAlertConfiguration returns one alert configuration, or ErrNotFound. Samsara
+// has no route with the id in the path: one configuration is read with the ids
+// filter of the list.
 func (c *Client) GetAlertConfiguration(ctx context.Context, alertID string) (*AlertConfiguration, error) {
-	path := fmt.Sprintf("/alerts/configurations/%s", alertID)
-	resp, err := c.doRequest(ctx, http.MethodGet, path, nil)
+	if alertID == "" {
+		return nil, errors.New("samsara: alert configuration id is empty")
+	}
+	page, err := c.listAlertConfigurations(ctx, url.Values{"ids": {alertID}, "status": {"all"}})
 	if err != nil {
 		return nil, err
 	}
-	defer func() {
-		if closeErr := resp.Body.Close(); closeErr != nil && err == nil {
-			err = fmt.Errorf("failed to close response body: %w", closeErr)
+	for i := range page.Data {
+		if page.Data[i].ID == alertID {
+			return &page.Data[i], nil
 		}
-	}()
-
-	var alertResponse AlertConfigurationResponse
-	if err := json.NewDecoder(resp.Body).Decode(&alertResponse); err != nil {
-		return nil, fmt.Errorf("failed to decode response: %w", err)
 	}
-
-	return &alertResponse.Data, nil
+	return nil, fmt.Errorf("%w: alert configuration %s", ErrNotFound, alertID)
 }
 
-// UpdateAlertConfiguration обновляет существующую конфигурацию алерта
-func (c *Client) UpdateAlertConfiguration(ctx context.Context, alertID string, updates map[string]interface{}) (*AlertConfiguration, error) {
-	bodyBytes, err := json.Marshal(updates)
+// UpdateAlertConfiguration обновляет существующую конфигурацию алерта. Like
+// DeleteAlertConfiguration, it refuses an alert that is not only the caller's.
+func (c *Client) UpdateAlertConfiguration(ctx context.Context, alert AlertConfiguration, ownWebhookIDs []string, updates map[string]interface{}) (*AlertConfiguration, error) {
+	if err := alert.checkOwned(ownWebhookIDs); err != nil {
+		return nil, err
+	}
+	// Samsara reads the id from the body, not from the path.
+	payload := maps.Clone(updates)
+	if payload == nil {
+		payload = map[string]interface{}{}
+	}
+	payload["id"] = alert.ID
+	bodyBytes, err := json.Marshal(payload)
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal updates: %w", err)
 	}
 
-	path := fmt.Sprintf("/alerts/configurations/%s", alertID)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPatch, c.host+path, strings.NewReader(string(bodyBytes)))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPatch, c.host+alertConfigurationsPath, strings.NewReader(string(bodyBytes)))
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
@@ -1975,33 +1984,123 @@ func (c *Client) UpdateAlertConfiguration(ctx context.Context, alertID string, u
 	return &alertResponse.Data, nil
 }
 
-// DeleteAlertConfiguration удаляет конфигурацию алерта.
-// 404 не ошибка: конфигурации уже нет, а это и есть нужное состояние, поэтому
-// повторный проход уборки не валится на том, что кто-то удалил алерт руками.
-func (c *Client) DeleteAlertConfiguration(ctx context.Context, alertID string) error {
-	path := fmt.Sprintf("/alerts/configurations/%s", alertID)
-	resp, err := c.doRequest(ctx, http.MethodDelete, path, nil)
-	if err != nil {
-		if errors.Is(err, ErrNotFound) {
-			return nil
-		}
-		return err
-	}
-	defer func() {
-		if closeErr := resp.Body.Close(); closeErr != nil && err == nil {
-			err = fmt.Errorf("failed to close response body: %w", closeErr)
-		}
-	}()
+// ErrAlertNotOwned is returned, before any request, for a change or a delete of an
+// alert that does not send only to the caller's own webhooks.
+var ErrAlertNotOwned = errors.New("samsara: alert configuration does not belong to the caller")
 
+// WebhookIDs lists the webhooks the alert sends to. The alert may do more than
+// that: use SendsOnlyTo to decide whose it is.
+func (a AlertConfiguration) WebhookIDs() []string {
+	var out []string
+	for _, action := range a.Actions {
+		ids, _ := action.webhookIDs()
+		out = append(out, ids...)
+	}
+	return out
+}
+
+// SendsOnlyTo reports whether everything the alert does is known and goes to
+// webhookIDs: every action is a webhook action with a well-formed, non-empty list
+// of ids, and every id is in webhookIDs. Anything else, such as an e-mail action
+// added in the dashboard or an action this client does not know, makes it false.
+func (a AlertConfiguration) SendsOnlyTo(webhookIDs []string) bool {
+	for _, action := range a.Actions {
+		ids, ok := action.webhookIDs()
+		if !ok {
+			return false
+		}
+		for _, id := range ids {
+			if !slices.Contains(webhookIDs, id) {
+				return false
+			}
+		}
+	}
+	return len(a.Actions) > 0
+}
+
+func (a AlertConfiguration) checkOwned(ownWebhookIDs []string) error {
+	if a.ID == "" {
+		return errors.New("samsara: alert configuration id is empty")
+	}
+	if !a.SendsOnlyTo(ownWebhookIDs) {
+		return fmt.Errorf("%w: %s", ErrAlertNotOwned, a.ID)
+	}
 	return nil
 }
 
+// webhookIDs returns the ids of a webhook action, or false when the action is of
+// another type or its list is missing, empty or malformed.
+func (a AlertAction) webhookIDs() ([]string, bool) {
+	webhooks, ok := a.ActionParams["webhooks"].(map[string]interface{})
+	if !ok || a.ActionTypeID != ActionTypeWebhook {
+		return nil, false
+	}
+	var ids []string
+	switch list := webhooks["webhookIds"].(type) {
+	case []string: // built in Go
+		ids = list
+	case []interface{}: // read from JSON
+		for _, raw := range list {
+			id, _ := raw.(string) // not a text: empty, refused below
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 || slices.Contains(ids, "") {
+		return nil, false
+	}
+	return ids, true
+}
+
+// DeleteAlertConfiguration deletes an alert, as read from the account, that sends
+// only to ownWebhookIDs: the webhooks this caller registered itself. Any other
+// alert is refused with ErrAlertNotOwned. A name does not prove ownership: the
+// account's own alerts and those of another installation that uses the same API
+// key are in the same list.
+//
+// An alert that is already gone is not an error. Samsara answers 404 for that and
+// for a wrong address alike, so after a 404 the list is read to tell them apart.
+func (c *Client) DeleteAlertConfiguration(ctx context.Context, alert AlertConfiguration, ownWebhookIDs []string) error {
+	if err := alert.checkOwned(ownWebhookIDs); err != nil {
+		return err
+	}
+
+	resp, err := c.doRequest(ctx, http.MethodDelete, alertConfigurationsPath+"?"+url.Values{"id": {alert.ID}}.Encode(), nil)
+	if err == nil {
+		return resp.Body.Close()
+	}
+	if !errors.Is(err, ErrNotFound) {
+		return err
+	}
+
+	all, listErr := c.allAlertConfigurations(ctx, url.Values{"status": {"all"}})
+	if listErr != nil {
+		return fmt.Errorf("delete alert configuration %s: answered 404, and the list to confirm it failed: %v", alert.ID, listErr)
+	}
+	for i := range all {
+		if all[i].ID == alert.ID {
+			return fmt.Errorf("delete alert configuration %s: answered 404 but it is still in the account", alert.ID)
+		}
+	}
+	return nil
+}
+
+// alertConfigurationsPath is the one route for all alert configuration calls.
+const alertConfigurationsPath = "/alerts/configurations"
+
 // ListAlertConfigurations возвращает одну страницу конфигураций алертов.
 // cursor — pagination.endCursor из предыдущего ответа; пустая строка = первая страница.
-func (c *Client) ListAlertConfigurations(ctx context.Context, cursor string) (result *AlertConfigurationListResponse, err error) {
-	path := "/alerts/configurations"
+func (c *Client) ListAlertConfigurations(ctx context.Context, cursor string) (*AlertConfigurationListResponse, error) {
+	query := url.Values{}
 	if cursor != "" {
-		path = fmt.Sprintf("%s?after=%s", path, url.QueryEscape(cursor))
+		query.Set("after", cursor)
+	}
+	return c.listAlertConfigurations(ctx, query)
+}
+
+func (c *Client) listAlertConfigurations(ctx context.Context, query url.Values) (result *AlertConfigurationListResponse, err error) {
+	path := alertConfigurationsPath
+	if len(query) > 0 {
+		path += "?" + query.Encode()
 	}
 
 	resp, err := c.doRequest(ctx, http.MethodGet, path, nil)
@@ -2024,11 +2123,13 @@ func (c *Client) ListAlertConfigurations(ctx context.Context, cursor string) (re
 
 // GetAllAlertConfigurations проходит все страницы и возвращает конфигурации целиком.
 func (c *Client) GetAllAlertConfigurations(ctx context.Context) ([]AlertConfiguration, error) {
-	var all []AlertConfiguration
-	cursor := ""
+	return c.allAlertConfigurations(ctx, url.Values{})
+}
 
+func (c *Client) allAlertConfigurations(ctx context.Context, query url.Values) ([]AlertConfiguration, error) {
+	var all []AlertConfiguration
 	for {
-		page, err := c.ListAlertConfigurations(ctx, cursor)
+		page, err := c.listAlertConfigurations(ctx, query)
 		if err != nil {
 			return nil, err
 		}
@@ -2038,7 +2139,7 @@ func (c *Client) GetAllAlertConfigurations(ctx context.Context) ([]AlertConfigur
 		if !page.Pagination.HasNextPage || page.Pagination.EndCursor == "" {
 			return all, nil
 		}
-		cursor = page.Pagination.EndCursor
+		query.Set("after", page.Pagination.EndCursor)
 	}
 }
 

@@ -2,8 +2,11 @@ package samsara
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 )
 
@@ -114,15 +117,96 @@ func TestGetAllAlertConfigurations_StopsOnEmptyCursor(t *testing.T) {
 	}
 }
 
-// 404 на удаление означает "уже удалено" — уборка не должна на этом падать.
-func TestDeleteAlertConfiguration_404IsNotAnError(t *testing.T) {
-	client := newAlertTestClient(t, func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNotFound)
-		_, _ = w.Write([]byte(`{"message":"not found"}`))
-	})
+// alertAccount is a stand-in for an account with only the documented alert
+// routes: GET, PATCH and DELETE on /alerts/configurations, the id in the query or
+// the body. Any other address answers 404, as the real API does.
+type alertAccount struct {
+	alerts  []AlertConfiguration
+	noRoute bool // DELETE is not served: 404 although the alert is there
+	noList  bool
+}
 
-	if err := client.DeleteAlertConfiguration(context.Background(), "gone"); err != nil {
-		t.Fatalf("404 должен считаться успехом, получили: %v", err)
+func (a *alertAccount) serve(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path != "/alerts/configurations" || (r.Method == http.MethodDelete && a.noRoute) || (r.Method == http.MethodGet && a.noList) {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+	at := func(id string) int {
+		return slices.IndexFunc(a.alerts, func(c AlertConfiguration) bool { return c.ID == id })
+	}
+	switch r.Method {
+	case http.MethodGet:
+		var page AlertConfigurationListResponse
+		for _, c := range a.alerts {
+			if ids := r.URL.Query().Get("ids"); ids == "" || ids == c.ID {
+				page.Data = append(page.Data, c)
+			}
+		}
+		_ = json.NewEncoder(w).Encode(page)
+	case http.MethodPatch:
+		var body struct{ ID, Name string }
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		i := at(body.ID)
+		if i < 0 {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		a.alerts[i].Name = body.Name
+		_ = json.NewEncoder(w).Encode(AlertConfigurationResponse{Data: a.alerts[i]})
+	case http.MethodDelete:
+		i := at(r.URL.Query().Get("id"))
+		if i < 0 {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		a.alerts = slices.Delete(a.alerts, i, i+1)
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func alertTo(id string, webhookIDs ...string) AlertConfiguration {
+	return AlertConfiguration{ID: id, Name: "[TMS360] alert 1023", Actions: []AlertAction{{
+		ActionTypeID: ActionTypeWebhook,
+		ActionParams: map[string]interface{}{"webhooks": map[string]interface{}{"webhookIds": webhookIDs}},
+	}}}
+}
+
+func TestDeleteAlertConfiguration(t *testing.T) {
+	own := []string{"wh-own", "wh-own-before"}
+	cases := []struct {
+		name    string
+		account alertAccount
+		alert   AlertConfiguration
+		left    int
+		wantErr bool
+		refused bool
+	}{
+		{name: "own alert", account: alertAccount{alerts: []AlertConfiguration{alertTo("a", "wh-own"), alertTo("b", "wh-own")}}, alert: alertTo("a", "wh-own"), left: 1},
+		{name: "own alert, earlier webhook", account: alertAccount{alerts: []AlertConfiguration{alertTo("a", "wh-own-before")}}, alert: alertTo("a", "wh-own-before")},
+		{name: "already gone", alert: alertTo("a", "wh-own")},
+		{name: "404 but still there", account: alertAccount{alerts: []AlertConfiguration{alertTo("a", "wh-own")}, noRoute: true}, alert: alertTo("a", "wh-own"), left: 1, wantErr: true},
+		{name: "404 and no list either", account: alertAccount{noList: true}, alert: alertTo("a", "wh-own"), wantErr: true},
+		{name: "same name, another webhook", account: alertAccount{alerts: []AlertConfiguration{alertTo("a", "wh-other")}}, alert: alertTo("a", "wh-other"), left: 1, wantErr: true, refused: true},
+		{name: "own and another webhook", account: alertAccount{alerts: []AlertConfiguration{alertTo("a", "wh-own", "wh-other")}}, alert: alertTo("a", "wh-own", "wh-other"), left: 1, wantErr: true, refused: true},
+		{name: "no webhook", account: alertAccount{alerts: []AlertConfiguration{{ID: "a"}}}, alert: AlertConfiguration{ID: "a"}, left: 1, wantErr: true, refused: true},
+		{name: "no id", alert: alertTo("", "wh-own"), wantErr: true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			client := newAlertTestClient(t, c.account.serve)
+
+			err := client.DeleteAlertConfiguration(context.Background(), c.alert, own)
+
+			if (err != nil) != c.wantErr || errors.Is(err, ErrAlertNotOwned) != c.refused {
+				t.Fatalf("err = %v, want error %v, refused %v", err, c.wantErr, c.refused)
+			}
+			if errors.Is(err, ErrNotFound) {
+				t.Fatalf("a failed delete must not read as not found: %v", err)
+			}
+			if len(c.account.alerts) != c.left {
+				t.Fatalf("alerts left = %d, want %d", len(c.account.alerts), c.left)
+			}
+		})
 	}
 }
 
@@ -131,8 +215,77 @@ func TestDeleteAlertConfiguration_500StillFails(t *testing.T) {
 		w.WriteHeader(http.StatusInternalServerError)
 	})
 
-	if err := client.DeleteAlertConfiguration(context.Background(), "boom"); err == nil {
+	if err := client.DeleteAlertConfiguration(context.Background(), alertTo("boom", "wh-own"), []string{"wh-own"}); err == nil {
 		t.Fatal("500 должен возвращать ошибку")
+	}
+}
+
+// An alert with anything on it that is not a plain webhook action to the caller's
+// own webhooks is neither changed nor deleted. The actions are JSON, as read.
+func TestAlertWithOtherActionsIsLeftAlone(t *testing.T) {
+	const own = `{"actionTypeId":4,"actionParams":{"webhooks":{"webhookIds":["wh-own"]}}}`
+	cases := map[string]struct {
+		actions string
+		owned   bool
+	}{
+		"own webhook":                 {own, true},
+		"own webhook twice":           {own + "," + own, true},
+		"plus e-mail":                 {own + `,{"actionTypeId":1,"actionParams":{"recipients":[{"type":"email"}]}}`, false},
+		"e-mail first":                {`{"actionTypeId":1,"actionParams":{"recipients":[{"type":"email"}]}},` + own, false},
+		"plus SMS":                    {own + `,{"actionTypeId":2,"actionParams":{}}`, false},
+		"plus unknown type":           {own + `,{"actionTypeId":99,"actionParams":{"other":true}}`, false},
+		"unknown type, own id":        {`{"actionTypeId":99,"actionParams":{"webhooks":{"webhookIds":["wh-own"]}}}`, false},
+		"no type":                     {`{"actionParams":{"webhooks":{"webhookIds":["wh-own"]}}}`, false},
+		"plus webhook without params": {own + `,{"actionTypeId":4}`, false},
+		"webhooks is not an object":   {`{"actionTypeId":4,"actionParams":{"webhooks":["wh-own"]}}`, false},
+		"list missing":                {`{"actionTypeId":4,"actionParams":{"webhooks":{}}}`, false},
+		"list empty":                  {`{"actionTypeId":4,"actionParams":{"webhooks":{"webhookIds":[]}}}`, false},
+		"list null":                   {`{"actionTypeId":4,"actionParams":{"webhooks":{"webhookIds":null}}}`, false},
+		"list is a text":              {`{"actionTypeId":4,"actionParams":{"webhooks":{"webhookIds":"wh-own"}}}`, false},
+		"empty id":                    {`{"actionTypeId":4,"actionParams":{"webhooks":{"webhookIds":["wh-own",""]}}}`, false},
+		"number id":                   {`{"actionTypeId":4,"actionParams":{"webhooks":{"webhookIds":["wh-own",7]}}}`, false},
+		"null id":                     {`{"actionTypeId":4,"actionParams":{"webhooks":{"webhookIds":["wh-own",null]}}}`, false},
+		"no actions":                  {``, false},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			var alert AlertConfiguration
+			if err := json.Unmarshal([]byte(`{"id":"a","name":"before","actions":[`+c.actions+`]}`), &alert); err != nil {
+				t.Fatal(err)
+			}
+			account := alertAccount{alerts: []AlertConfiguration{alert}}
+			client := newAlertTestClient(t, account.serve)
+			ownIDs := []string{"wh-own", ""} // an empty own id must not open the check
+
+			_, updateErr := client.UpdateAlertConfiguration(context.Background(), alert, ownIDs, map[string]interface{}{"name": "after"})
+			if errors.Is(updateErr, ErrAlertNotOwned) == c.owned || (account.alerts[0].Name == "after") != c.owned {
+				t.Fatalf("update: err = %v, name = %q, owned %v", updateErr, account.alerts[0].Name, c.owned)
+			}
+			deleteErr := client.DeleteAlertConfiguration(context.Background(), alert, ownIDs)
+			if errors.Is(deleteErr, ErrAlertNotOwned) == c.owned || (len(account.alerts) == 0) != c.owned {
+				t.Fatalf("delete: err = %v, left %d, owned %v", deleteErr, len(account.alerts), c.owned)
+			}
+		})
+	}
+}
+
+func TestGetAndUpdateAlertConfiguration_UseTheDocumentedRoutes(t *testing.T) {
+	account := alertAccount{alerts: []AlertConfiguration{alertTo("a", "wh-own"), alertTo("b", "wh-own")}}
+	client := newAlertTestClient(t, account.serve)
+	updates := map[string]interface{}{"name": "renamed"}
+
+	if _, err := client.UpdateAlertConfiguration(context.Background(), account.alerts[1], []string{"wh-own"}, updates); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	if len(updates) != 1 {
+		t.Fatalf("the caller's map was changed: %v", updates)
+	}
+	got, err := client.GetAlertConfiguration(context.Background(), "b")
+	if err != nil || got.Name != "renamed" || len(account.alerts) != 2 {
+		t.Fatalf("got %+v, %v; alerts %d", got, err, len(account.alerts))
+	}
+	if _, err := client.GetAlertConfiguration(context.Background(), "gone"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("err = %v, want ErrNotFound", err)
 	}
 }
 

@@ -69,12 +69,12 @@ func TestPathForViewerRespectsPermissions(t *testing.T) {
 	}
 
 	visible := VisibleTypes(noAccounting)
-	if len(visible) != 4 {
-		t.Fatalf("visible without accounting = %v, want 4 types", visible)
+	if len(visible) != 6 {
+		t.Fatalf("visible without accounting = %v, want 6 types", visible)
 	}
 	for _, r := range visible {
-		if r == RecordDriverStatement || r == RecordOwnerStatement {
-			t.Fatalf("statement type %s leaked into VisibleTypes", r)
+		if r == RecordDriverStatement || r == RecordOwnerStatement || r == RecordToll {
+			t.Fatalf("statement/toll type %s leaked into VisibleTypes", r)
 		}
 	}
 
@@ -99,5 +99,37 @@ func TestPathForViewerRespectsPermissions(t *testing.T) {
 		if step == RecordTrip {
 			t.Fatalf("path %v stepped through unreadable TRIP", p)
 		}
+	}
+
+	// Phase 3 fuel, tolls and compliance docs (DEV-4682).
+	if p, ok := Path(RecordDriver, RecordFuel); !ok || len(p) != 3 || p[0] != RecordDriver || p[1] != RecordDriverStatement || p[2] != RecordFuel {
+		t.Fatalf("expected DRIVER -> DRIVER_STATEMENT -> FUEL, got %v (ok=%v)", p, ok)
+	}
+	if p, ok := Path(RecordDriver, RecordToll); !ok || len(p) != 3 || p[0] != RecordDriver || p[1] != RecordDriverStatement || p[2] != RecordToll {
+		t.Fatalf("expected DRIVER -> DRIVER_STATEMENT -> TOLL, got %v (ok=%v)", p, ok)
+	}
+
+	noFuel := func(r RecordType) bool {
+		return Permission(r) != "accounting.relay_fuel.view"
+	}
+	for _, r := range VisibleTypes(noFuel) {
+		if r == RecordFuel {
+			t.Fatalf("FUEL leaked into VisibleTypes without accounting.relay_fuel.view")
+		}
+	}
+	if _, ok := PathForViewer(RecordDriver, RecordFuel, noFuel); ok {
+		t.Fatal("expected no path to FUEL without accounting.relay_fuel.view")
+	}
+
+	noCompliance := func(r RecordType) bool {
+		return Permission(r) != "settings.compliance.view"
+	}
+	for _, r := range VisibleTypes(noCompliance) {
+		if r == RecordComplianceDoc {
+			t.Fatalf("COMPLIANCE_DOC leaked into VisibleTypes without settings.compliance.view")
+		}
+	}
+	if _, ok := PathForViewer(RecordDriver, RecordComplianceDoc, noCompliance); ok {
+		t.Fatal("expected no path to COMPLIANCE_DOC without settings.compliance.view")
 	}
 }

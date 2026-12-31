@@ -28,6 +28,12 @@ const (
 	RecordDriverStatement RecordType = "DRIVER_STATEMENT"
 	// RecordOwnerStatement is a truck owner settlement (TO-) in backend-accounting.
 	RecordOwnerStatement RecordType = "OWNER_STATEMENT"
+	// RecordFuel is a fuel purchase transaction in backend-accounting (DEV-4682).
+	RecordFuel RecordType = "FUEL"
+	// RecordToll is a toll crossing in backend-accounting (DEV-4682).
+	RecordToll RecordType = "TOLL"
+	// RecordComplianceDoc is a compliance document in tms-files (DEV-4682).
+	RecordComplianceDoc RecordType = "COMPLIANCE_DOC"
 )
 
 // Owning service names matching searchcatalog.
@@ -36,6 +42,7 @@ const (
 	ServiceTeams      = "tms-teams"
 	ServiceAuth       = "tms-auth"
 	ServiceAccounting = "backend-accounting"
+	ServiceFiles      = "tms-files"
 )
 
 // Hop identifiers used by walkers to dispatch each link to its owning service.
@@ -48,6 +55,12 @@ const (
 	HopOwnerStatementsByTrip    = "owner_statements_by_trip"
 	HopDriverStatementsByDriver = "driver_statements_by_driver"
 	HopOwnerStatementsByOwner   = "owner_statements_by_owner"
+	HopFuelByDriverStatement    = "fuel_by_driver_statement"
+	HopFuelByTruck              = "fuel_by_truck"
+	HopTollsByDriverStatement   = "tolls_by_driver_statement"
+	HopTollsByTruck             = "tolls_by_truck"
+	HopComplianceDocsByDriver   = "compliance_docs_by_driver"
+	HopComplianceDocsByTruck    = "compliance_docs_by_truck"
 )
 
 // AllRecordTypes lists every record type in canonical display order.
@@ -58,6 +71,9 @@ var AllRecordTypes = []RecordType{
 	RecordTrip,
 	RecordDriverStatement,
 	RecordOwnerStatement,
+	RecordFuel,
+	RecordToll,
+	RecordComplianceDoc,
 }
 
 // RecordMeta describes one record type: who owns its rows and which permission
@@ -76,6 +92,9 @@ var Records = map[RecordType]RecordMeta{
 	RecordTrip:            {Type: RecordTrip, Service: ServiceLoads, Permission: "shipments.trips.view"},
 	RecordDriverStatement: {Type: RecordDriverStatement, Service: ServiceAccounting, Permission: "accounting.pay_statements.view"},
 	RecordOwnerStatement:  {Type: RecordOwnerStatement, Service: ServiceAccounting, Permission: "accounting.pay_statements.view"},
+	RecordFuel:            {Type: RecordFuel, Service: ServiceAccounting, Permission: "accounting.relay_fuel.view"},
+	RecordToll:            {Type: RecordToll, Service: ServiceAccounting, Permission: "accounting.pay_statements.view"},
+	RecordComplianceDoc:   {Type: RecordComplianceDoc, Service: ServiceFiles, Permission: "settings.compliance.view"},
 }
 
 // IsValid reports whether r is a declared record type.
@@ -110,6 +129,12 @@ var Edges = []Edge{
 	{From: RecordTrip, To: RecordOwnerStatement, Hop: HopOwnerStatementsByTrip, Service: ServiceAccounting, Dated: false, Permission: "accounting.pay_statements.view"},
 	{From: RecordDriver, To: RecordDriverStatement, Hop: HopDriverStatementsByDriver, Service: ServiceAccounting, Dated: false, Permission: "accounting.pay_statements.view"},
 	{From: RecordOwner, To: RecordOwnerStatement, Hop: HopOwnerStatementsByOwner, Service: ServiceAccounting, Dated: false, Permission: "accounting.pay_statements.view"},
+	{From: RecordDriverStatement, To: RecordFuel, Hop: HopFuelByDriverStatement, Service: ServiceAccounting, Dated: false, Permission: "accounting.relay_fuel.view"},
+	{From: RecordTruck, To: RecordFuel, Hop: HopFuelByTruck, Service: ServiceAccounting, Dated: false, Permission: "accounting.relay_fuel.view"},
+	{From: RecordDriverStatement, To: RecordToll, Hop: HopTollsByDriverStatement, Service: ServiceAccounting, Dated: false, Permission: "accounting.pay_statements.view"},
+	{From: RecordTruck, To: RecordToll, Hop: HopTollsByTruck, Service: ServiceAccounting, Dated: false, Permission: "accounting.pay_statements.view"},
+	{From: RecordDriver, To: RecordComplianceDoc, Hop: HopComplianceDocsByDriver, Service: ServiceFiles, Dated: false, Permission: "settings.compliance.view"},
+	{From: RecordTruck, To: RecordComplianceDoc, Hop: HopComplianceDocsByTruck, Service: ServiceFiles, Dated: false, Permission: "settings.compliance.view"},
 }
 
 // Paths holds the fixed walk path for every ordered pair of distinct record
@@ -136,6 +161,12 @@ var Paths = map[[2]RecordType][]RecordType{
 	{RecordDriver, RecordTrip}:            {RecordDriver, RecordTrip},
 	{RecordDriver, RecordDriverStatement}: {RecordDriver, RecordDriverStatement},
 	{RecordDriver, RecordOwnerStatement}:  {RecordDriver, RecordTrip, RecordOwnerStatement},
+	{RecordDriver, RecordFuel}:            {RecordDriver, RecordDriverStatement, RecordFuel},
+	{RecordDriver, RecordToll}:            {RecordDriver, RecordDriverStatement, RecordToll},
+
+	// From FUEL / TOLL to DRIVER (prefer driver statement when readable, DEV-4682)
+	{RecordFuel, RecordDriver}: {RecordFuel, RecordDriverStatement, RecordDriver},
+	{RecordToll, RecordDriver}: {RecordToll, RecordDriverStatement, RecordDriver},
 
 	// From TRIP
 	{RecordTrip, RecordTruck}:           {RecordTrip, RecordTruck},
@@ -181,7 +212,8 @@ func FindEdge(from, to RecordType) (Edge, bool) {
 	return Edge{}, false
 }
 
-// Path returns a copy of the fixed path from `from` to `to`.
+// Path returns a copy of the fixed path from `from` to `to`, falling back to
+// deterministic shortest BFS over Edges for pairs not explicitly pinned in Paths.
 // When from == to, it returns a single-element slice [from].
 func Path(from, to RecordType) ([]RecordType, bool) {
 	if !from.IsValid() || !to.IsValid() {
@@ -190,13 +222,12 @@ func Path(from, to RecordType) ([]RecordType, bool) {
 	if from == to {
 		return []RecordType{from}, true
 	}
-	p, ok := Paths[[2]RecordType{from, to}]
-	if !ok {
-		return nil, false
+	if p, ok := Paths[[2]RecordType{from, to}]; ok {
+		out := make([]RecordType, len(p))
+		copy(out, p)
+		return out, true
 	}
-	out := make([]RecordType, len(p))
-	copy(out, p)
-	return out, true
+	return bfsReadablePath(from, to, func(RecordType) bool { return true })
 }
 
 // PathForViewer returns a path from `from` to `to` using only record types the

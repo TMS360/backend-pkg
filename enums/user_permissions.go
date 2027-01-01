@@ -258,6 +258,12 @@ const (
 	PermWorkspacesTemplatesView   UserPermissionEnum = "workspaces.templates.view"
 	PermWorkspacesTemplatesCreate UserPermissionEnum = "workspaces.templates.create"
 	PermWorkspacesTemplatesEdit   UserPermissionEnum = "workspaces.templates.edit"
+	// workspaces.directory gates the company People directory (DEV-3968):
+	//   - workspaces.directory.view lists directory people and unmasked contact fields (email/phones) in CSV export;
+	//   - workspaces.directory.edit creates, edits, archives, links and unlinks directory people.
+	// Granting the whole "workspaces" module implies both via hierarchical prefix matching.
+	PermWorkspacesDirectoryView UserPermissionEnum = "workspaces.directory.view"
+	PermWorkspacesDirectoryEdit UserPermissionEnum = "workspaces.directory.edit"
 
 	// PermTripFinancialsEdit (DEV-1256) gates the hand-typed trip miles /
 	// gross-rate override (DEV-1257). It lives OUTSIDE the auto-granted module set
@@ -963,6 +969,9 @@ var PermissionCatalog = []PermissionCatalogEntry{
 	// create instantiates one (DEV-1385). DEV-4171: the reserved "edit" was
 	// removed from the role editor — no server checks it.
 	{Code: "workspaces.templates", ParentCode: "workspaces", Label: "Board templates", Actions: []string{"view", "create"}},
+	// workspaces.directory gates the company People directory (DEV-3968):
+	// view lists directory people and unmasked contacts, edit manages entries.
+	{Code: "workspaces.directory", ParentCode: "workspaces", Label: "People directory", Actions: []string{"view", "edit"}},
 
 	// === dashboard entities ===
 	{Code: "dashboard.stats", ParentCode: "dashboard", Label: "Stats", Actions: []string{"view"}},

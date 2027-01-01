@@ -32,6 +32,10 @@ func TestTransientPGError_Classification(t *testing.T) {
 	if _, ok := transientPGError(pgErr("53300")); ok {
 		t.Fatal("53300 must stay loud, not be treated as transient")
 	}
+	// 57014 (query_canceled / statement_timeout, DEV-6897) must stay loud in Bugsink.
+	if _, ok := transientPGError(pgErr("57014")); ok {
+		t.Fatal("57014 must stay loud, not be treated as transient")
+	}
 	// A unique-violation is a genuine fault — not transient.
 	if _, ok := transientPGError(pgErr("23505")); ok {
 		t.Fatal("23505 must not be treated as transient")

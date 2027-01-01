@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/TMS360/backend-pkg/observability"
 	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm/logger"
 )
@@ -68,7 +69,7 @@ func (*redactedLogger) ParamsFilter(_ context.Context, sql string, _ ...interfac
 	return sql, nil
 }
 
-func (l *redactedLogger) Trace(_ context.Context, begin time.Time, fc func() (string, int64), err error) {
+func (l *redactedLogger) Trace(ctx context.Context, begin time.Time, fc func() (string, int64), err error) {
 	if l.level <= logger.Silent {
 		return
 	}
@@ -77,7 +78,19 @@ func (l *redactedLogger) Trace(_ context.Context, begin time.Time, fc func() (st
 	switch {
 	case err != nil && l.level >= logger.Error && !errors.Is(err, logger.ErrRecordNotFound):
 		sql, rows := fc()
-		l.out.Printf("%s %s\n[%.3fms] [rows:%s] %s", caller(), RedactDBError(err), ms, rowCount(rows), placeholders(sql))
+		callSite := caller()
+		l.out.Printf("%s %s\n[%.3fms] [rows:%s] %s", callSite, RedactDBError(err), ms, rowCount(rows), placeholders(sql))
+		if IsStatementTimeoutError(err) {
+			observability.CaptureWithTags(
+				ctx,
+				fmt.Errorf("postgres statement_timeout: %s", placeholders(sql)),
+				map[string]string{
+					"sqlstate":   PgQueryCanceledCode,
+					"caller":     callSite,
+					"elapsed_ms": strconv.FormatInt(elapsed.Milliseconds(), 10),
+				},
+			)
+		}
 	case elapsed > slowStatement && l.level >= logger.Warn:
 		sql, rows := fc()
 		l.out.Printf("%s SLOW SQL >= %v\n[%.3fms] [rows:%s] %s", caller(), slowStatement, ms, rowCount(rows), placeholders(sql))

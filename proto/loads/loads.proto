@@ -388,6 +388,13 @@ service LoadsService {
   // "Not his fault" and imported loads), average POD upload lag in hours, and
   // active customer ban counts (0 when driver_customer_bans does not exist).
   rpc GetDriverScorecardLoadSignals(GetDriverScorecardLoadSignalsRequest) returns (GetDriverScorecardLoadSignalsResponse);
+
+  // ── Mid-trip crew equipment swap guard (used by backend-teams, DEV-6861) ──
+  // Checks whether swapping a crew's truck or trailer is allowed while the crew
+  // has a live trip (DISPATCHED or beyond). Runs the same compliance and
+  // asset-status gates as SendToDriver inside backend-load so backend-teams
+  // needs no direct connection to backend-files. Read-only.
+  rpc CheckCrewEquipmentSwap(CheckCrewEquipmentSwapRequest) returns (CheckCrewEquipmentSwapResponse);
 }
 
 message DriverHasActiveTripRequest {
@@ -1828,4 +1835,28 @@ message DriverScorecardLoadSignal {
 
 message GetDriverScorecardLoadSignalsResponse {
   repeated DriverScorecardLoadSignal drivers = 1;
+}
+
+// ── Mid-trip crew equipment swap guard (DEV-6861) ───────────────────────────
+
+message CheckCrewEquipmentSwapRequest {
+  string company_id = 1;
+  string crew_id = 2;
+  // Newly assigned truck UUID (empty if truck is unchanged or cleared).
+  string truck_id = 3;
+  // Newly assigned trailer UUID (empty if trailer is unchanged or cleared).
+  string trailer_id = 4;
+}
+
+message CheckCrewEquipmentSwapResponse {
+  // True when a live trip (DISPATCHED+) of this crew blocks the new equipment.
+  bool blocked = 1;
+  // Headline conflict code (COMPLIANCE_BLOCKED, ASSET_OUT_OF_SERVICE, ASSET_RETIRED).
+  string code = 2;
+  // User-facing blocking reason suitable for the Teams page error toast.
+  string message = 3;
+  // All block codes in play (e.g. ["COMPLIANCE_BLOCKED", "ASSET_OUT_OF_SERVICE"]).
+  repeated string blocks = 4;
+  // JSON-encoded GraphQL extensions map matching SendToDriver's 409 shape.
+  string extensions_json = 5;
 }

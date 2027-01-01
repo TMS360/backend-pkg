@@ -73,6 +73,7 @@ const (
 	LoadsService_GetLoadDispatchFacts_FullMethodName           = "/loads.LoadsService/GetLoadDispatchFacts"
 	LoadsService_GetDriverScorecardLoadSignals_FullMethodName  = "/loads.LoadsService/GetDriverScorecardLoadSignals"
 	LoadsService_ListCompanyRecordIDs_FullMethodName           = "/loads.LoadsService/ListCompanyRecordIDs"
+	LoadsService_CheckCrewEquipmentSwap_FullMethodName         = "/loads.LoadsService/CheckCrewEquipmentSwap"
 )
 
 // LoadsServiceClient is the client API for LoadsService service.
@@ -149,6 +150,7 @@ type LoadsServiceClient interface {
 	// Returns trips eligible for MANUAL addition to a Driver Pay Statement:
 	//   - trips.main_driver_id == driver_id
 	//   - shipment.status IN (DELIVERED, COMPLETED, READY_FOR_BILLING, INVOICED, PAID, TONU)
+	//
 	// No period filter (unlike GetTripsForPayBatch). Caller (accounting) performs
 	// busy-statement / busy-batch exclusion in-memory after the response, so the
 	// request stays minimal.
@@ -308,6 +310,7 @@ type LoadsServiceClient interface {
 	//     one from the newest stretch's first day. Anything else writes nothing.
 	//   - one open segment, never closed, dated after the beginning of time, and
 	//     at most one Truck-column number: its start moves to the zero instant.
+	//
 	// A segment a person wrote is never rebuilt. company_id is explicit, same
 	// contract as MatchTollRows.
 	ApplyTollDeviceHistory(ctx context.Context, in *ApplyTollDeviceHistoryRequest, opts ...grpc.CallOption) (*ApplyTollDeviceHistoryResponse, error)
@@ -389,6 +392,12 @@ type LoadsServiceClient interface {
 	// is an answer, not an error. company_id is passed explicitly, same contract
 	// as GetTruckOwnersByTruckIDs. Read-only.
 	ListCompanyRecordIDs(ctx context.Context, in *ListCompanyRecordIDsRequest, opts ...grpc.CallOption) (*ListCompanyRecordIDsResponse, error)
+	// ── Mid-trip crew equipment swap guard (used by backend-teams, DEV-6861) ──
+	// Checks whether swapping a crew's truck or trailer is allowed while the crew
+	// has a live trip (DISPATCHED or beyond). Runs the same compliance and
+	// asset-status gates as SendToDriver inside backend-load so backend-teams
+	// needs no direct connection to backend-files. Read-only.
+	CheckCrewEquipmentSwap(ctx context.Context, in *CheckCrewEquipmentSwapRequest, opts ...grpc.CallOption) (*CheckCrewEquipmentSwapResponse, error)
 }
 
 type loadsServiceClient struct {
@@ -908,6 +917,16 @@ func (c *loadsServiceClient) ListCompanyRecordIDs(ctx context.Context, in *ListC
 	return out, nil
 }
 
+func (c *loadsServiceClient) CheckCrewEquipmentSwap(ctx context.Context, in *CheckCrewEquipmentSwapRequest, opts ...grpc.CallOption) (*CheckCrewEquipmentSwapResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CheckCrewEquipmentSwapResponse)
+	err := c.cc.Invoke(ctx, LoadsService_CheckCrewEquipmentSwap_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // LoadsServiceServer is the server API for LoadsService service.
 // All implementations must embed UnimplementedLoadsServiceServer
 // for forward compatibility.
@@ -982,6 +1001,7 @@ type LoadsServiceServer interface {
 	// Returns trips eligible for MANUAL addition to a Driver Pay Statement:
 	//   - trips.main_driver_id == driver_id
 	//   - shipment.status IN (DELIVERED, COMPLETED, READY_FOR_BILLING, INVOICED, PAID, TONU)
+	//
 	// No period filter (unlike GetTripsForPayBatch). Caller (accounting) performs
 	// busy-statement / busy-batch exclusion in-memory after the response, so the
 	// request stays minimal.
@@ -1141,6 +1161,7 @@ type LoadsServiceServer interface {
 	//     one from the newest stretch's first day. Anything else writes nothing.
 	//   - one open segment, never closed, dated after the beginning of time, and
 	//     at most one Truck-column number: its start moves to the zero instant.
+	//
 	// A segment a person wrote is never rebuilt. company_id is explicit, same
 	// contract as MatchTollRows.
 	ApplyTollDeviceHistory(context.Context, *ApplyTollDeviceHistoryRequest) (*ApplyTollDeviceHistoryResponse, error)
@@ -1222,6 +1243,12 @@ type LoadsServiceServer interface {
 	// is an answer, not an error. company_id is passed explicitly, same contract
 	// as GetTruckOwnersByTruckIDs. Read-only.
 	ListCompanyRecordIDs(context.Context, *ListCompanyRecordIDsRequest) (*ListCompanyRecordIDsResponse, error)
+	// ── Mid-trip crew equipment swap guard (used by backend-teams, DEV-6861) ──
+	// Checks whether swapping a crew's truck or trailer is allowed while the crew
+	// has a live trip (DISPATCHED or beyond). Runs the same compliance and
+	// asset-status gates as SendToDriver inside backend-load so backend-teams
+	// needs no direct connection to backend-files. Read-only.
+	CheckCrewEquipmentSwap(context.Context, *CheckCrewEquipmentSwapRequest) (*CheckCrewEquipmentSwapResponse, error)
 	mustEmbedUnimplementedLoadsServiceServer()
 }
 
@@ -1381,6 +1408,9 @@ func (UnimplementedLoadsServiceServer) GetDriverScorecardLoadSignals(context.Con
 }
 func (UnimplementedLoadsServiceServer) ListCompanyRecordIDs(context.Context, *ListCompanyRecordIDsRequest) (*ListCompanyRecordIDsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListCompanyRecordIDs not implemented")
+}
+func (UnimplementedLoadsServiceServer) CheckCrewEquipmentSwap(context.Context, *CheckCrewEquipmentSwapRequest) (*CheckCrewEquipmentSwapResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CheckCrewEquipmentSwap not implemented")
 }
 func (UnimplementedLoadsServiceServer) mustEmbedUnimplementedLoadsServiceServer() {}
 func (UnimplementedLoadsServiceServer) testEmbeddedByValue()                      {}
@@ -2296,6 +2326,24 @@ func _LoadsService_ListCompanyRecordIDs_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _LoadsService_CheckCrewEquipmentSwap_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CheckCrewEquipmentSwapRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LoadsServiceServer).CheckCrewEquipmentSwap(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LoadsService_CheckCrewEquipmentSwap_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LoadsServiceServer).CheckCrewEquipmentSwap(ctx, req.(*CheckCrewEquipmentSwapRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // LoadsService_ServiceDesc is the grpc.ServiceDesc for LoadsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -2498,6 +2546,10 @@ var LoadsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListCompanyRecordIDs",
 			Handler:    _LoadsService_ListCompanyRecordIDs_Handler,
+		},
+		{
+			MethodName: "CheckCrewEquipmentSwap",
+			Handler:    _LoadsService_CheckCrewEquipmentSwap_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

@@ -2,11 +2,13 @@ package postgresql
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"io"
 	"log"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -29,6 +31,9 @@ import (
 const (
 	defaultPostgresMaxOpenConns = 8
 	defaultPostgresMaxIdleConns = 2
+	// DefaultStatementTimeout is the per-statement execution cap applied to
+	// service connections when DB_STATEMENT_TIMEOUT is unset (DEV-6897).
+	DefaultStatementTimeout = 30 * time.Second
 )
 
 // connDSNOptions are the connection settings appended to every DSN.
@@ -79,13 +84,101 @@ func EnsureDatabase(cfg config.PostgresSQLConfig) error {
 	return nil
 }
 
+// ResolveStatementTimeout parses cfg.StatementTimeout into a duration for
+// PostgreSQL's statement_timeout runtime parameter (DEV-6897).
+//
+//   - "" (unset)                              -> DefaultStatementTimeout (30s)
+//   - "0", "0s", "0ms", "off", "none", "disabled" -> 0 (limit disabled)
+//   - non-negative integer (e.g. "30000")     -> milliseconds
+//   - Go duration (e.g. "30s", "500ms")       -> parsed duration
+//
+// Sub-millisecond positive durations clamp to 1ms so they never silently turn
+// into 0 (unlimited). Negative or invalid values return an error.
+func ResolveStatementTimeout(raw string) (time.Duration, error) {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return DefaultStatementTimeout, nil
+	}
+	switch strings.ToLower(s) {
+	case "0", "off", "none", "disabled":
+		return 0, nil
+	}
+	if ms, err := strconv.ParseInt(s, 10, 64); err == nil {
+		if ms < 0 {
+			return 0, fmt.Errorf("invalid DB_STATEMENT_TIMEOUT %q: must be >= 0", raw)
+		}
+		return time.Duration(ms) * time.Millisecond, nil
+	}
+	d, err := time.ParseDuration(s)
+	if err != nil {
+		return 0, fmt.Errorf("invalid DB_STATEMENT_TIMEOUT %q: %w", raw, err)
+	}
+	if d < 0 {
+		return 0, fmt.Errorf("invalid DB_STATEMENT_TIMEOUT %q: must be >= 0", raw)
+	}
+	if d > 0 && d < time.Millisecond {
+		return time.Millisecond, nil
+	}
+	return d, nil
+}
+
+// AppDSN builds the DSN for normal service traffic plus connDSNOptions and,
+// when ResolveStatementTimeout > 0, the Postgres runtime parameter
+// statement_timeout in milliseconds (DEV-6897).
+func AppDSN(cfg config.PostgresSQLConfig) (string, error) {
+	timeout, err := ResolveStatementTimeout(cfg.StatementTimeout)
+	if err != nil {
+		return "", err
+	}
+	dsn := fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s sslmode=%s TimeZone=%s %s",
+		cfg.Host, cfg.User, cfg.Password, cfg.DBName, cfg.Port, cfg.SSLMode, cfg.TimeZone, connDSNOptions)
+	if timeout > 0 {
+		dsn = fmt.Sprintf("%s statement_timeout=%d", dsn, timeout.Milliseconds())
+	}
+	return dsn, nil
+}
+
+// DirectDSN builds a direct DSN without statement_timeout for
+// schema migrations and maintenance commands (DEV-6897).
+func DirectDSN(cfg config.PostgresSQLConfig) string {
+	return fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s sslmode=%s TimeZone=%s %s",
+		cfg.Host, cfg.User, cfg.Password, cfg.DBName, cfg.Port, cfg.SSLMode, cfg.TimeZone, connDSNOptions)
+}
+
+// NewMigrationClient opens a direct PostgreSQL *sql.DB connection with
+// statement_timeout disabled so long-running schema migrations are never cut
+// short by the service query limit (DEV-6897). Caller must close the returned
+// *sql.DB when migrations finish.
+func NewMigrationClient(cfg config.PostgresSQLConfig) (*sql.DB, error) {
+	pgxCfg, err := pgx.ParseConfig(DirectDSN(cfg))
+	if err != nil {
+		return nil, fmt.Errorf("parse migration postgres dsn: %w", err)
+	}
+	pgxCfg.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
+	return stdlib.OpenDB(*pgxCfg), nil
+}
+
+func formatStatementTimeout(d time.Duration) string {
+	if d <= 0 {
+		return "off"
+	}
+	return d.String()
+}
+
 func NewClient(cfg config.PostgresSQLConfig) (*gorm.DB, error) {
 	if err := EnsureDatabase(cfg); err != nil {
 		log.Fatalf("%v", err)
 	}
 
-	dsn := fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s sslmode=%s TimeZone=%s %s",
-		cfg.Host, cfg.User, cfg.Password, cfg.DBName, cfg.Port, cfg.SSLMode, cfg.TimeZone, connDSNOptions)
+	timeout, err := ResolveStatementTimeout(cfg.StatementTimeout)
+	if err != nil {
+		log.Fatalf("%v", err)
+	}
+	dsn, err := AppDSN(cfg)
+	if err != nil {
+		log.Fatalf("%v", err)
+	}
+	log.Printf("postgres app traffic: %s:%s statement_timeout=%s", cfg.Host, cfg.Port, formatStatementTimeout(timeout))
 
 	db, err := openGorm(dsn)
 	if err != nil {
@@ -196,7 +289,21 @@ const (
 	PgCheckViolationCode = "23514"
 	// PgExclusionViolationCode is the PostgreSQL error code for exclusion constraint violation.
 	PgExclusionViolationCode = "23P01"
+	// PgQueryCanceledCode is the PostgreSQL error code for query_canceled,
+	// including statement_timeout cancellations (DEV-6897).
+	PgQueryCanceledCode = "57014"
 )
+
+// IsStatementTimeoutError reports whether err (anywhere in its wrap chain) is
+// a PostgreSQL statement_timeout cancellation (SQLSTATE 57014, DEV-6897).
+func IsStatementTimeoutError(err error) bool {
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) {
+		return false
+	}
+	return pgErr.Code == PgQueryCanceledCode &&
+		strings.Contains(strings.ToLower(pgErr.Message), "statement timeout")
+}
 
 // IsUniqueConstraintError checks if the error is a PostgreSQL unique constraint violation.
 func IsUniqueConstraintError(err error) bool {

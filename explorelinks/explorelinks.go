@@ -254,6 +254,10 @@ type Edge struct {
 	Service    string
 	Dated      bool
 	Permission string
+	// Through names an intermediate record type whose backing table joins From
+	// and To (for example WORK_ORDER <-> VENDOR joins through VENDOR_BILL). A
+	// viewer must also be able to read Through to traverse this edge.
+	Through RecordType
 }
 
 // Edges is the canonical list of links between record types.
@@ -312,7 +316,7 @@ var Edges = []Edge{
 	{From: RecordDriver, To: RecordComplianceDoc, Hop: HopComplianceDocsByDriver, Service: ServiceFiles, Dated: false, Permission: "settings.compliance.view"},
 	{From: RecordTruck, To: RecordComplianceDoc, Hop: HopComplianceDocsByTruck, Service: ServiceFiles, Dated: false, Permission: "settings.compliance.view"},
 	// Phase 5 accounting and vendor types (DEV-6139).
-	{From: RecordWorkOrder, To: RecordVendor, Hop: HopVendorsByWorkOrder, Service: ServiceAccounting, Dated: false, Permission: "accounting.vendors.view"},
+	{From: RecordWorkOrder, To: RecordVendor, Hop: HopVendorsByWorkOrder, Service: ServiceAccounting, Dated: false, Permission: "accounting.vendors.view", Through: RecordVendorBill},
 	{From: RecordVendor, To: RecordVendorBill, Hop: HopVendorBillsByVendor, Service: ServiceAccounting, Dated: false, Permission: "accounting.vendor_bills.view"},
 	{From: RecordWorkOrder, To: RecordVendorBill, Hop: HopVendorBillsByWorkOrder, Service: ServiceAccounting, Dated: false, Permission: "accounting.vendor_bills.view"},
 	{From: RecordCase, To: RecordVendorBill, Hop: HopVendorBillsByCase, Service: ServiceAccounting, Dated: false, Permission: "accounting.vendor_bills.view"},
@@ -404,6 +408,7 @@ func FindEdge(from, to RecordType) (Edge, bool) {
 				Service:    e.Service,
 				Dated:      e.Dated,
 				Permission: Permission(to),
+				Through:    e.Through,
 			}, true
 		}
 	}
@@ -448,9 +453,32 @@ func PathForViewer(from, to RecordType, canRead func(RecordType) bool) ([]Record
 	return bfsReadablePath(from, to, canRead)
 }
 
+// EdgeReadable reports whether a viewer with canRead may traverse the direct
+// edge between from and to. Both endpoints and any Through intermediate type
+// must be readable.
+func EdgeReadable(from, to RecordType, canRead func(RecordType) bool) bool {
+	if canRead == nil {
+		return false
+	}
+	e, ok := FindEdge(from, to)
+	if !ok {
+		return false
+	}
+	if !canRead(from) || !canRead(to) {
+		return false
+	}
+	if e.Through != "" && !canRead(e.Through) {
+		return false
+	}
+	return true
+}
+
 func allReadable(path []RecordType, canRead func(RecordType) bool) bool {
-	for _, r := range path {
+	for i, r := range path {
 		if !canRead(r) {
+			return false
+		}
+		if i > 0 && !EdgeReadable(path[i-1], r, canRead) {
 			return false
 		}
 	}
@@ -465,7 +493,7 @@ func bfsReadablePath(from, to RecordType, canRead func(RecordType) bool) ([]Reco
 		queue = queue[1:]
 		last := cur[len(cur)-1]
 		for _, next := range neighbors(last) {
-			if visited[next] || !canRead(next) {
+			if visited[next] || !EdgeReadable(last, next, canRead) {
 				continue
 			}
 			nextPath := make([]RecordType, len(cur)+1)

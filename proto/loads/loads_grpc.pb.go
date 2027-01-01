@@ -70,6 +70,7 @@ const (
 	LoadsService_GetTruckSamsaraMiles_FullMethodName           = "/loads.LoadsService/GetTruckSamsaraMiles"
 	LoadsService_GetAssetComplianceFacts_FullMethodName        = "/loads.LoadsService/GetAssetComplianceFacts"
 	LoadsService_ApplyDriverAnswer_FullMethodName              = "/loads.LoadsService/ApplyDriverAnswer"
+	LoadsService_CheckCrewEquipmentSwap_FullMethodName         = "/loads.LoadsService/CheckCrewEquipmentSwap"
 )
 
 // LoadsServiceClient is the client API for LoadsService service.
@@ -372,6 +373,12 @@ type LoadsServiceClient interface {
 	// decides whether the tap counts and returns the toast the member sees.
 	// Idempotent per tap_id. company_id is passed explicitly.
 	ApplyDriverAnswer(ctx context.Context, in *ApplyDriverAnswerRequest, opts ...grpc.CallOption) (*ApplyDriverAnswerResponse, error)
+	// ── Mid-trip crew equipment swap guard (used by backend-teams, DEV-6861) ──
+	// Checks whether swapping a crew's truck or trailer is allowed while the crew
+	// has a live trip (DISPATCHED or beyond). Runs the same compliance and
+	// asset-status gates as SendToDriver inside backend-load so backend-teams
+	// needs no direct connection to backend-files. Read-only.
+	CheckCrewEquipmentSwap(ctx context.Context, in *CheckCrewEquipmentSwapRequest, opts ...grpc.CallOption) (*CheckCrewEquipmentSwapResponse, error)
 }
 
 type loadsServiceClient struct {
@@ -861,6 +868,16 @@ func (c *loadsServiceClient) ApplyDriverAnswer(ctx context.Context, in *ApplyDri
 	return out, nil
 }
 
+func (c *loadsServiceClient) CheckCrewEquipmentSwap(ctx context.Context, in *CheckCrewEquipmentSwapRequest, opts ...grpc.CallOption) (*CheckCrewEquipmentSwapResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CheckCrewEquipmentSwapResponse)
+	err := c.cc.Invoke(ctx, LoadsService_CheckCrewEquipmentSwap_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // LoadsServiceServer is the server API for LoadsService service.
 // All implementations must embed UnimplementedLoadsServiceServer
 // for forward compatibility.
@@ -1161,6 +1178,12 @@ type LoadsServiceServer interface {
 	// decides whether the tap counts and returns the toast the member sees.
 	// Idempotent per tap_id. company_id is passed explicitly.
 	ApplyDriverAnswer(context.Context, *ApplyDriverAnswerRequest) (*ApplyDriverAnswerResponse, error)
+	// ── Mid-trip crew equipment swap guard (used by backend-teams, DEV-6861) ──
+	// Checks whether swapping a crew's truck or trailer is allowed while the crew
+	// has a live trip (DISPATCHED or beyond). Runs the same compliance and
+	// asset-status gates as SendToDriver inside backend-load so backend-teams
+	// needs no direct connection to backend-files. Read-only.
+	CheckCrewEquipmentSwap(context.Context, *CheckCrewEquipmentSwapRequest) (*CheckCrewEquipmentSwapResponse, error)
 	mustEmbedUnimplementedLoadsServiceServer()
 }
 
@@ -1311,6 +1334,9 @@ func (UnimplementedLoadsServiceServer) GetAssetComplianceFacts(context.Context, 
 }
 func (UnimplementedLoadsServiceServer) ApplyDriverAnswer(context.Context, *ApplyDriverAnswerRequest) (*ApplyDriverAnswerResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ApplyDriverAnswer not implemented")
+}
+func (UnimplementedLoadsServiceServer) CheckCrewEquipmentSwap(context.Context, *CheckCrewEquipmentSwapRequest) (*CheckCrewEquipmentSwapResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CheckCrewEquipmentSwap not implemented")
 }
 func (UnimplementedLoadsServiceServer) mustEmbedUnimplementedLoadsServiceServer() {}
 func (UnimplementedLoadsServiceServer) testEmbeddedByValue()                      {}
@@ -2172,6 +2198,24 @@ func _LoadsService_ApplyDriverAnswer_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _LoadsService_CheckCrewEquipmentSwap_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CheckCrewEquipmentSwapRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LoadsServiceServer).CheckCrewEquipmentSwap(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LoadsService_CheckCrewEquipmentSwap_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LoadsServiceServer).CheckCrewEquipmentSwap(ctx, req.(*CheckCrewEquipmentSwapRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // LoadsService_ServiceDesc is the grpc.ServiceDesc for LoadsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -2362,6 +2406,10 @@ var LoadsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ApplyDriverAnswer",
 			Handler:    _LoadsService_ApplyDriverAnswer_Handler,
+		},
+		{
+			MethodName: "CheckCrewEquipmentSwap",
+			Handler:    _LoadsService_CheckCrewEquipmentSwap_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

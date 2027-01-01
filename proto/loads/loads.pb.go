@@ -4988,9 +4988,13 @@ type GetCustomerLoadStatsRequest struct {
 	PeriodTo   *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=period_to,json=periodTo,proto3,oneof" json:"period_to,omitempty"`
 	// Start of the 8-month monthly-trend window (month-truncated). The trend is
 	// always the trailing 8 months, independent of the period window above.
-	TrendFrom     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=trend_from,json=trendFrom,proto3" json:"trend_from,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	TrendFrom *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=trend_from,json=trendFrom,proto3" json:"trend_from,omitempty"`
+	// When true, the server skips the company-wide load count and returns
+	// company_active_loads = 0. Used by background jobs (e.g. customer grade
+	// rollup) that do not need the company denominator (DEV-6894).
+	SkipCompanyTotal bool `protobuf:"varint,6,opt,name=skip_company_total,json=skipCompanyTotal,proto3" json:"skip_company_total,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *GetCustomerLoadStatsRequest) Reset() {
@@ -5056,6 +5060,13 @@ func (x *GetCustomerLoadStatsRequest) GetTrendFrom() *timestamppb.Timestamp {
 		return x.TrendFrom
 	}
 	return nil
+}
+
+func (x *GetCustomerLoadStatsRequest) GetSkipCompanyTotal() bool {
+	if x != nil {
+		return x.SkipCompanyTotal
+	}
+	return false
 }
 
 type GetCustomerLoadStatsResponse struct {
@@ -10010,7 +10021,7 @@ const file_loads_loads_proto_rawDesc = "" +
 	"\aaddress\x18\x01 \x01(\tR\aaddress\x12#\n" +
 	"\rfacility_name\x18\x02 \x01(\tR\ffacilityName\x12.\n" +
 	"\x04date\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x04date\x12\x1b\n" +
-	"\tstop_type\x18\x04 \x01(\tR\bstopType\"\xb6\x02\n" +
+	"\tstop_type\x18\x04 \x01(\tR\bstopType\"\xe4\x02\n" +
 	"\x1bGetCustomerLoadStatsRequest\x12\x1d\n" +
 	"\n" +
 	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x1f\n" +
@@ -10020,7 +10031,8 @@ const file_loads_loads_proto_rawDesc = "" +
 	"periodFrom\x88\x01\x01\x12<\n" +
 	"\tperiod_to\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampH\x01R\bperiodTo\x88\x01\x01\x129\n" +
 	"\n" +
-	"trend_from\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\ttrendFromB\x0e\n" +
+	"trend_from\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\ttrendFrom\x12,\n" +
+	"\x12skip_company_total\x18\x06 \x01(\bR\x10skipCompanyTotalB\x0e\n" +
 	"\f_period_fromB\f\n" +
 	"\n" +
 	"_period_to\"\xa9\x02\n" +

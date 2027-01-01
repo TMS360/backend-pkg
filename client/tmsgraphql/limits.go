@@ -23,6 +23,7 @@ import (
 const (
 	defaultMaxAliases = 30
 	defaultMaxFields  = 5000
+	defaultMaxDepth   = 15
 	// parserTokenLimit matches the gateway's parser_max_tokens.
 	parserTokenLimit = 15000
 	// maxVisits bounds the walk when the field limit is switched off.
@@ -33,16 +34,18 @@ const (
 const (
 	EnvMaxAliases = "GRAPHQL_MAX_ALIASES"
 	EnvMaxFields  = "GRAPHQL_MAX_FIELDS"
+	EnvMaxDepth   = "GRAPHQL_MAX_DEPTH"
 )
 
-// operationLimits refuses an operation with more aliased fields or more
-// selections than allowed. It runs on the raw query before gqlgen validates
-// it, so a refused operation costs one linear parse and a walk that stops at
-// the limit. Selections are fields, fragment spreads and inline fragments,
-// with fragments expanded each time they are used.
+// operationLimits refuses an operation with more aliased fields, deeper
+// nesting, or more selections than allowed. It runs on the raw query before
+// gqlgen validates it, so a refused operation costs one linear parse and a walk
+// that stops at the limit. Selections are fields, fragment spreads and inline
+// fragments, with fragments expanded each time they are used.
 type operationLimits struct {
 	maxAliases int
 	maxFields  int
+	maxDepth   int
 }
 
 var _ interface {
@@ -54,8 +57,9 @@ func newOperationLimits() operationLimits {
 	l := operationLimits{
 		maxAliases: envLimit(EnvMaxAliases, defaultMaxAliases),
 		maxFields:  envLimit(EnvMaxFields, defaultMaxFields),
+		maxDepth:   envLimit(EnvMaxDepth, defaultMaxDepth),
 	}
-	slog.Info("GraphQL operation limits", "max_aliases", l.maxAliases, "max_fields", l.maxFields, "parser_token_limit", parserTokenLimit)
+	slog.Info("GraphQL operation limits", "max_aliases", l.maxAliases, "max_fields", l.maxFields, "max_depth", l.maxDepth, "parser_token_limit", parserTokenLimit)
 	return l
 }
 
@@ -95,28 +99,35 @@ func (l operationLimits) MutateOperationParameters(_ context.Context, p *graphql
 		return nil
 	}
 
-	var visits, aliases int
+	var visits, aliases, maxSeenDepth int
 	onStack := map[string]bool{} // fragment cycles are not rejected yet at this point
-	var walk func(ast.SelectionSet) bool
-	walk = func(set ast.SelectionSet) bool {
+	var walk func(ast.SelectionSet, int) bool
+	walk = func(set ast.SelectionSet, depth int) bool {
 		for _, sel := range set {
 			visits++
-			if l.over(visits, aliases) {
+			if l.over(visits, aliases, maxSeenDepth) {
 				return false
 			}
 			switch s := sel.(type) {
 			case *ast.Field:
-				if s.Alias != s.Name {
-					aliases++
-					if l.over(visits, aliases) {
+				fieldDepth := depth + 1
+				if fieldDepth > maxSeenDepth {
+					maxSeenDepth = fieldDepth
+					if l.over(visits, aliases, maxSeenDepth) {
 						return false
 					}
 				}
-				if !walk(s.SelectionSet) {
+				if s.Alias != s.Name {
+					aliases++
+					if l.over(visits, aliases, maxSeenDepth) {
+						return false
+					}
+				}
+				if !walk(s.SelectionSet, fieldDepth) {
 					return false
 				}
 			case *ast.InlineFragment:
-				if !walk(s.SelectionSet) {
+				if !walk(s.SelectionSet, depth) {
 					return false
 				}
 			case *ast.FragmentSpread:
@@ -125,7 +136,7 @@ func (l operationLimits) MutateOperationParameters(_ context.Context, p *graphql
 					continue
 				}
 				onStack[s.Name] = true
-				ok := walk(f.SelectionSet)
+				ok := walk(f.SelectionSet, depth)
 				onStack[s.Name] = false
 				if !ok {
 					return false
@@ -134,17 +145,23 @@ func (l operationLimits) MutateOperationParameters(_ context.Context, p *graphql
 		}
 		return true
 	}
-	if walk(op.SelectionSet) || (l.maxFields <= 0 && visits > maxVisits) {
+	if walk(op.SelectionSet, 0) || (l.maxFields <= 0 && l.maxAliases <= 0 && l.maxDepth <= 0 && visits > maxVisits) {
 		return nil
 	}
 
 	var pub response.PublicError
-	if l.maxAliases > 0 && aliases > l.maxAliases {
+	switch {
+	case l.maxDepth > 0 && maxSeenDepth > l.maxDepth:
+		pub = response.NewCodedError("OPERATION_TOO_DEEP",
+			fmt.Sprintf("operation %q exceeds max depth %d", p.OperationName, l.maxDepth),
+			fmt.Sprintf("This request nests fields deeper than %d levels. Simplify the query.", l.maxDepth),
+			http.StatusBadRequest, nil)
+	case l.maxAliases > 0 && aliases > l.maxAliases:
 		pub = response.NewCodedError("TOO_MANY_ALIASES",
 			fmt.Sprintf("operation %q has more than %d aliases", p.OperationName, l.maxAliases),
 			fmt.Sprintf("This request uses more than %d aliases. Split it into smaller requests.", l.maxAliases),
 			http.StatusBadRequest, nil)
-	} else {
+	default:
 		pub = response.NewCodedError("OPERATION_TOO_LARGE",
 			fmt.Sprintf("operation %q has more than %d selections", p.OperationName, l.maxFields),
 			fmt.Sprintf("This request asks for more than %d fields. Split it into smaller requests.", l.maxFields),
@@ -155,7 +172,10 @@ func (l operationLimits) MutateOperationParameters(_ context.Context, p *graphql
 
 // over reports whether the walk must stop: a limit is passed, or, with the
 // field limit off, the hard visit ceiling is reached (the request then goes on).
-func (l operationLimits) over(visits, aliases int) bool {
+func (l operationLimits) over(visits, aliases, depth int) bool {
+	if l.maxDepth > 0 && depth > l.maxDepth {
+		return true
+	}
 	if l.maxAliases > 0 && aliases > l.maxAliases {
 		return true
 	}

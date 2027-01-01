@@ -29,6 +29,7 @@ func TestSystemDocTypeCode_IsValid_CoversAllConstants(t *testing.T) {
 		SystemDocTrailerAnnualInspection,
 		SystemDocTrailerRegistration,
 		SystemDocTrailerInsurance,
+		SystemDocTrailerPhysicalDamageInsurance,
 		SystemDocTrailerTitle,
 		SystemDocRC,
 		SystemDocBOL,
@@ -71,5 +72,8 @@ func TestSystemDocTypeCode_IsValid_CoversAllConstants(t *testing.T) {
 	}
 	if SystemDocRC.String() != "RC" {
 		t.Fatalf("SystemDocRC must be the canonical \"RC\", got %q", SystemDocRC)
+	}
+	if SystemDocTrailerPhysicalDamageInsurance.String() != "TRAILER_PHYSICAL_DAMAGE_INSURANCE" {
+		t.Fatalf("SystemDocTrailerPhysicalDamageInsurance must be \"TRAILER_PHYSICAL_DAMAGE_INSURANCE\", got %q", SystemDocTrailerPhysicalDamageInsurance)
 	}
 }

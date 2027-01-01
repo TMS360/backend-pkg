@@ -32,10 +32,11 @@ const (
 	SystemDocVehicleLeaseAgreement SystemDocTypeCode = "VEHICLE_LEASE_AGREEMENT"
 
 	// TRAILER
-	SystemDocTrailerAnnualInspection SystemDocTypeCode = "TRAILER_ANNUAL_INSPECTION"
-	SystemDocTrailerRegistration     SystemDocTypeCode = "TRAILER_REGISTRATION"
-	SystemDocTrailerInsurance        SystemDocTypeCode = "TRAILER_INSURANCE"
-	SystemDocTrailerTitle            SystemDocTypeCode = "TRAILER_TITLE"
+	SystemDocTrailerAnnualInspection        SystemDocTypeCode = "TRAILER_ANNUAL_INSPECTION"
+	SystemDocTrailerRegistration            SystemDocTypeCode = "TRAILER_REGISTRATION"
+	SystemDocTrailerInsurance               SystemDocTypeCode = "TRAILER_INSURANCE"
+	SystemDocTrailerPhysicalDamageInsurance SystemDocTypeCode = "TRAILER_PHYSICAL_DAMAGE_INSURANCE"
+	SystemDocTrailerTitle                   SystemDocTypeCode = "TRAILER_TITLE"
 
 	// SHIPMENT
 	SystemDocRC            SystemDocTypeCode = "RC"
@@ -113,6 +114,7 @@ func (c SystemDocTypeCode) IsValid() bool {
 		SystemDocTrailerAnnualInspection,
 		SystemDocTrailerRegistration,
 		SystemDocTrailerInsurance,
+		SystemDocTrailerPhysicalDamageInsurance,
 		SystemDocTrailerTitle,
 		SystemDocRC,
 		SystemDocBOL,

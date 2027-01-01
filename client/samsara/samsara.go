@@ -1291,13 +1291,29 @@ func VerifyWebhookSignature(body []byte, secretKey, signatureHeader string) bool
 	return hmac.Equal([]byte(strings.ToLower(provided)), []byte(expected))
 }
 
+const (
+	maxWebhookReplayWindow = 5 * time.Minute
+	unixMillisThreshold    = 1_000_000_000_000
+)
+
 // VerifyWebhookDelivery checks a delivery the way
 // https://developers.samsara.com/docs/webhooks describes: HMAC-SHA256 keyed by
-// the base64-decoded secret over "v1:<timestamp>:<body>", sent as "v1=<hex>".
+// the base64-decoded secret over "v1:<timestamp>:<body>", sent as "v1=<hex>",
+// and enforces a ±5 minute timestamp replay window.
 // timestamp and signature are the raw X-Samsara-Timestamp and
 // X-Samsara-Signature headers.
 func VerifyWebhookDelivery(body []byte, secretKey, timestamp, signature string) bool {
+	return VerifyWebhookDeliveryAt(body, secretKey, timestamp, signature, time.Now())
+}
+
+// VerifyWebhookDeliveryAt checks a Samsara v1 webhook delivery at the given
+// reference time.
+func VerifyWebhookDeliveryAt(body []byte, secretKey, timestamp, signature string, now time.Time) bool {
 	if secretKey == "" || timestamp == "" || signature == "" {
+		return false
+	}
+	ts, ok := parseWebhookTimestamp(timestamp)
+	if !ok || !withinReplayWindow(ts, now) {
 		return false
 	}
 	key, err := base64.StdEncoding.DecodeString(secretKey)
@@ -1309,6 +1325,25 @@ func VerifyWebhookDelivery(body []byte, secretKey, timestamp, signature string) 
 	mac.Write(body)
 	expected := "v1=" + hex.EncodeToString(mac.Sum(nil))
 	return hmac.Equal([]byte(signature), []byte(expected))
+}
+
+func parseWebhookTimestamp(raw string) (time.Time, bool) {
+	v, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || v <= 0 {
+		return time.Time{}, false
+	}
+	if v >= unixMillisThreshold {
+		return time.UnixMilli(v), true
+	}
+	return time.Unix(v, 0), true
+}
+
+func withinReplayWindow(ts, now time.Time) bool {
+	delta := now.Sub(ts)
+	if delta < 0 {
+		delta = -delta
+	}
+	return delta <= maxWebhookReplayWindow
 }
 
 // ============================================================================

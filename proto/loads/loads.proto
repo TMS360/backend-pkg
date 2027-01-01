@@ -975,6 +975,11 @@ message GetCustomerLoadStatsRequest {
   // Start of the 8-month monthly-trend window (month-truncated). The trend is
   // always the trailing 8 months, independent of the period window above.
   google.protobuf.Timestamp trend_from = 5;
+
+  // When true, the server skips the company-wide load count and returns
+  // company_active_loads = 0. Used by background jobs (e.g. customer grade
+  // rollup) that do not need the company denominator (DEV-6894).
+  bool skip_company_total = 6;
 }
 
 message GetCustomerLoadStatsResponse {

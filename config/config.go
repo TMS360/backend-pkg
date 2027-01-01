@@ -79,6 +79,12 @@ type PostgresSQLConfig struct {
 	// DATABASE or hold a session lock. Unset = everything on Host / Port.
 	PoolHost string `mapstructure:"POOL_HOST"`
 	PoolPort string `mapstructure:"POOL_PORT"`
+	// StatementTimeout (DB_STATEMENT_TIMEOUT) caps how long a single SQL
+	// statement may run or wait for a lock before Postgres cancels it with
+	// SQLSTATE 57014 (DEV-6897). Accepts a Go duration ("30s", "5000ms") or
+	// milliseconds ("30000"). Empty defaults to 30s; "0" / "0s" / "off"
+	// disables the limit (used for migrations and backfills).
+	StatementTimeout string `mapstructure:"STATEMENT_TIMEOUT"`
 }
 
 type KafkaConfig struct {
@@ -180,6 +186,10 @@ type AwsConfig struct {
 var Prefixes = []string{"http", "db", "kafka", "redis", "jwt", "redis", "mail", "samsara", "here", "relay", "usps", "factoring", "clickhouse", "aws", "services"}
 
 func MapConfig() {
+	// Ensure DB_STATEMENT_TIMEOUT reaches PostgresSQLConfig even in services
+	// whose bindEnvVars list has not been updated yet (DEV-6897).
+	_ = viper.BindEnv("db_statement_timeout", "DB_STATEMENT_TIMEOUT")
+
 	for _, key := range viper.AllKeys() {
 		for _, prefix := range Prefixes {
 			target := prefix + "_"

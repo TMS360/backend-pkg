@@ -41,7 +41,10 @@ type Config struct {
 	TracesSampleRate float64
 }
 
-var enabled bool
+var (
+	enabled     bool
+	serviceName string
+)
 
 // LoadConfigFromEnv reads SENTRY_DSN / SENTRY_ENVIRONMENT / SENTRY_RELEASE
 // from the process environment. SENTRY_ENV is accepted as a legacy fallback
@@ -88,6 +91,7 @@ func Init(cfg Config) bool {
 		return false
 	}
 	enabled = true
+	serviceName = cfg.Service
 	slog.Info("Sentry enabled", "service", cfg.Service, "env", cfg.Env, "release", cfg.Release)
 	return true
 }
@@ -287,6 +291,9 @@ func captureWithLevel(ctx context.Context, err error, level sentry.Level, decora
 		if isUnauthorized(err) {
 			scope.SetFingerprint(unauthorizedFingerprint)
 		}
+		if serviceName != "" {
+			scope.SetTag("service", serviceName)
+		}
 		if rid := middleware.GetRequestID(ctx); rid != "" {
 			scope.SetTag("request_id", rid)
 		}
@@ -462,6 +469,9 @@ func RecoverGoroutine(ctx context.Context) {
 	}
 	hub.WithScope(func(scope *sentry.Scope) {
 		scope.SetTag("source", "background")
+		if serviceName != "" {
+			scope.SetTag("service", serviceName)
+		}
 		if rid := middleware.GetRequestID(ctx); rid != "" {
 			scope.SetTag("request_id", rid)
 		}

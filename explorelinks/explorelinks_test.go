@@ -305,11 +305,33 @@ func TestPathForViewerRespectsPermissions(t *testing.T) {
 			}
 		}
 	}
-	// If bills, expenses and work orders are all hidden, Truck cannot reach Vendor.
-	noBillsExpensesOrWO := func(r RecordType) bool {
-		return noBillsOrExpenses(r) && r != RecordWorkOrder
+	// WORK_ORDER <-> VENDOR links through vendor_bills and requires accounting.vendor_bills.view.
+	// Without vendor_bills and expenses, Truck/Trailer/WorkOrder cannot reach Vendor at all.
+	if EdgeReadable(RecordWorkOrder, RecordVendor, noBillsOrExpenses) {
+		t.Fatal("expected WORK_ORDER -> VENDOR edge blocked without accounting.vendor_bills.view")
 	}
-	if p, ok := PathForViewer(RecordTruck, RecordVendor, noBillsExpensesOrWO); ok {
-		t.Fatalf("expected no path TRUCK -> VENDOR when bills, expenses and work orders are hidden, got %v", p)
+	if EdgeReadable(RecordVendor, RecordWorkOrder, noBillsOrExpenses) {
+		t.Fatal("expected VENDOR -> WORK_ORDER edge blocked without accounting.vendor_bills.view")
+	}
+	for _, pair := range [][2]RecordType{
+		{RecordTruck, RecordVendor},
+		{RecordVendor, RecordTruck},
+		{RecordTrailer, RecordVendor},
+		{RecordWorkOrder, RecordVendor},
+		{RecordVendor, RecordWorkOrder},
+	} {
+		if p, ok := PathForViewer(pair[0], pair[1], noBillsOrExpenses); ok {
+			t.Fatalf("expected no path %s -> %s when bills and expenses are hidden, got %v", pair[0], pair[1], p)
+		}
+	}
+	// Without vendor_bills but WITH expenses, TRUCK -> VENDOR routes via EXPENSE, never WORK_ORDER.
+	noBillsOnly := func(r RecordType) bool {
+		return Permission(r) != "accounting.vendor_bills.view"
+	}
+	if p, ok := PathForViewer(RecordTruck, RecordVendor, noBillsOnly); !ok || len(p) != 3 || p[1] != RecordExpense {
+		t.Fatalf("expected TRUCK -> EXPENSE -> VENDOR without vendor_bills.view, got %v (ok=%v)", p, ok)
+	}
+	if p, ok := PathForViewer(RecordWorkOrder, RecordVendor, noBillsOnly); ok && len(p) == 2 {
+		t.Fatalf("expected direct WORK_ORDER -> VENDOR blocked without vendor_bills.view, got %v", p)
 	}
 }

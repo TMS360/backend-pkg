@@ -1,0 +1,340 @@
+#!/usr/bin/env bash
+# managed-by: scripts/install-hooks.sh (DEV-6892) — do not edit .git/hooks/pre-push
+# pre-push hook — fast local Go checks (DEV-6892) + migration & branch-root guards (DEV-2022, DEV-1641).
+#
+# Checks per pushed ref (skipped on branch deletion):
+#   1. Branch-root warning (DEV-1641, warn only) — when scripts/check_branch_root.sh exists.
+#   2. SQL migration guards (DEV-2022 / DEV-727) — when database/migrations/*.sql changed:
+#      a. Duplicate / below-base version check via scripts/check_migration_versions.sh (blocks).
+#      b. Direct push to deploy branch (production/main/master/staging) refused (blocks).
+#      c. Migration review checklist printed for feature branches.
+#   3. Fast Go checks (DEV-6892) — when non-generated .go files changed:
+#      a. gofmt -l on changed non-generated .go files (blocks, prints gofmt -w fix command).
+#      b. go vet on unique changed Go package directories, including _test.go (blocks).
+#      c. golangci-lint (new findings only) when installed; non-fatal install hint if missing.
+#
+# Install (per repo, from the repo root):  bash scripts/install-hooks.sh
+# Install (all cloned Go repos at once):   bash claude-kit/scripts/install-all-hooks.sh
+# Emergency bypass:                        git push --no-verify
+
+set -uo pipefail
+
+MIG_GLOB='database/migrations/.*\.sql$'
+DEPLOY_BRANCHES='^(production|main|master|staging)$'
+ZERO='0000000000000000000000000000000000000000'
+EMPTY_TREE='4b825dc642cb6eb9a060e54bf8d69288fbee4904'
+VERSION_CHECK='scripts/check_migration_versions.sh'
+BRANCH_ROOT_SCRIPT='scripts/check_branch_root.sh'
+LINT_FALLBACK_ENABLE='errcheck,govet,staticcheck,ineffassign,unused,errorlint'
+status=0
+
+repo_root="$(git rev-parse --show-toplevel 2>/dev/null || echo .)"
+
+# Ensure standard Go install locations are on PATH for non-login hook invocations.
+ensure_go_path() {
+    if ! command -v go >/dev/null 2>&1; then
+        local d
+        for d in /usr/local/go/bin /opt/homebrew/bin "$HOME/go/bin"; do
+            [ -d "$d" ] && PATH="$d:$PATH"
+        done
+        local sdk_bin
+        sdk_bin="$(ls -d "$HOME"/sdk/go*/bin 2>/dev/null | sort -V | tail -n 1 || true)"
+        [ -n "$sdk_bin" ] && [ -d "$sdk_bin" ] && PATH="$sdk_bin:$PATH"
+        export PATH
+    fi
+}
+
+# base_ref → the remote default branch for migration version checks.
+base_ref() {
+    local head
+    head="$(git symbolic-ref -q refs/remotes/origin/HEAD 2>/dev/null || true)"
+    [ -n "$head" ] && printf '%s' "${head#refs/remotes/}"
+}
+
+# compute_diff_base <local_sha> <remote_sha>
+# Returns the commit to diff against for this pushed ref.
+# For existing remote branches, uses remote_sha.
+# For new branches, picks the closest merge-base among origin/staging, origin/main,
+# origin/master, and origin/HEAD so both staging-based and onto-main pushes only check
+# commits introduced by this branch. Falls back to EMPTY_TREE if no remote ref exists.
+compute_diff_base() {
+    local local_sha="$1" remote_sha="$2"
+    if [ "$remote_sha" != "$ZERO" ] && git cat-file -e "${remote_sha}^{commit}" 2>/dev/null; then
+        printf '%s' "$remote_sha"
+        return 0
+    fi
+
+    local best_mb="" best_count="" ref mb count
+    for ref in origin/staging origin/main origin/master origin/HEAD; do
+        git rev-parse --verify -q "$ref^{commit}" >/dev/null 2>&1 || continue
+        mb="$(git merge-base "$local_sha" "$ref" 2>/dev/null || true)"
+        [ -n "$mb" ] || continue
+        count="$(git rev-list --count "$mb..$local_sha" 2>/dev/null || echo 999999)"
+        if [ -z "$best_count" ] || [ "$count" -lt "$best_count" ]; then
+            best_count="$count"
+            best_mb="$mb"
+        fi
+    done
+
+    if [ -n "$best_mb" ]; then
+        printf '%s' "$best_mb"
+    else
+        printf '%s' "$EMPTY_TREE"
+    fi
+}
+
+# is_generated_go_file <rel_path>
+# Matches the shared GitHub CI gofmt filter (_gen.go, generated/, generated.go)
+# plus the standard Go generated header (^// Code generated .* DO NOT EDIT.).
+is_generated_go_file() {
+    local rel="$1"
+    if printf '%s' "$rel" | grep -qE '_gen\.go$|(^|/)generated(/|\.go$)'; then
+        return 0
+    fi
+    local full="$repo_root/$rel"
+    if [ -f "$full" ] && head -n 5 "$full" 2>/dev/null | grep -qE '^// Code generated .* DO NOT EDIT\.'; then
+        return 0
+    fi
+    return 1
+}
+
+# run_version_check → 0 clean, non-zero refuse. Loud in every failure mode.
+run_version_check() {
+    local script="$repo_root/$VERSION_CHECK"
+
+    if [ ! -f "$script" ]; then
+        cat >&2 <<MSG
+
+✗ pre-push: this push changes a migration, but $VERSION_CHECK is missing
+  from this repo, so the duplicate-version check cannot run.
+
+  A check that is not there is not a pass. Wire the repo up (DEV-2022) or push
+  with --no-verify and accept that a duplicate version will kill the service on
+  its next start.
+
+MSG
+        return 1
+    fi
+
+    if [ ! -x "$script" ]; then
+        cat >&2 <<MSG
+
+⚠ pre-push: $VERSION_CHECK is not executable — running it through \`bash\`.
+  Fix the mode so CI and this hook agree:  chmod +x $VERSION_CHECK
+
+MSG
+    fi
+
+    local base out rc
+    base="$(base_ref)"
+    if [ -n "$base" ]; then
+        out="$(cd "$repo_root" && bash "$VERSION_CHECK" --base "$base" 2>&1)"; rc=$?
+    else
+        out="$(cd "$repo_root" && bash "$VERSION_CHECK" 2>&1)"; rc=$?
+    fi
+
+    if [ "$rc" -ne 0 ]; then
+        cat >&2 <<MSG
+
+✗ pre-push: refusing the push — the goose migration versions in this repo are
+  not safe to deploy:
+
+$(printf '%s\n' "$out" | sed 's/^/    /')
+
+  A duplicate version makes goose panic while collecting migrations, so the
+  service never starts and its part of the API is never published. Renumber one
+  file of each pair above the base branch's highest version and push again.
+
+MSG
+        return 1
+    fi
+    return 0
+}
+
+# run_go_checks <base_sha> <local_sha> → 0 clean, 1 failed.
+run_go_checks() {
+    local diff_base="$1" local_sha="$2"
+    local raw_go_files
+    raw_go_files="$(git diff --name-only --diff-filter=ACMR "$diff_base" "$local_sha" -- '*.go' 2>/dev/null || true)"
+    [ -n "$raw_go_files" ] || return 0
+
+    local go_files=() f
+    while IFS= read -r f; do
+        [ -n "$f" ] || continue
+        [ -f "$repo_root/$f" ] || continue
+        if is_generated_go_file "$f"; then
+            continue
+        fi
+        go_files+=("$f")
+    done <<< "$raw_go_files"
+
+    [ "${#go_files[@]}" -gt 0 ] || return 0
+
+    ensure_go_path
+    if ! command -v go >/dev/null 2>&1 || ! command -v gofmt >/dev/null 2>&1; then
+        echo "⚠ pre-push: go/gofmt not found on PATH — skipping local Go checks" >&2
+        return 0
+    fi
+
+    local go_rc=0
+
+    # 1. gofmt on changed non-generated .go files
+    local unformatted
+    unformatted="$(cd "$repo_root" && gofmt -l "${go_files[@]}" 2>/dev/null || true)"
+    if [ -n "$unformatted" ]; then
+        local fix_list
+        fix_list="$(printf '%s\n' "$unformatted" | tr '\n' ' ' | sed 's/ $//')"
+        cat >&2 <<MSG
+
+✗ pre-push: gofmt found unformatted Go file(s):
+$(printf '%s\n' "$unformatted" | sed 's/^/    /')
+
+  Fix locally and re-commit:
+    gofmt -w $fix_list
+
+MSG
+        go_rc=1
+    fi
+
+    # 2. go vet on unique changed Go package directories (includes _test.go files)
+    local pkgs=() pkg_dirs dir
+    pkg_dirs="$(for f in "${go_files[@]}"; do
+        dir="$(dirname "$f")"
+        if [ "$dir" = "." ]; then
+            printf '.\n'
+        else
+            printf './%s\n' "$dir"
+        fi
+    done | sort -u)"
+
+    while IFS= read -r dir; do
+        [ -n "$dir" ] && pkgs+=("$dir")
+    done <<< "$pkg_dirs"
+
+    if [ "${#pkgs[@]}" -gt 0 ] && [ -f "$repo_root/go.mod" ]; then
+        local vet_out vet_rc
+        vet_out="$(cd "$repo_root" && go vet "${pkgs[@]}" 2>&1)"; vet_rc=$?
+        if [ "$vet_rc" -ne 0 ]; then
+            cat >&2 <<MSG
+
+✗ pre-push: go vet failed on changed package(s):
+
+$(printf '%s\n' "$vet_out" | sed 's/^/    /')
+
+  Reproduce locally:
+    go vet ${pkgs[*]}
+
+MSG
+            go_rc=1
+        fi
+    fi
+
+    # 3. golangci-lint (new findings only) when installed
+    if [ "${#pkgs[@]}" -gt 0 ] && [ -f "$repo_root/go.mod" ]; then
+        if command -v golangci-lint >/dev/null 2>&1; then
+            local lint_args=(run)
+            if [ ! -f "$repo_root/.golangci.yml" ] && [ ! -f "$repo_root/.golangci.yaml" ]; then
+                local lint_ver
+                lint_ver="$(golangci-lint --version 2>/dev/null || true)"
+                if printf '%s' "$lint_ver" | grep -qE 'version (v?2\.|2\.)'; then
+                    lint_args+=(--no-config --default=none "--enable=$LINT_FALLBACK_ENABLE")
+                else
+                    lint_args+=(--no-config --disable-all "--enable=$LINT_FALLBACK_ENABLE")
+                fi
+            fi
+            if [ "$diff_base" != "$EMPTY_TREE" ]; then
+                lint_args+=("--new-from-merge-base=$diff_base")
+            fi
+            lint_args+=("${pkgs[@]}")
+
+            local lint_out lint_rc
+            lint_out="$(cd "$repo_root" && golangci-lint "${lint_args[@]}" 2>&1)"; lint_rc=$?
+            if [ "$lint_rc" -ne 0 ]; then
+                cat >&2 <<MSG
+
+✗ pre-push: golangci-lint found new issue(s):
+
+$(printf '%s\n' "$lint_out" | sed 's/^/    /')
+
+  Reproduce locally:
+    golangci-lint ${lint_args[*]}
+
+MSG
+                go_rc=1
+            fi
+        else
+            echo "⚠ pre-push: golangci-lint not found — skipping lint (install: brew install golangci-lint)" >&2
+        fi
+    fi
+
+    return "$go_rc"
+}
+
+# git feeds pre-push one line per ref: <local ref> <local sha> <remote ref> <remote sha>
+while read -r _local_ref local_sha remote_ref remote_sha; do
+    [ -z "${local_sha:-}" ] && continue
+    [ "$local_sha" = "$ZERO" ] && continue        # branch deletion
+
+    branch="${remote_ref#refs/heads/}"
+
+    # Branch-root check (DEV-1641, warn only)
+    branch_root_check="${BRANCH_ROOT_CHECK:-$repo_root/$BRANCH_ROOT_SCRIPT}"
+    if [ -f "$branch_root_check" ]; then
+        bash "$branch_root_check" "$local_sha" "$branch" </dev/null || true
+    fi
+
+    diff_base="$(compute_diff_base "$local_sha" "${remote_sha:-$ZERO}")"
+
+    # SQL migration checks (DEV-2022 / DEV-727)
+    files="$(git diff --name-only "$diff_base" "$local_sha" 2>/dev/null || true)"
+    migrations="$(printf '%s\n' "$files" | grep -E "$MIG_GLOB" || true)"
+    if [ -n "$migrations" ]; then
+        if ! run_version_check; then
+            status=1
+        elif printf '%s' "$branch" | grep -qE "$DEPLOY_BRANCHES"; then
+            cat >&2 <<MSG
+
+✗ pre-push: refusing to push a schema change straight to '$branch'.
+
+Migrations in this push:
+$(printf '%s\n' "$migrations" | sed 's/^/    /')
+
+A schema change must go through a pull request carrying the Migration review
+checklist (backfill? data-loss/long-lock? reversible? named sign-off owner) —
+that is the check that would have caught the 2026-05-28 role_permissions
+migration which locked a tenant out (DEV-714).
+
+    git push origin HEAD:refs/heads/<your-branch>   # then open a PR
+
+If this really is a reviewed hotfix:  git push --no-verify
+
+MSG
+            status=1
+        else
+            cat >&2 <<MSG
+
+⚠ pre-push: this push adds/changes a migration —
+$(printf '%s\n' "$migrations" | sed 's/^/    /')
+
+Fill this into the PR description (the migration-review check reads it):
+
+    - Backfill needed? (yes/no/not needed): <answer> — why: <reason>
+    - Data-loss / long-lock risk? (yes/no): <answer> — if yes, mitigation:
+    - Reversible? (yes/no): <answer>
+    - Sign-off owner: @<handle>
+
+Placeholders and "TBD" are rejected. Self-check before opening the PR:
+
+    PR_BODY="\$(cat body.md)" bash scripts/check_migration_review.sh --base origin/<base>
+
+MSG
+        fi
+    fi
+
+    # Fast Go checks (DEV-6892)
+    if ! run_go_checks "$diff_base" "$local_sha"; then
+        status=1
+    fi
+done
+
+exit "$status"

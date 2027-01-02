@@ -247,12 +247,13 @@ const (
 	//     took it out of the role editor (no server checks it); the constant stays.
 	PermWorkspacesValuesView UserPermissionEnum = "workspaces.values.view"
 	PermWorkspacesValuesEdit UserPermissionEnum = "workspaces.values.edit"
-	// workspaces.templates gates the ready-made board TEMPLATE catalog (DEV-1385):
+	// workspaces.templates gates the ready-made board TEMPLATE catalog (DEV-1385, DEV-6903):
 	//   - workspaces.templates.view lists the templates (getBoardTemplates);
 	//   - workspaces.templates.create instantiates one into a workspace
 	//     (createBoardFromTemplate) — so .view ALONE cannot instantiate;
-	//   - workspaces.templates.edit was reserved for template authoring; DEV-4171
-	//     took it out of the role editor (no server checks it); the constant stays.
+	//   - workspaces.templates.edit gates company board template authoring and
+	//     management (saveBoardAsCompanyTemplate, updateCompanyBoardTemplate,
+	//     deleteCompanyBoardTemplate) across the company's workspaces (DEV-6903).
 	// Granting the whole "workspaces" module implies all of these via hierarchical
 	// prefix matching — no separate grant is needed.
 	PermWorkspacesTemplatesView   UserPermissionEnum = "workspaces.templates.view"
@@ -966,9 +967,9 @@ var PermissionCatalog = []PermissionCatalogEntry{
 	// DEV-4171: "view" was removed from the role editor — no server checks it.
 	{Code: "workspaces.values", ParentCode: "workspaces", Label: "Board values", Actions: []string{"edit"}},
 	// workspaces.templates gates the board-template catalog: view lists templates,
-	// create instantiates one (DEV-1385). DEV-4171: the reserved "edit" was
-	// removed from the role editor — no server checks it.
-	{Code: "workspaces.templates", ParentCode: "workspaces", Label: "Board templates", Actions: []string{"view", "create"}},
+	// create instantiates one (DEV-1385), and edit manages company board templates
+	// (save, rename/update, delete) across workspaces (DEV-6903).
+	{Code: "workspaces.templates", ParentCode: "workspaces", Label: "Board templates", Actions: []string{"view", "create", "edit"}},
 	// workspaces.directory gates the company People directory (DEV-3968):
 	// view lists directory people and unmasked contacts, edit manages entries.
 	{Code: "workspaces.directory", ParentCode: "workspaces", Label: "People directory", Actions: []string{"view", "edit"}},
@@ -1198,17 +1199,16 @@ var CustomPermissionCatalog = []CustomPermissionEntry{
 // what a role held. tms-auth hides them from the editor and keeps them on save.
 // An entity listed here was removed whole, so its leaves are retired too.
 var RetiredPermissionCodes = map[string]string{
-	"drivers.one_time_charges":          "entity: no server checks any of its actions",
-	"accounting.credit_memos":           "entity: no server checks any of its actions",
-	"accounting.statement_deductions":   "entity: no server checks any of its actions",
-	"accounting.statement_other_pay":    "entity: no server checks any of its actions",
-	"accounting.comments":               "entity: no server checks any of its actions",
-	"dashboard.hierarchy":               "entity: no server checks any of its actions",
-	"accounting.report_configs.view":    "report setups are read with @auth only",
-	"settings.asset_status.view":        "the status list is read with no permission",
-	string(PermWorkspacesValuesView):    "reserved read split; cells are read under workspaces.boards.view",
-	string(PermWorkspacesTemplatesEdit): "reserved for template authoring that does not exist",
-	string(PermReportsManage):           "report setups are gated on accounting.report_configs.edit",
+	"drivers.one_time_charges":        "entity: no server checks any of its actions",
+	"accounting.credit_memos":         "entity: no server checks any of its actions",
+	"accounting.statement_deductions": "entity: no server checks any of its actions",
+	"accounting.statement_other_pay":  "entity: no server checks any of its actions",
+	"accounting.comments":             "entity: no server checks any of its actions",
+	"dashboard.hierarchy":             "entity: no server checks any of its actions",
+	"accounting.report_configs.view":  "report setups are read with @auth only",
+	"settings.asset_status.view":      "the status list is read with no permission",
+	string(PermWorkspacesValuesView):  "reserved read split; cells are read under workspaces.boards.view",
+	string(PermReportsManage):         "report setups are gated on accounting.report_configs.edit",
 }
 
 // IsRetiredPermission reports whether code is a retired switch or a leaf of a

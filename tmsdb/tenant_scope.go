@@ -30,6 +30,13 @@ const (
 	scopeReject
 )
 
+// ErrMissingActor is returned when a tenant-scoped or shared-tenant query runs
+// without an actor in context. Background jobs, consumers, and migrations that
+// intentionally query across tenants must attach an explicit system actor via
+// middleware.WithSystemActor (or middleware.WithCompanySystemActor for a single
+// tenant).
+var ErrMissingActor = errors.New("tenant_plugin: missing actor in context")
+
 // decideScope answers which tenant an actor may see.
 //
 // The interesting case is the system actor, because it is two different callers
@@ -46,6 +53,9 @@ const (
 // file to any service that knew the uuid. The presence of a company in the
 // claims is what tells them apart.
 func decideScope(actor *consts.Actor) (scopeDecision, uuid.UUID) {
+	if actor == nil {
+		return scopeReject, uuid.Nil
+	}
 	if actor.IsSuperAdmin() {
 		return scopeGlobal, uuid.Nil
 	}
@@ -130,8 +140,12 @@ func (t *TenantScopePlugin) applyScope(db *gorm.DB, isRead bool) {
 	}
 
 	// 4. Actor Verification
-	actor, _ := middleware.GetActor(db.Statement.Context)
+	var actor *consts.Actor
+	if db.Statement.Context != nil {
+		actor, _ = middleware.GetActor(db.Statement.Context)
+	}
 	if actor == nil {
+		db.AddError(ErrMissingActor)
 		return
 	}
 	decision, companyID := decideScope(actor)

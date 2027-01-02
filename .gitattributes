@@ -1,0 +1,5 @@
+# DEV-3054: shell scripts and git hooks always check out with LF.
+# Without this, a core.autocrlf=true clone (Git default on Windows, common on
+# WSL) writes them with CRLF and bash dies with $'\r': command not found.
+*.sh text eol=lf
+scripts/hooks/* text eol=lf

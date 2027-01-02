@@ -281,6 +281,8 @@ while read -r _local_ref local_sha remote_ref remote_sha; do
     branch_root_check="${BRANCH_ROOT_CHECK:-$repo_root/$BRANCH_ROOT_SCRIPT}"
     if [ -f "$branch_root_check" ]; then
         bash "$branch_root_check" "$local_sha" "$branch" </dev/null || true
+    else
+        echo "branch-root: $branch_root_check is missing — the branch-root check did NOT run" >&2
     fi
 
     diff_base="$(compute_diff_base "$local_sha" "${remote_sha:-$ZERO}")"

@@ -128,6 +128,34 @@ service AccountingService {
   // on-read period aggregates (collected, paid out, drawn, missed weeks) and
   // recent missed-contribution status for Context Explorer (DEV-4681). Read-only.
   rpc ListExplorerEscrowAccounts(ListExplorerEscrowAccountsRequest) returns (ListExplorerEscrowAccountsResponse);
+  // ListExplorerVendors returns AP vendors matching optional vendor, work-order
+  // or expense filters for Context Explorer (DEV-6139). Read-only.
+  rpc ListExplorerVendors(ListExplorerVendorsRequest) returns (ListExplorerVendorsResponse);
+
+  // ListExplorerVendorBills returns vendor/shop bills matching optional bill,
+  // vendor, work-order, safety-case, truck, trailer or period filters for
+  // Context Explorer (DEV-6139). Read-only.
+  rpc ListExplorerVendorBills(ListExplorerVendorBillsRequest) returns (ListExplorerVendorBillsResponse);
+
+  // ListExplorerExpenses returns company expenses matching optional expense,
+  // truck, driver, shipment, vendor or period filters for Context Explorer
+  // (DEV-6139). Read-only.
+  rpc ListExplorerExpenses(ListExplorerExpensesRequest) returns (ListExplorerExpensesResponse);
+
+  // ListExplorerDispatcherStatements returns dispatcher pay statements (DP-)
+  // matching optional statement, dispatcher, team or period filters for Context
+  // Explorer (DEV-6139). Excludes superseded by default. Read-only.
+  rpc ListExplorerDispatcherStatements(ListExplorerDispatcherStatementsRequest) returns (ListExplorerDispatcherStatementsResponse);
+
+  // ListExplorerDriverBalances returns non-escrow driver balance accounts
+  // (loans, advances, recurring deductions, chargebacks, waiting charges) for
+  // Context Explorer (DEV-6139). Excludes escrow/escrow_refund. Read-only.
+  rpc ListExplorerDriverBalances(ListExplorerDriverBalancesRequest) returns (ListExplorerDriverBalancesResponse);
+
+  // ListExplorerCharges returns asset (truck/trailer) and person charge lines
+  // matching optional asset, payer, statement or period filters for Context
+  // Explorer (DEV-6139). Read-only.
+  rpc ListExplorerCharges(ListExplorerChargesRequest) returns (ListExplorerChargesResponse);
 }
 
 message GetDriverFuelCardStatesRequest {
@@ -571,4 +599,243 @@ message ExplorerEscrowAccountRow {
 message ListExplorerEscrowAccountsResponse {
   repeated ExplorerEscrowAccountRow rows = 1;
   bool over_cap = 2;
+}
+// ── Context Explorer Phase 5 accounting & vendor types (DEV-6139) ───────────
+
+message ListExplorerVendorsRequest {
+  string company_id = 1;
+  repeated string vendor_ids = 2;
+  // Matches vendors linked via vendor_bills.source_kind='work_order'.
+  repeated string work_order_ids = 3;
+  // Matches vendors linked to these expenses by merchant name.
+  repeated string expense_ids = 4;
+  int32 limit = 5;
+}
+
+message ExplorerVendorRow {
+  string vendor_id = 1;
+  string name = 2;
+  string vendor_type = 3;
+  // "active" or "inactive".
+  string status = 4;
+  string email = 5;
+  string phone = 6;
+  // Work order task IDs linked to this vendor via vendor bills.
+  repeated string work_order_ids = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message ListExplorerVendorsResponse {
+  repeated ExplorerVendorRow rows = 1;
+  bool over_cap = 2;
+  int32 skipped_links = 3;
+}
+
+message ListExplorerVendorBillsRequest {
+  string company_id = 1;
+  repeated string bill_ids = 2;
+  repeated string vendor_ids = 3;
+  // Matches vendor_bills with source_kind='work_order' AND source_id IN work_order_ids.
+  repeated string work_order_ids = 4;
+  // Matches vendor_bills with source_kind='safety_case' AND source_id IN case_ids.
+  repeated string case_ids = 5;
+  // Matches vendor_bills with at least one line linked to these trucks.
+  repeated string truck_ids = 6;
+  // Matches vendor_bills with at least one line linked to these trailers.
+  repeated string trailer_ids = 7;
+  // Optional period filter: bill_date within [period_from, period_to].
+  google.protobuf.Timestamp period_from = 8;
+  google.protobuf.Timestamp period_to = 9;
+  int32 limit = 10;
+  // When false, total/amount_paid/balance_due are masked (0, has_money = false).
+  bool include_money = 11;
+}
+
+message ExplorerVendorBillRow {
+  string bill_id = 1;
+  string bill_number = 2;
+  string vendor_id = 3;
+  string vendor_name = 4;
+  string status = 5;
+  google.protobuf.Timestamp bill_date = 6;
+  google.protobuf.Timestamp due_date = 7;
+  double total = 8;
+  double amount_paid = 9;
+  double balance_due = 10;
+  bool has_money = 11;
+  // "work_order", "safety_case", or "".
+  string source_kind = 12;
+  string source_id = 13;
+  string source_ref = 14;
+  repeated string truck_ids = 15;
+  repeated string trailer_ids = 16;
+  google.protobuf.Timestamp created_at = 17;
+}
+
+message ListExplorerVendorBillsResponse {
+  repeated ExplorerVendorBillRow rows = 1;
+  bool over_cap = 2;
+  int32 skipped_links = 3;
+}
+
+message ListExplorerExpensesRequest {
+  string company_id = 1;
+  repeated string expense_ids = 2;
+  repeated string truck_ids = 3;
+  repeated string driver_ids = 4;
+  repeated string shipment_ids = 5;
+  // Matches expenses whose merchant matches any of these vendors' names.
+  repeated string vendor_ids = 6;
+  // Optional period filter: expense_date within [period_from, period_to].
+  google.protobuf.Timestamp period_from = 7;
+  google.protobuf.Timestamp period_to = 8;
+  int32 limit = 9;
+  // When false, amount is masked (0, has_money = false).
+  bool include_money = 10;
+}
+
+message ExplorerExpenseRow {
+  string expense_id = 1;
+  string number = 2;
+  string title = 3;
+  string category = 4;
+  string merchant = 5;
+  string status = 6;
+  google.protobuf.Timestamp expense_date = 7;
+  double amount = 8;
+  bool has_money = 9;
+  string truck_id = 10;
+  string driver_id = 11;
+  string shipment_id = 12;
+  string vendor_id = 13;
+  google.protobuf.Timestamp created_at = 14;
+}
+
+message ListExplorerExpensesResponse {
+  repeated ExplorerExpenseRow rows = 1;
+  bool over_cap = 2;
+  int32 skipped_links = 3;
+}
+
+message ListExplorerDispatcherStatementsRequest {
+  string company_id = 1;
+  repeated string statement_ids = 2;
+  repeated string dispatcher_ids = 3;
+  // Matches statements with a dispatcher_statement_weeks row for any of these teams.
+  repeated string team_ids = 4;
+  // Optional period overlap filter: period_end >= period_from AND period_start <= period_to.
+  google.protobuf.Timestamp period_from = 5;
+  google.protobuf.Timestamp period_to = 6;
+  int32 limit = 7;
+  // When false, net_pay is masked (0, has_money = false).
+  bool include_money = 8;
+  // When false (default), superseded statements are excluded.
+  bool include_superseded = 9;
+}
+
+message ExplorerDispatcherStatementRow {
+  string statement_id = 1;
+  string statement_number = 2;
+  string dispatcher_id = 3;
+  string dispatcher_name = 4;
+  repeated string team_ids = 5;
+  repeated string team_names = 6;
+  string status = 7;
+  google.protobuf.Timestamp period_start = 8;
+  google.protobuf.Timestamp period_end = 9;
+  double net_pay = 10;
+  bool has_money = 11;
+  google.protobuf.Timestamp created_at = 12;
+}
+
+message ListExplorerDispatcherStatementsResponse {
+  repeated ExplorerDispatcherStatementRow rows = 1;
+  bool over_cap = 2;
+  int32 skipped_links = 3;
+}
+
+message ListExplorerDriverBalancesRequest {
+  string company_id = 1;
+  repeated string account_ids = 2;
+  repeated string driver_ids = 3;
+  // Matches balance accounts with a non-deleted paydown on any of these driver statements.
+  repeated string statement_ids = 4;
+  // Optional period filter: created_at within [period_from, period_to].
+  google.protobuf.Timestamp period_from = 5;
+  google.protobuf.Timestamp period_to = 6;
+  int32 limit = 7;
+  // When false, opening_amount and remaining_balance are masked (0, has_money = false).
+  bool include_money = 8;
+}
+
+message ExplorerDriverBalanceRow {
+  string account_id = 1;
+  string driver_id = 2;
+  string name = 3;
+  // Non-escrow balance source (manual, recurring, weekly_deduction, asset_charge, etc.).
+  string source = 4;
+  // "A" (driver owes company) or "L" (company owes driver).
+  string classification = 5;
+  // "open", "closed", "waiting", or "rejected".
+  string status = 6;
+  double opening_amount = 7;
+  double remaining_balance = 8;
+  bool has_money = 9;
+  // Driver statement IDs with non-deleted paydowns for this account.
+  repeated string statement_ids = 10;
+  google.protobuf.Timestamp created_at = 11;
+  google.protobuf.Timestamp closed_at = 12;
+}
+
+message ListExplorerDriverBalancesResponse {
+  repeated ExplorerDriverBalanceRow rows = 1;
+  bool over_cap = 2;
+  int32 skipped_links = 3;
+}
+
+message ListExplorerChargesRequest {
+  string company_id = 1;
+  repeated string charge_ids = 2;
+  repeated string truck_ids = 3;
+  repeated string trailer_ids = 4;
+  repeated string driver_ids = 5;
+  repeated string owner_ids = 6;
+  repeated string office_user_ids = 7;
+  repeated string driver_statement_ids = 8;
+  repeated string owner_statement_ids = 9;
+  // Optional period filter: charge_date / day within [period_from, period_to].
+  google.protobuf.Timestamp period_from = 10;
+  google.protobuf.Timestamp period_to = 11;
+  int32 limit = 12;
+  // Permission gates per charge kind (asset_charges vs person_charge_lines).
+  bool include_asset_charges = 13;
+  bool include_person_charges = 14;
+  // When false, amount is masked (0, has_money = false).
+  bool include_money = 15;
+}
+
+message ExplorerChargeRow {
+  string charge_id = 1;
+  // "asset_recurring", "asset_one_time", "person_charge", or "person_bonus".
+  string charge_kind = 2;
+  string title = 3;
+  // "driver", "truck_owner", "company", "dispatcher", or "person".
+  string payer_kind = 4;
+  string payer_id = 5;
+  // "truck", "trailer", or "".
+  string asset_kind = 6;
+  string asset_id = 7;
+  string status = 8;
+  double amount = 9;
+  bool has_money = 10;
+  google.protobuf.Timestamp charge_date = 11;
+  repeated string driver_statement_ids = 12;
+  repeated string owner_statement_ids = 13;
+  google.protobuf.Timestamp created_at = 14;
+}
+
+message ListExplorerChargesResponse {
+  repeated ExplorerChargeRow rows = 1;
+  bool over_cap = 2;
+  int32 skipped_links = 3;
 }

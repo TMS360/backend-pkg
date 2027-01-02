@@ -120,6 +120,12 @@ service VehiclePositionService {
   // A narrow answer on purpose: GetVehicleRoute fails on big windows
   // ("message larger than max"). Scoped by company_id from the request.
   rpc GetLatestFuelLevels(GetLatestFuelLevelsRequest) returns (GetLatestFuelLevelsResponse);
+
+  // GetTruckFaultCodes returns recent Samsara fault codes stored in
+  // vehicle_events for one truck within a company, ordered newest-first
+  // (DEV-6909). Empty when the company has no Samsara data or the truck
+  // has no fault events.
+  rpc GetTruckFaultCodes(GetTruckFaultCodesRequest) returns (GetTruckFaultCodesResponse);
 }
 
 message GetLatestFuelLevelsRequest {
@@ -394,4 +400,25 @@ message DriverDutyStatus {
 
 message GetCurrentDutyStatusResponse {
   repeated DriverDutyStatus statuses = 1;
+}
+
+// ── Truck Samsara Fault Codes (DEV-6909) ────────────────────────────────────
+
+message GetTruckFaultCodesRequest {
+  string company_id = 1;
+  string truck_id = 2;
+  google.protobuf.Timestamp since = 3; // optional; server defaults to 48 hours ago when unset
+  int32 limit = 4;                     // optional; server defaults to 50 (capped at 50)
+}
+
+message TruckFaultCode {
+  string fault_code = 1;
+  string severity = 2;
+  optional string description = 3;
+  string source = 4;
+  google.protobuf.Timestamp recorded_at = 5;
+}
+
+message GetTruckFaultCodesResponse {
+  repeated TruckFaultCode fault_codes = 1;
 }

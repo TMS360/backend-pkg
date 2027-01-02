@@ -48,6 +48,7 @@ const (
 	TeamsService_BulkConfirmEldDriverLinks_FullMethodName         = "/teams.TeamsService/BulkConfirmEldDriverLinks"
 	TeamsService_UnlinkEldDriver_FullMethodName                   = "/teams.TeamsService/UnlinkEldDriver"
 	TeamsService_SyncDriver_FullMethodName                        = "/teams.TeamsService/SyncDriver"
+	TeamsService_ListExplorerDispatchTeams_FullMethodName         = "/teams.TeamsService/ListExplorerDispatchTeams"
 )
 
 // TeamsServiceClient is the client API for TeamsService service.
@@ -143,6 +144,9 @@ type TeamsServiceClient interface {
 	// immediately without waiting for the async Kafka consumer batch window.
 	// Idempotent under row lock + version guard; outbox Kafka remains the fallback.
 	SyncDriver(ctx context.Context, in *SyncDriverRequest, opts ...grpc.CallOption) (*SyncDriverResponse, error)
+	// DEV-6138: batched Context Explorer read for dispatch teams, dated
+	// dispatcher-team membership history, and dated team-truck roster links.
+	ListExplorerDispatchTeams(ctx context.Context, in *ListExplorerDispatchTeamsRequest, opts ...grpc.CallOption) (*ListExplorerDispatchTeamsResponse, error)
 }
 
 type teamsServiceClient struct {
@@ -413,6 +417,16 @@ func (c *teamsServiceClient) SyncDriver(ctx context.Context, in *SyncDriverReque
 	return out, nil
 }
 
+func (c *teamsServiceClient) ListExplorerDispatchTeams(ctx context.Context, in *ListExplorerDispatchTeamsRequest, opts ...grpc.CallOption) (*ListExplorerDispatchTeamsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListExplorerDispatchTeamsResponse)
+	err := c.cc.Invoke(ctx, TeamsService_ListExplorerDispatchTeams_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TeamsServiceServer is the server API for TeamsService service.
 // All implementations must embed UnimplementedTeamsServiceServer
 // for forward compatibility.
@@ -506,6 +520,9 @@ type TeamsServiceServer interface {
 	// immediately without waiting for the async Kafka consumer batch window.
 	// Idempotent under row lock + version guard; outbox Kafka remains the fallback.
 	SyncDriver(context.Context, *SyncDriverRequest) (*SyncDriverResponse, error)
+	// DEV-6138: batched Context Explorer read for dispatch teams, dated
+	// dispatcher-team membership history, and dated team-truck roster links.
+	ListExplorerDispatchTeams(context.Context, *ListExplorerDispatchTeamsRequest) (*ListExplorerDispatchTeamsResponse, error)
 	mustEmbedUnimplementedTeamsServiceServer()
 }
 
@@ -593,6 +610,9 @@ func (UnimplementedTeamsServiceServer) UnlinkEldDriver(context.Context, *UnlinkE
 }
 func (UnimplementedTeamsServiceServer) SyncDriver(context.Context, *SyncDriverRequest) (*SyncDriverResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SyncDriver not implemented")
+}
+func (UnimplementedTeamsServiceServer) ListExplorerDispatchTeams(context.Context, *ListExplorerDispatchTeamsRequest) (*ListExplorerDispatchTeamsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListExplorerDispatchTeams not implemented")
 }
 func (UnimplementedTeamsServiceServer) mustEmbedUnimplementedTeamsServiceServer() {}
 func (UnimplementedTeamsServiceServer) testEmbeddedByValue()                      {}
@@ -1083,6 +1103,24 @@ func _TeamsService_SyncDriver_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TeamsService_ListExplorerDispatchTeams_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListExplorerDispatchTeamsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TeamsServiceServer).ListExplorerDispatchTeams(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TeamsService_ListExplorerDispatchTeams_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TeamsServiceServer).ListExplorerDispatchTeams(ctx, req.(*ListExplorerDispatchTeamsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TeamsService_ServiceDesc is the grpc.ServiceDesc for TeamsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1193,6 +1231,10 @@ var TeamsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SyncDriver",
 			Handler:    _TeamsService_SyncDriver_Handler,
+		},
+		{
+			MethodName: "ListExplorerDispatchTeams",
+			Handler:    _TeamsService_ListExplorerDispatchTeams_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

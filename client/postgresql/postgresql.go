@@ -226,7 +226,19 @@ func NewClient(cfg config.PostgresSQLConfig) (*gorm.DB, error) {
 		log.Fatalf("failed to connect database: %v", err)
 	}
 
-	if err := db.Use(&tmsdb.TenantScopePlugin{}); err != nil {
+	superAdminMode, err := tmsdb.ParseSuperAdminScopeMode(cfg.SuperAdminScopeMode)
+	if err != nil {
+		log.Fatalf("%v", err)
+	}
+	serviceName := strings.TrimSpace(cfg.ServiceName)
+	if serviceName == "" {
+		serviceName = cfg.DBName
+	}
+
+	if err := db.Use(&tmsdb.TenantScopePlugin{
+		ServiceName:         serviceName,
+		SuperAdminScopeMode: superAdminMode,
+	}); err != nil {
 		return nil, fmt.Errorf("failed to register tenant scope plugin: %w", err)
 	}
 

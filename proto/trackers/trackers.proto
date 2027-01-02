@@ -159,6 +159,12 @@ service VehiclePositionService {
   // eco-driving efficiency, ClickHouse vehicle_events, and live HOS status
   // for a company's drivers (DEV-6326).
   rpc GetDriverTelematicsSignals(GetDriverTelematicsSignalsRequest) returns (GetDriverTelematicsSignalsResponse);
+
+  // GetTruckFaultCodes returns recent Samsara fault codes stored in
+  // vehicle_events for one truck within a company, ordered newest-first
+  // (DEV-6909). Empty when the company has no Samsara data or the truck
+  // has no fault events.
+  rpc GetTruckFaultCodes(GetTruckFaultCodesRequest) returns (GetTruckFaultCodesResponse);
 }
 
 message ReadTruckNowRequest {
@@ -604,4 +610,25 @@ message DriverTelematicsSignal {
 message GetDriverTelematicsSignalsResponse {
   repeated DriverTelematicsSignal drivers = 1;
   bool samsara_unavailable = 2;
+}
+
+// ── Truck Samsara Fault Codes (DEV-6909) ────────────────────────────────────
+
+message GetTruckFaultCodesRequest {
+  string company_id = 1;
+  string truck_id = 2;
+  google.protobuf.Timestamp since = 3; // optional; server defaults to 48 hours ago when unset
+  int32 limit = 4;                     // optional; server defaults to 50 (capped at 50)
+}
+
+message TruckFaultCode {
+  string fault_code = 1;
+  string severity = 2;
+  optional string description = 3;
+  string source = 4;
+  google.protobuf.Timestamp recorded_at = 5;
+}
+
+message GetTruckFaultCodesResponse {
+  repeated TruckFaultCode fault_codes = 1;
 }

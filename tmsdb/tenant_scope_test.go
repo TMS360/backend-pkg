@@ -92,4 +92,10 @@ func TestDecideScope(t *testing.T) {
 
 		assert.Equal(t, scopeReject, decision)
 	})
+
+	t.Run("a nil actor is refused", func(t *testing.T) {
+		decision, _ := decideScope(nil)
+
+		assert.Equal(t, scopeReject, decision)
+	})
 }

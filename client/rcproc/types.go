@@ -91,6 +91,8 @@ type EquipmentDTO struct {
 	TemperatureRequirements *TemperatureRequirementsDTO `json:"temperature_requirements"`
 	FlatbedRequirements     *FlatbedRequirementsDTO     `json:"flatbed_requirements"`
 	OversizeRequirements    *OversizeRequirementsDTO    `json:"oversize_requirements"`
+	PowerOnlyRequirements   *PowerOnlyRequirementsDTO   `json:"power_only_requirements"`
+	ForbidsLiveLoad         *bool                       `json:"forbids_live_load"`
 	TemperatureControlled   *bool                       `json:"temperature_controlled"`
 	TemperatureMin          *float64                    `json:"temperature_min"`
 	TemperatureMax          *float64                    `json:"temperature_max"`
@@ -102,6 +104,14 @@ type EquipmentDTO struct {
 	AirRideRequired         *bool                       `json:"air_ride_required"`
 	VentedTrailer           *bool                       `json:"vented_trailer"`
 	FoodGradeTrailer        *bool                       `json:"food_grade_trailer"`
+}
+
+// PowerOnlyRequirementsDTO holds trailer details extracted for power-only / LOT loads.
+type PowerOnlyRequirementsDTO struct {
+	TrailerNumber     *string `json:"trailer_number"`
+	TrailerType       *string `json:"trailer_type"`
+	TrailerLengthFeet *int    `json:"trailer_length_feet"`
+	TrailerCondition  *string `json:"trailer_condition"`
 }
 
 type FlatbedRequirementsDTO struct {
@@ -225,6 +235,7 @@ type LoadStopDTO struct {
 	ScaleRequired       *bool   `json:"scale_required"`
 	SealRequired        *bool   `json:"seal_required"`
 	SealNumber          *string `json:"seal_number"`
+	LoadingType         *string `json:"loading_type"`
 	Notes               *string `json:"notes"`
 }
 

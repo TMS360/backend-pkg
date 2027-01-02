@@ -117,6 +117,22 @@ func (f *fakeTasksSvc) ListExplorerFailureReports(_ context.Context, _ *pb.ListE
 	return &pb.ListExplorerFailureReportsResponse{}, nil
 }
 
+func (f *fakeTasksSvc) ListExplorerWorkOrders(_ context.Context, _ *pb.ListExplorerWorkOrdersRequest, _ ...grpc.CallOption) (*pb.ListExplorerWorkOrdersResponse, error) {
+	return &pb.ListExplorerWorkOrdersResponse{}, nil
+}
+
+func (f *fakeTasksSvc) ListExplorerCases(_ context.Context, _ *pb.ListExplorerCasesRequest, _ ...grpc.CallOption) (*pb.ListExplorerCasesResponse, error) {
+	return &pb.ListExplorerCasesResponse{}, nil
+}
+
+func (f *fakeTasksSvc) ListExplorerClaims(_ context.Context, _ *pb.ListExplorerClaimsRequest, _ ...grpc.CallOption) (*pb.ListExplorerClaimsResponse, error) {
+	return &pb.ListExplorerClaimsResponse{}, nil
+}
+
+func (f *fakeTasksSvc) ListExplorerTasks(_ context.Context, _ *pb.ListExplorerTasksRequest, _ ...grpc.CallOption) (*pb.ListExplorerTasksResponse, error) {
+	return &pb.ListExplorerTasksResponse{}, nil
+}
+
 func validCreate() tasks.CreateParams {
 	return tasks.CreateParams{
 		Key: tasks.Key{

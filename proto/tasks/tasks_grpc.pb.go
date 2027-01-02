@@ -29,6 +29,10 @@ const (
 	TasksService_GetDriverScorecardRecordSignals_FullMethodName = "/tasks.TasksService/GetDriverScorecardRecordSignals"
 	TasksService_ListCompanyTaskIDs_FullMethodName              = "/tasks.TasksService/ListCompanyTaskIDs"
 	TasksService_ListExplorerFailureReports_FullMethodName      = "/tasks.TasksService/ListExplorerFailureReports"
+	TasksService_ListExplorerWorkOrders_FullMethodName          = "/tasks.TasksService/ListExplorerWorkOrders"
+	TasksService_ListExplorerCases_FullMethodName               = "/tasks.TasksService/ListExplorerCases"
+	TasksService_ListExplorerClaims_FullMethodName              = "/tasks.TasksService/ListExplorerClaims"
+	TasksService_ListExplorerTasks_FullMethodName               = "/tasks.TasksService/ListExplorerTasks"
 )
 
 // TasksServiceClient is the client API for TasksService service.
@@ -85,6 +89,18 @@ type TasksServiceClient interface {
 	// task_failure_reports rows) matching optional task/subject/period filters
 	// for Context Explorer (DEV-4681). Read-only.
 	ListExplorerFailureReports(ctx context.Context, in *ListExplorerFailureReportsRequest, opts ...grpc.CallOption) (*ListExplorerFailureReportsResponse, error)
+	// ListExplorerWorkOrders returns maintenance work orders (kind = maintenance)
+	// matching optional ID/asset/period filters for Context Explorer (DEV-6138).
+	ListExplorerWorkOrders(ctx context.Context, in *ListExplorerWorkOrdersRequest, opts ...grpc.CallOption) (*ListExplorerWorkOrdersResponse, error)
+	// ListExplorerCases returns numbered risk (RM-) and safety (SFT-) cases
+	// matching optional ID/subject/period filters for Context Explorer (DEV-6138).
+	ListExplorerCases(ctx context.Context, in *ListExplorerCasesRequest, opts ...grpc.CallOption) (*ListExplorerCasesResponse, error)
+	// ListExplorerClaims returns insurance claims (CLM-) matching optional
+	// claim/case/subject/period filters for Context Explorer (DEV-6138).
+	ListExplorerClaims(ctx context.Context, in *ListExplorerClaimsRequest, opts ...grpc.CallOption) (*ListExplorerClaimsResponse, error)
+	// ListExplorerTasks returns ordinary non-maintenance tasks matching optional
+	// ID/subject/assignee/period filters for Context Explorer (DEV-6138).
+	ListExplorerTasks(ctx context.Context, in *ListExplorerTasksRequest, opts ...grpc.CallOption) (*ListExplorerTasksResponse, error)
 }
 
 type tasksServiceClient struct {
@@ -175,6 +191,46 @@ func (c *tasksServiceClient) ListExplorerFailureReports(ctx context.Context, in 
 	return out, nil
 }
 
+func (c *tasksServiceClient) ListExplorerWorkOrders(ctx context.Context, in *ListExplorerWorkOrdersRequest, opts ...grpc.CallOption) (*ListExplorerWorkOrdersResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListExplorerWorkOrdersResponse)
+	err := c.cc.Invoke(ctx, TasksService_ListExplorerWorkOrders_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tasksServiceClient) ListExplorerCases(ctx context.Context, in *ListExplorerCasesRequest, opts ...grpc.CallOption) (*ListExplorerCasesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListExplorerCasesResponse)
+	err := c.cc.Invoke(ctx, TasksService_ListExplorerCases_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tasksServiceClient) ListExplorerClaims(ctx context.Context, in *ListExplorerClaimsRequest, opts ...grpc.CallOption) (*ListExplorerClaimsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListExplorerClaimsResponse)
+	err := c.cc.Invoke(ctx, TasksService_ListExplorerClaims_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *tasksServiceClient) ListExplorerTasks(ctx context.Context, in *ListExplorerTasksRequest, opts ...grpc.CallOption) (*ListExplorerTasksResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListExplorerTasksResponse)
+	err := c.cc.Invoke(ctx, TasksService_ListExplorerTasks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TasksServiceServer is the server API for TasksService service.
 // All implementations must embed UnimplementedTasksServiceServer
 // for forward compatibility.
@@ -229,6 +285,18 @@ type TasksServiceServer interface {
 	// task_failure_reports rows) matching optional task/subject/period filters
 	// for Context Explorer (DEV-4681). Read-only.
 	ListExplorerFailureReports(context.Context, *ListExplorerFailureReportsRequest) (*ListExplorerFailureReportsResponse, error)
+	// ListExplorerWorkOrders returns maintenance work orders (kind = maintenance)
+	// matching optional ID/asset/period filters for Context Explorer (DEV-6138).
+	ListExplorerWorkOrders(context.Context, *ListExplorerWorkOrdersRequest) (*ListExplorerWorkOrdersResponse, error)
+	// ListExplorerCases returns numbered risk (RM-) and safety (SFT-) cases
+	// matching optional ID/subject/period filters for Context Explorer (DEV-6138).
+	ListExplorerCases(context.Context, *ListExplorerCasesRequest) (*ListExplorerCasesResponse, error)
+	// ListExplorerClaims returns insurance claims (CLM-) matching optional
+	// claim/case/subject/period filters for Context Explorer (DEV-6138).
+	ListExplorerClaims(context.Context, *ListExplorerClaimsRequest) (*ListExplorerClaimsResponse, error)
+	// ListExplorerTasks returns ordinary non-maintenance tasks matching optional
+	// ID/subject/assignee/period filters for Context Explorer (DEV-6138).
+	ListExplorerTasks(context.Context, *ListExplorerTasksRequest) (*ListExplorerTasksResponse, error)
 	mustEmbedUnimplementedTasksServiceServer()
 }
 
@@ -262,6 +330,18 @@ func (UnimplementedTasksServiceServer) ListCompanyTaskIDs(context.Context, *List
 }
 func (UnimplementedTasksServiceServer) ListExplorerFailureReports(context.Context, *ListExplorerFailureReportsRequest) (*ListExplorerFailureReportsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListExplorerFailureReports not implemented")
+}
+func (UnimplementedTasksServiceServer) ListExplorerWorkOrders(context.Context, *ListExplorerWorkOrdersRequest) (*ListExplorerWorkOrdersResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListExplorerWorkOrders not implemented")
+}
+func (UnimplementedTasksServiceServer) ListExplorerCases(context.Context, *ListExplorerCasesRequest) (*ListExplorerCasesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListExplorerCases not implemented")
+}
+func (UnimplementedTasksServiceServer) ListExplorerClaims(context.Context, *ListExplorerClaimsRequest) (*ListExplorerClaimsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListExplorerClaims not implemented")
+}
+func (UnimplementedTasksServiceServer) ListExplorerTasks(context.Context, *ListExplorerTasksRequest) (*ListExplorerTasksResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListExplorerTasks not implemented")
 }
 func (UnimplementedTasksServiceServer) mustEmbedUnimplementedTasksServiceServer() {}
 func (UnimplementedTasksServiceServer) testEmbeddedByValue()                      {}
@@ -428,6 +508,78 @@ func _TasksService_ListExplorerFailureReports_Handler(srv interface{}, ctx conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TasksService_ListExplorerWorkOrders_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListExplorerWorkOrdersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TasksServiceServer).ListExplorerWorkOrders(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TasksService_ListExplorerWorkOrders_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TasksServiceServer).ListExplorerWorkOrders(ctx, req.(*ListExplorerWorkOrdersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TasksService_ListExplorerCases_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListExplorerCasesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TasksServiceServer).ListExplorerCases(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TasksService_ListExplorerCases_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TasksServiceServer).ListExplorerCases(ctx, req.(*ListExplorerCasesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TasksService_ListExplorerClaims_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListExplorerClaimsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TasksServiceServer).ListExplorerClaims(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TasksService_ListExplorerClaims_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TasksServiceServer).ListExplorerClaims(ctx, req.(*ListExplorerClaimsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TasksService_ListExplorerTasks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListExplorerTasksRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TasksServiceServer).ListExplorerTasks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TasksService_ListExplorerTasks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TasksServiceServer).ListExplorerTasks(ctx, req.(*ListExplorerTasksRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TasksService_ServiceDesc is the grpc.ServiceDesc for TasksService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -466,6 +618,22 @@ var TasksService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListExplorerFailureReports",
 			Handler:    _TasksService_ListExplorerFailureReports_Handler,
+		},
+		{
+			MethodName: "ListExplorerWorkOrders",
+			Handler:    _TasksService_ListExplorerWorkOrders_Handler,
+		},
+		{
+			MethodName: "ListExplorerCases",
+			Handler:    _TasksService_ListExplorerCases_Handler,
+		},
+		{
+			MethodName: "ListExplorerClaims",
+			Handler:    _TasksService_ListExplorerClaims_Handler,
+		},
+		{
+			MethodName: "ListExplorerTasks",
+			Handler:    _TasksService_ListExplorerTasks_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

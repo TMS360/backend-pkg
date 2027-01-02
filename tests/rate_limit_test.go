@@ -15,6 +15,7 @@ import (
 
 	"github.com/TMS360/backend-pkg/consts"
 	"github.com/TMS360/backend-pkg/middleware"
+	"github.com/TMS360/backend-pkg/ratelimit"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -249,4 +250,79 @@ func TestAuthRateLimit_KeyShape(t *testing.T) {
 	require.Len(t, capLim.calls, 2)
 	assert.Equal(t, "auth:"+actor.ID.String()+":203.0.113.9", capLim.calls[0].key)
 	assert.Equal(t, "auth:"+actor.ID.String(), capLim.calls[1].key)
+}
+
+// DEV-6497: Retry-After must advertise the seconds remaining in the current
+// window (rounded up so clients do not retry before reset), rather than always
+// sending the full 60s window.
+func TestAuthRateLimit_RetryAfterReflectsRemainingWindow(t *testing.T) {
+	cases := []struct {
+		name      string
+		window    time.Duration
+		remaining time.Duration
+		want      string
+	}{
+		{
+			name:      "exact whole seconds left",
+			window:    time.Minute,
+			remaining: 5 * time.Second,
+			want:      "5",
+		},
+		{
+			name:      "fractional seconds round up",
+			window:    time.Minute,
+			remaining: 4200 * time.Millisecond,
+			want:      "5",
+		},
+		{
+			name:      "sub-second remaining clamps to 1",
+			window:    time.Minute,
+			remaining: 150 * time.Millisecond,
+			want:      "1",
+		},
+		{
+			name:      "zero remaining falls back to full window",
+			window:    time.Minute,
+			remaining: 0,
+			want:      "60",
+		},
+		{
+			name:      "negative remaining falls back to full window",
+			window:    45 * time.Second,
+			remaining: -time.Second,
+			want:      "45",
+		},
+		{
+			name:      "sub-second fallback clamps to 1",
+			window:    200 * time.Millisecond,
+			remaining: 0,
+			want:      "1",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			lim := func(_ context.Context, _ string, _ int, _ time.Duration) (bool, time.Duration, error) {
+				return false, tc.remaining, nil
+			}
+			eng := newRateLimitEngine(middleware.RateLimitAuthenticated(
+				middleware.WithAuthRateLimit(1, tc.window),
+				middleware.WithRateLimiterWithRetry(lim),
+			), nil)
+
+			w := httptest.NewRecorder()
+			eng.ServeHTTP(w, authedRequest(userActor(), "203.0.113.9", "Loads"))
+
+			require.Equal(t, http.StatusTooManyRequests, w.Code)
+			assert.Equal(t, tc.want, w.Header().Get("Retry-After"))
+		})
+	}
+}
+
+// DEV-6497: AllowWithRetryAfter fails open when Redis is not initialized.
+func TestRateLimitAllowWithRetryAfter_FailsOpenWithoutRedis(t *testing.T) {
+	allowed, retryAfter, err := ratelimit.AllowWithRetryAfter(context.Background(), "auth:test", 1, time.Minute)
+	require.NoError(t, err)
+	assert.True(t, allowed)
+	assert.Zero(t, retryAfter)
 }

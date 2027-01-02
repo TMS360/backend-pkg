@@ -66,14 +66,21 @@ const (
 )
 
 // RateLimiterFunc counts one hit against key and reports whether it stays within
-// limit for the window. ratelimit.Allow is the production implementation; the
-// seam exists so the middleware can be unit-tested without Redis.
+// limit for the window. Kept for callers and tests that do not report remaining
+// TTL; prefer RateLimiterWithRetryFunc for new code.
 type RateLimiterFunc func(ctx context.Context, key string, limit int, window time.Duration) (bool, error)
+
+// RateLimiterWithRetryFunc counts one hit against key and reports whether it
+// stays within limit for the window, plus the remaining duration until the
+// window resets when throttled (DEV-6497). ratelimit.AllowWithRetryAfter is the
+// production implementation; the seam exists so the middleware can be
+// unit-tested without Redis.
+type RateLimiterWithRetryFunc func(ctx context.Context, key string, limit int, window time.Duration) (allowed bool, retryAfter time.Duration, err error)
 
 type rateLimitConfig struct {
 	max           int
 	window        time.Duration
-	allow         RateLimiterFunc
+	allow         RateLimiterWithRetryFunc
 	internalToken string
 }
 
@@ -94,9 +101,23 @@ func WithAuthRateLimit(max int, window time.Duration) RateLimitOption {
 	}
 }
 
-// WithRateLimiter injects the limiter implementation (defaults to
-// ratelimit.Allow). Used by tests to make the throttle decision deterministic.
+// WithRateLimiter injects a legacy limiter implementation that does not report
+// remaining TTL; throttled responses fall back to the full window.
 func WithRateLimiter(fn RateLimiterFunc) RateLimitOption {
+	return func(c *rateLimitConfig) {
+		if fn != nil {
+			c.allow = func(ctx context.Context, key string, limit int, window time.Duration) (bool, time.Duration, error) {
+				allowed, err := fn(ctx, key, limit, window)
+				return allowed, window, err
+			}
+		}
+	}
+}
+
+// WithRateLimiterWithRetry injects a TTL-aware limiter implementation (defaults
+// to ratelimit.AllowWithRetryAfter) (DEV-6497). Used by tests to make the
+// throttle decision and Retry-After value deterministic.
+func WithRateLimiterWithRetry(fn RateLimiterWithRetryFunc) RateLimitOption {
 	return func(c *rateLimitConfig) {
 		if fn != nil {
 			c.allow = fn
@@ -139,7 +160,7 @@ func RateLimitAuthenticated(opts ...RateLimitOption) gin.HandlerFunc {
 	cfg := &rateLimitConfig{
 		max:           envInt(EnvAuthRateLimitMax, DefaultAuthRateLimitMax),
 		window:        envDuration(EnvAuthRateLimitWindow, DefaultAuthRateLimitWindow),
-		allow:         ratelimit.Allow,
+		allow:         ratelimit.AllowWithRetryAfter,
 		internalToken: strings.TrimSpace(os.Getenv(EnvInternalToken)),
 	}
 	for _, opt := range opts {
@@ -173,7 +194,7 @@ func RateLimitAuthenticated(opts ...RateLimitOption) gin.HandlerFunc {
 			key += ":" + address
 		}
 
-		allowed, rlErr := cfg.allow(reqCtx, key, cfg.max, cfg.window)
+		allowed, remaining, rlErr := cfg.allow(reqCtx, key, cfg.max, cfg.window)
 		if rlErr != nil {
 			// Fail open, but make the infra blip visible.
 			slog.WarnContext(reqCtx, "auth rate limit check failed — allowing request",
@@ -184,10 +205,7 @@ func RateLimitAuthenticated(opts ...RateLimitOption) gin.HandlerFunc {
 			return
 		}
 
-		retryAfter := int(cfg.window.Seconds())
-		if retryAfter < 1 {
-			retryAfter = 1
-		}
+		retryAfter := retryAfterSeconds(remaining, cfg.window)
 
 		// One structured line per throttle: this is the raw material the security
 		// dashboard consumes to detect API abuse (it is otherwise blind to
@@ -198,6 +216,7 @@ func RateLimitAuthenticated(opts ...RateLimitOption) gin.HandlerFunc {
 			"operation", operationName(c),
 			"limit", cfg.max,
 			"window", cfg.window.String(),
+			"retryAfter", retryAfter,
 		)
 
 		c.Header("Retry-After", strconv.Itoa(retryAfter))
@@ -206,6 +225,23 @@ func RateLimitAuthenticated(opts ...RateLimitOption) gin.HandlerFunc {
 			"message": consts.MsgRateLimited,
 		})
 	}
+}
+
+// retryAfterSeconds converts a remaining window duration to whole seconds for
+// the HTTP Retry-After header, rounding up so a client waiting that many
+// seconds does not arrive before the window expires (DEV-6497). Non-positive
+// remaining durations fall back to the configured window, clamped to at least
+// 1 second.
+func retryAfterSeconds(remaining, fallback time.Duration) int {
+	d := remaining
+	if d <= 0 {
+		d = fallback
+	}
+	secs := int((d + time.Second - 1) / time.Second)
+	if secs < 1 {
+		return 1
+	}
+	return secs
 }
 
 // isInternalCall reports whether r carries the shared internal secret. The

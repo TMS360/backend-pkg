@@ -154,6 +154,12 @@ service VehiclePositionService {
   // RefreshCompanyHOSClocks triggers an immediate Samsara HOS clocks fetch for
   // a company, rate-limited to at most once every 2 minutes per company (DEV-5942).
   rpc RefreshCompanyHOSClocks(RefreshCompanyHOSClocksRequest) returns (RefreshCompanyHOSClocksResponse);
+
+  // GetTruckFaultCodes returns recent Samsara fault codes stored in
+  // vehicle_events for one truck within a company, ordered newest-first
+  // (DEV-6909). Empty when the company has no Samsara data or the truck
+  // has no fault events.
+  rpc GetTruckFaultCodes(GetTruckFaultCodesRequest) returns (GetTruckFaultCodesResponse);
 }
 
 message ReadTruckNowRequest {
@@ -562,4 +568,25 @@ message RefreshCompanyHOSClocksResponse {
   bool rate_limited = 2;
   int32 retry_after_seconds = 3;
   google.protobuf.Timestamp synced_at = 4;
+}
+
+// ── Truck Samsara Fault Codes (DEV-6909) ────────────────────────────────────
+
+message GetTruckFaultCodesRequest {
+  string company_id = 1;
+  string truck_id = 2;
+  google.protobuf.Timestamp since = 3; // optional; server defaults to 48 hours ago when unset
+  int32 limit = 4;                     // optional; server defaults to 50 (capped at 50)
+}
+
+message TruckFaultCode {
+  string fault_code = 1;
+  string severity = 2;
+  optional string description = 3;
+  string source = 4;
+  google.protobuf.Timestamp recorded_at = 5;
+}
+
+message GetTruckFaultCodesResponse {
+  repeated TruckFaultCode fault_codes = 1;
 }

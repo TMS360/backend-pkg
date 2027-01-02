@@ -3965,6 +3965,194 @@ func (x *RefreshCompanyHOSClocksResponse) GetSyncedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+type GetTruckFaultCodesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CompanyId     string                 `protobuf:"bytes,1,opt,name=company_id,json=companyId,proto3" json:"company_id,omitempty"`
+	TruckId       string                 `protobuf:"bytes,2,opt,name=truck_id,json=truckId,proto3" json:"truck_id,omitempty"`
+	Since         *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=since,proto3" json:"since,omitempty"`  // optional; server defaults to 48 hours ago when unset
+	Limit         int32                  `protobuf:"varint,4,opt,name=limit,proto3" json:"limit,omitempty"` // optional; server defaults to 50 (capped at 50)
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTruckFaultCodesRequest) Reset() {
+	*x = GetTruckFaultCodesRequest{}
+	mi := &file_trackers_trackers_proto_msgTypes[58]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTruckFaultCodesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTruckFaultCodesRequest) ProtoMessage() {}
+
+func (x *GetTruckFaultCodesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_trackers_trackers_proto_msgTypes[58]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTruckFaultCodesRequest.ProtoReflect.Descriptor instead.
+func (*GetTruckFaultCodesRequest) Descriptor() ([]byte, []int) {
+	return file_trackers_trackers_proto_rawDescGZIP(), []int{58}
+}
+
+func (x *GetTruckFaultCodesRequest) GetCompanyId() string {
+	if x != nil {
+		return x.CompanyId
+	}
+	return ""
+}
+
+func (x *GetTruckFaultCodesRequest) GetTruckId() string {
+	if x != nil {
+		return x.TruckId
+	}
+	return ""
+}
+
+func (x *GetTruckFaultCodesRequest) GetSince() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Since
+	}
+	return nil
+}
+
+func (x *GetTruckFaultCodesRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type TruckFaultCode struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FaultCode     string                 `protobuf:"bytes,1,opt,name=fault_code,json=faultCode,proto3" json:"fault_code,omitempty"`
+	Severity      string                 `protobuf:"bytes,2,opt,name=severity,proto3" json:"severity,omitempty"`
+	Description   *string                `protobuf:"bytes,3,opt,name=description,proto3,oneof" json:"description,omitempty"`
+	Source        string                 `protobuf:"bytes,4,opt,name=source,proto3" json:"source,omitempty"`
+	RecordedAt    *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=recorded_at,json=recordedAt,proto3" json:"recorded_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TruckFaultCode) Reset() {
+	*x = TruckFaultCode{}
+	mi := &file_trackers_trackers_proto_msgTypes[59]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TruckFaultCode) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TruckFaultCode) ProtoMessage() {}
+
+func (x *TruckFaultCode) ProtoReflect() protoreflect.Message {
+	mi := &file_trackers_trackers_proto_msgTypes[59]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TruckFaultCode.ProtoReflect.Descriptor instead.
+func (*TruckFaultCode) Descriptor() ([]byte, []int) {
+	return file_trackers_trackers_proto_rawDescGZIP(), []int{59}
+}
+
+func (x *TruckFaultCode) GetFaultCode() string {
+	if x != nil {
+		return x.FaultCode
+	}
+	return ""
+}
+
+func (x *TruckFaultCode) GetSeverity() string {
+	if x != nil {
+		return x.Severity
+	}
+	return ""
+}
+
+func (x *TruckFaultCode) GetDescription() string {
+	if x != nil && x.Description != nil {
+		return *x.Description
+	}
+	return ""
+}
+
+func (x *TruckFaultCode) GetSource() string {
+	if x != nil {
+		return x.Source
+	}
+	return ""
+}
+
+func (x *TruckFaultCode) GetRecordedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.RecordedAt
+	}
+	return nil
+}
+
+type GetTruckFaultCodesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FaultCodes    []*TruckFaultCode      `protobuf:"bytes,1,rep,name=fault_codes,json=faultCodes,proto3" json:"fault_codes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTruckFaultCodesResponse) Reset() {
+	*x = GetTruckFaultCodesResponse{}
+	mi := &file_trackers_trackers_proto_msgTypes[60]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTruckFaultCodesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTruckFaultCodesResponse) ProtoMessage() {}
+
+func (x *GetTruckFaultCodesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_trackers_trackers_proto_msgTypes[60]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTruckFaultCodesResponse.ProtoReflect.Descriptor instead.
+func (*GetTruckFaultCodesResponse) Descriptor() ([]byte, []int) {
+	return file_trackers_trackers_proto_rawDescGZIP(), []int{60}
+}
+
+func (x *GetTruckFaultCodesResponse) GetFaultCodes() []*TruckFaultCode {
+	if x != nil {
+		return x.FaultCodes
+	}
+	return nil
+}
+
 var File_trackers_trackers_proto protoreflect.FileDescriptor
 
 const file_trackers_trackers_proto_rawDesc = "" +
@@ -4302,7 +4490,25 @@ const file_trackers_trackers_proto_rawDesc = "" +
 	"\trefreshed\x18\x01 \x01(\bR\trefreshed\x12!\n" +
 	"\frate_limited\x18\x02 \x01(\bR\vrateLimited\x12.\n" +
 	"\x13retry_after_seconds\x18\x03 \x01(\x05R\x11retryAfterSeconds\x127\n" +
-	"\tsynced_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\bsyncedAt*]\n" +
+	"\tsynced_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\bsyncedAt\"\x9d\x01\n" +
+	"\x19GetTruckFaultCodesRequest\x12\x1d\n" +
+	"\n" +
+	"company_id\x18\x01 \x01(\tR\tcompanyId\x12\x19\n" +
+	"\btruck_id\x18\x02 \x01(\tR\atruckId\x120\n" +
+	"\x05since\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x12\x14\n" +
+	"\x05limit\x18\x04 \x01(\x05R\x05limit\"\xd7\x01\n" +
+	"\x0eTruckFaultCode\x12\x1d\n" +
+	"\n" +
+	"fault_code\x18\x01 \x01(\tR\tfaultCode\x12\x1a\n" +
+	"\bseverity\x18\x02 \x01(\tR\bseverity\x12%\n" +
+	"\vdescription\x18\x03 \x01(\tH\x00R\vdescription\x88\x01\x01\x12\x16\n" +
+	"\x06source\x18\x04 \x01(\tR\x06source\x12;\n" +
+	"\vrecorded_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"recordedAtB\x0e\n" +
+	"\f_description\"W\n" +
+	"\x1aGetTruckFaultCodesResponse\x129\n" +
+	"\vfault_codes\x18\x01 \x03(\v2\x18.trackers.TruckFaultCodeR\n" +
+	"faultCodes*]\n" +
 	"\vVehicleType\x12\x1c\n" +
 	"\x18VEHICLE_TYPE_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12VEHICLE_TYPE_TRUCK\x10\x01\x12\x18\n" +
@@ -4319,7 +4525,7 @@ const file_trackers_trackers_proto_rawDesc = "" +
 	"\fGetTripStops\x12\x1d.trackers.GetTripStopsRequest\x1a\x1e.trackers.GetTripStopsResponse\x12S\n" +
 	"\x0eApplyRouteETAs\x12\x1f.trackers.ApplyRouteETAsRequest\x1a .trackers.ApplyRouteETAsResponse\x12\\\n" +
 	"\x11GetDeadheadOrigin\x12\".trackers.GetDeadheadOriginRequest\x1a#.trackers.GetDeadheadOriginResponse\x12k\n" +
-	"\x16RecordOdometerReadings\x12'.trackers.RecordOdometerReadingsRequest\x1a(.trackers.RecordOdometerReadingsResponse2\xaf\v\n" +
+	"\x16RecordOdometerReadings\x12'.trackers.RecordOdometerReadingsRequest\x1a(.trackers.RecordOdometerReadingsResponse2\x90\f\n" +
 	"\x16VehiclePositionService\x12V\n" +
 	"\x0fGetVehicleRoute\x12 .trackers.GetVehicleRouteRequest\x1a!.trackers.GetVehicleRouteResponse\x12Y\n" +
 	"\x10GetVehicleRoutes\x12!.trackers.GetVehicleRoutesRequest\x1a\".trackers.GetVehicleRoutesResponse\x12_\n" +
@@ -4335,7 +4541,8 @@ const file_trackers_trackers_proto_rawDesc = "" +
 	"\x12PullEldDriverAgain\x12#.trackers.PullEldDriverAgainRequest\x1a$.trackers.PullEldDriverAgainResponse\x12J\n" +
 	"\vGetDutyLogs\x12\x1c.trackers.GetDutyLogsRequest\x1a\x1d.trackers.GetDutyLogsResponse\x12b\n" +
 	"\x13GetDriversHOSClocks\x12$.trackers.GetDriversHOSClocksRequest\x1a%.trackers.GetDriversHOSClocksResponse\x12n\n" +
-	"\x17RefreshCompanyHOSClocks\x12(.trackers.RefreshCompanyHOSClocksRequest\x1a).trackers.RefreshCompanyHOSClocksResponseB.Z,github.com/TMS360/backend-pkg/proto/trackersb\x06proto3"
+	"\x17RefreshCompanyHOSClocks\x12(.trackers.RefreshCompanyHOSClocksRequest\x1a).trackers.RefreshCompanyHOSClocksResponse\x12_\n" +
+	"\x12GetTruckFaultCodes\x12#.trackers.GetTruckFaultCodesRequest\x1a$.trackers.GetTruckFaultCodesResponseB.Z,github.com/TMS360/backend-pkg/proto/trackersb\x06proto3"
 
 var (
 	file_trackers_trackers_proto_rawDescOnce sync.Once
@@ -4350,7 +4557,7 @@ func file_trackers_trackers_proto_rawDescGZIP() []byte {
 }
 
 var file_trackers_trackers_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_trackers_trackers_proto_msgTypes = make([]protoimpl.MessageInfo, 58)
+var file_trackers_trackers_proto_msgTypes = make([]protoimpl.MessageInfo, 61)
 var file_trackers_trackers_proto_goTypes = []any{
 	(VehicleType)(0),                        // 0: trackers.VehicleType
 	(FuelLevelState)(0),                     // 1: trackers.FuelLevelState
@@ -4413,106 +4620,114 @@ var file_trackers_trackers_proto_goTypes = []any{
 	(*GetDriversHOSClocksResponse)(nil),     // 58: trackers.GetDriversHOSClocksResponse
 	(*RefreshCompanyHOSClocksRequest)(nil),  // 59: trackers.RefreshCompanyHOSClocksRequest
 	(*RefreshCompanyHOSClocksResponse)(nil), // 60: trackers.RefreshCompanyHOSClocksResponse
-	(*timestamppb.Timestamp)(nil),           // 61: google.protobuf.Timestamp
+	(*GetTruckFaultCodesRequest)(nil),       // 61: trackers.GetTruckFaultCodesRequest
+	(*TruckFaultCode)(nil),                  // 62: trackers.TruckFaultCode
+	(*GetTruckFaultCodesResponse)(nil),      // 63: trackers.GetTruckFaultCodesResponse
+	(*timestamppb.Timestamp)(nil),           // 64: google.protobuf.Timestamp
 }
 var file_trackers_trackers_proto_depIdxs = []int32{
-	61, // 0: trackers.StreamVehicleVINsRequest.last_sync:type_name -> google.protobuf.Timestamp
+	64, // 0: trackers.StreamVehicleVINsRequest.last_sync:type_name -> google.protobuf.Timestamp
 	0,  // 1: trackers.VehicleVIN.type:type_name -> trackers.VehicleType
-	61, // 2: trackers.VehicleVIN.updated_at:type_name -> google.protobuf.Timestamp
+	64, // 2: trackers.VehicleVIN.updated_at:type_name -> google.protobuf.Timestamp
 	0,  // 3: trackers.VehicleLocationUpdate.type:type_name -> trackers.VehicleType
-	61, // 4: trackers.VehicleLocationUpdate.gps_time:type_name -> google.protobuf.Timestamp
+	64, // 4: trackers.VehicleLocationUpdate.gps_time:type_name -> google.protobuf.Timestamp
 	5,  // 5: trackers.VehicleLocationUpdateBatch.updates:type_name -> trackers.VehicleLocationUpdate
-	61, // 6: trackers.VehicleLocationUpdateBatch.batch_time:type_name -> google.protobuf.Timestamp
-	61, // 7: trackers.ReadTruckNowResponse.gps_time:type_name -> google.protobuf.Timestamp
-	61, // 8: trackers.ReadTruckNowResponse.fuel_time:type_name -> google.protobuf.Timestamp
-	61, // 9: trackers.ReadTruckNowResponse.def_time:type_name -> google.protobuf.Timestamp
+	64, // 6: trackers.VehicleLocationUpdateBatch.batch_time:type_name -> google.protobuf.Timestamp
+	64, // 7: trackers.ReadTruckNowResponse.gps_time:type_name -> google.protobuf.Timestamp
+	64, // 8: trackers.ReadTruckNowResponse.fuel_time:type_name -> google.protobuf.Timestamp
+	64, // 9: trackers.ReadTruckNowResponse.def_time:type_name -> google.protobuf.Timestamp
 	1,  // 10: trackers.ReadTruckNowResponse.fuel_state:type_name -> trackers.FuelLevelState
 	1,  // 11: trackers.TruckFuelLevel.fuel_state:type_name -> trackers.FuelLevelState
 	1,  // 12: trackers.TruckFuelLevel.def_state:type_name -> trackers.FuelLevelState
-	61, // 13: trackers.TruckFuelLevel.measured_at:type_name -> google.protobuf.Timestamp
-	61, // 14: trackers.TruckFuelLevel.def_measured_at:type_name -> google.protobuf.Timestamp
+	64, // 13: trackers.TruckFuelLevel.measured_at:type_name -> google.protobuf.Timestamp
+	64, // 14: trackers.TruckFuelLevel.def_measured_at:type_name -> google.protobuf.Timestamp
 	10, // 15: trackers.GetLatestFuelLevelsResponse.levels:type_name -> trackers.TruckFuelLevel
 	15, // 16: trackers.GetVehicleRoutesRequest.queries:type_name -> trackers.GetVehicleRouteRequest
 	14, // 17: trackers.GetVehicleRoutesResponse.routes:type_name -> trackers.VehicleRoute
 	16, // 18: trackers.VehicleRoute.points:type_name -> trackers.RoutePoint
-	61, // 19: trackers.GetVehicleRouteRequest.from:type_name -> google.protobuf.Timestamp
-	61, // 20: trackers.GetVehicleRouteRequest.to:type_name -> google.protobuf.Timestamp
-	61, // 21: trackers.RoutePoint.gps_time:type_name -> google.protobuf.Timestamp
+	64, // 19: trackers.GetVehicleRouteRequest.from:type_name -> google.protobuf.Timestamp
+	64, // 20: trackers.GetVehicleRouteRequest.to:type_name -> google.protobuf.Timestamp
+	64, // 21: trackers.RoutePoint.gps_time:type_name -> google.protobuf.Timestamp
 	16, // 22: trackers.GetVehicleRouteResponse.points:type_name -> trackers.RoutePoint
 	18, // 23: trackers.SaveEstimatedRouteRequest.legs:type_name -> trackers.EstimatedRouteLeg
 	18, // 24: trackers.GetEstimatedRouteResponse.legs:type_name -> trackers.EstimatedRouteLeg
 	22, // 25: trackers.GetEstimatedRoutesResponse.routes:type_name -> trackers.GetEstimatedRouteResponse
 	28, // 26: trackers.GetActiveTripStopsResponse.stops:type_name -> trackers.TripStopInfo
 	28, // 27: trackers.GetTripStopsResponse.stops:type_name -> trackers.TripStopInfo
-	61, // 28: trackers.StopETA.planned_arrival:type_name -> google.protobuf.Timestamp
+	64, // 28: trackers.StopETA.planned_arrival:type_name -> google.protobuf.Timestamp
 	32, // 29: trackers.ApplyRouteETAsRequest.etas:type_name -> trackers.StopETA
 	0,  // 30: trackers.OdometerReadingInput.type:type_name -> trackers.VehicleType
-	61, // 31: trackers.OdometerReadingInput.read_at:type_name -> google.protobuf.Timestamp
+	64, // 31: trackers.OdometerReadingInput.read_at:type_name -> google.protobuf.Timestamp
 	2,  // 32: trackers.OdometerReadingResult.status:type_name -> trackers.OdometerReadingResult.Status
 	37, // 33: trackers.RecordOdometerReadingsRequest.readings:type_name -> trackers.OdometerReadingInput
 	38, // 34: trackers.RecordOdometerReadingsResponse.results:type_name -> trackers.OdometerReadingResult
-	61, // 35: trackers.DriverDutyStatus.since:type_name -> google.protobuf.Timestamp
+	64, // 35: trackers.DriverDutyStatus.since:type_name -> google.protobuf.Timestamp
 	42, // 36: trackers.GetCurrentDutyStatusResponse.statuses:type_name -> trackers.DriverDutyStatus
 	45, // 37: trackers.ListEldDriversAndUnitsResponse.drivers:type_name -> trackers.EldDriver
 	46, // 38: trackers.ListEldDriversAndUnitsResponse.units:type_name -> trackers.EldUnit
-	61, // 39: trackers.PullEldDriverAgainResponse.queued_at:type_name -> google.protobuf.Timestamp
-	61, // 40: trackers.GetDutyLogsRequest.from:type_name -> google.protobuf.Timestamp
-	61, // 41: trackers.GetDutyLogsRequest.to:type_name -> google.protobuf.Timestamp
-	61, // 42: trackers.DutyLogRow.start:type_name -> google.protobuf.Timestamp
-	61, // 43: trackers.DutyLogRow.end:type_name -> google.protobuf.Timestamp
-	61, // 44: trackers.DriverPullStatus.last_ok:type_name -> google.protobuf.Timestamp
+	64, // 39: trackers.PullEldDriverAgainResponse.queued_at:type_name -> google.protobuf.Timestamp
+	64, // 40: trackers.GetDutyLogsRequest.from:type_name -> google.protobuf.Timestamp
+	64, // 41: trackers.GetDutyLogsRequest.to:type_name -> google.protobuf.Timestamp
+	64, // 42: trackers.DutyLogRow.start:type_name -> google.protobuf.Timestamp
+	64, // 43: trackers.DutyLogRow.end:type_name -> google.protobuf.Timestamp
+	64, // 44: trackers.DriverPullStatus.last_ok:type_name -> google.protobuf.Timestamp
 	53, // 45: trackers.GetDutyLogsResponse.rows:type_name -> trackers.DutyLogRow
 	54, // 46: trackers.GetDutyLogsResponse.status:type_name -> trackers.DriverPullStatus
-	61, // 47: trackers.DriverHOSClock.synced_at:type_name -> google.protobuf.Timestamp
+	64, // 47: trackers.DriverHOSClock.synced_at:type_name -> google.protobuf.Timestamp
 	56, // 48: trackers.GetDriversHOSClocksResponse.clocks:type_name -> trackers.DriverHOSClock
-	61, // 49: trackers.RefreshCompanyHOSClocksResponse.synced_at:type_name -> google.protobuf.Timestamp
-	3,  // 50: trackers.TrackersService.StreamVehicleVINs:input_type -> trackers.StreamVehicleVINsRequest
-	27, // 51: trackers.TrackersService.GetActiveTripStops:input_type -> trackers.GetActiveTripStopsRequest
-	30, // 52: trackers.TrackersService.GetTripStops:input_type -> trackers.GetTripStopsRequest
-	33, // 53: trackers.TrackersService.ApplyRouteETAs:input_type -> trackers.ApplyRouteETAsRequest
-	35, // 54: trackers.TrackersService.GetDeadheadOrigin:input_type -> trackers.GetDeadheadOriginRequest
-	39, // 55: trackers.TrackersService.RecordOdometerReadings:input_type -> trackers.RecordOdometerReadingsRequest
-	15, // 56: trackers.VehiclePositionService.GetVehicleRoute:input_type -> trackers.GetVehicleRouteRequest
-	12, // 57: trackers.VehiclePositionService.GetVehicleRoutes:input_type -> trackers.GetVehicleRoutesRequest
-	19, // 58: trackers.VehiclePositionService.SaveEstimatedRoute:input_type -> trackers.SaveEstimatedRouteRequest
-	21, // 59: trackers.VehiclePositionService.GetEstimatedRoute:input_type -> trackers.GetEstimatedRouteRequest
-	23, // 60: trackers.VehiclePositionService.GetEstimatedRoutes:input_type -> trackers.GetEstimatedRoutesRequest
-	25, // 61: trackers.VehiclePositionService.LookupGeocodeCache:input_type -> trackers.LookupGeocodeCacheRequest
-	41, // 62: trackers.VehiclePositionService.GetCurrentDutyStatus:input_type -> trackers.GetCurrentDutyStatusRequest
-	9,  // 63: trackers.VehiclePositionService.GetLatestFuelLevels:input_type -> trackers.GetLatestFuelLevelsRequest
-	7,  // 64: trackers.VehiclePositionService.ReadTruckNow:input_type -> trackers.ReadTruckNowRequest
-	44, // 65: trackers.VehiclePositionService.ListEldDriversAndUnits:input_type -> trackers.ListEldDriversAndUnitsRequest
-	48, // 66: trackers.VehiclePositionService.SetEldDriverLink:input_type -> trackers.SetEldDriverLinkRequest
-	50, // 67: trackers.VehiclePositionService.PullEldDriverAgain:input_type -> trackers.PullEldDriverAgainRequest
-	52, // 68: trackers.VehiclePositionService.GetDutyLogs:input_type -> trackers.GetDutyLogsRequest
-	57, // 69: trackers.VehiclePositionService.GetDriversHOSClocks:input_type -> trackers.GetDriversHOSClocksRequest
-	59, // 70: trackers.VehiclePositionService.RefreshCompanyHOSClocks:input_type -> trackers.RefreshCompanyHOSClocksRequest
-	4,  // 71: trackers.TrackersService.StreamVehicleVINs:output_type -> trackers.VehicleVIN
-	29, // 72: trackers.TrackersService.GetActiveTripStops:output_type -> trackers.GetActiveTripStopsResponse
-	31, // 73: trackers.TrackersService.GetTripStops:output_type -> trackers.GetTripStopsResponse
-	34, // 74: trackers.TrackersService.ApplyRouteETAs:output_type -> trackers.ApplyRouteETAsResponse
-	36, // 75: trackers.TrackersService.GetDeadheadOrigin:output_type -> trackers.GetDeadheadOriginResponse
-	40, // 76: trackers.TrackersService.RecordOdometerReadings:output_type -> trackers.RecordOdometerReadingsResponse
-	17, // 77: trackers.VehiclePositionService.GetVehicleRoute:output_type -> trackers.GetVehicleRouteResponse
-	13, // 78: trackers.VehiclePositionService.GetVehicleRoutes:output_type -> trackers.GetVehicleRoutesResponse
-	20, // 79: trackers.VehiclePositionService.SaveEstimatedRoute:output_type -> trackers.SaveEstimatedRouteResponse
-	22, // 80: trackers.VehiclePositionService.GetEstimatedRoute:output_type -> trackers.GetEstimatedRouteResponse
-	24, // 81: trackers.VehiclePositionService.GetEstimatedRoutes:output_type -> trackers.GetEstimatedRoutesResponse
-	26, // 82: trackers.VehiclePositionService.LookupGeocodeCache:output_type -> trackers.LookupGeocodeCacheResponse
-	43, // 83: trackers.VehiclePositionService.GetCurrentDutyStatus:output_type -> trackers.GetCurrentDutyStatusResponse
-	11, // 84: trackers.VehiclePositionService.GetLatestFuelLevels:output_type -> trackers.GetLatestFuelLevelsResponse
-	8,  // 85: trackers.VehiclePositionService.ReadTruckNow:output_type -> trackers.ReadTruckNowResponse
-	47, // 86: trackers.VehiclePositionService.ListEldDriversAndUnits:output_type -> trackers.ListEldDriversAndUnitsResponse
-	49, // 87: trackers.VehiclePositionService.SetEldDriverLink:output_type -> trackers.SetEldDriverLinkResponse
-	51, // 88: trackers.VehiclePositionService.PullEldDriverAgain:output_type -> trackers.PullEldDriverAgainResponse
-	55, // 89: trackers.VehiclePositionService.GetDutyLogs:output_type -> trackers.GetDutyLogsResponse
-	58, // 90: trackers.VehiclePositionService.GetDriversHOSClocks:output_type -> trackers.GetDriversHOSClocksResponse
-	60, // 91: trackers.VehiclePositionService.RefreshCompanyHOSClocks:output_type -> trackers.RefreshCompanyHOSClocksResponse
-	71, // [71:92] is the sub-list for method output_type
-	50, // [50:71] is the sub-list for method input_type
-	50, // [50:50] is the sub-list for extension type_name
-	50, // [50:50] is the sub-list for extension extendee
-	0,  // [0:50] is the sub-list for field type_name
+	64, // 49: trackers.RefreshCompanyHOSClocksResponse.synced_at:type_name -> google.protobuf.Timestamp
+	64, // 50: trackers.GetTruckFaultCodesRequest.since:type_name -> google.protobuf.Timestamp
+	64, // 51: trackers.TruckFaultCode.recorded_at:type_name -> google.protobuf.Timestamp
+	62, // 52: trackers.GetTruckFaultCodesResponse.fault_codes:type_name -> trackers.TruckFaultCode
+	3,  // 53: trackers.TrackersService.StreamVehicleVINs:input_type -> trackers.StreamVehicleVINsRequest
+	27, // 54: trackers.TrackersService.GetActiveTripStops:input_type -> trackers.GetActiveTripStopsRequest
+	30, // 55: trackers.TrackersService.GetTripStops:input_type -> trackers.GetTripStopsRequest
+	33, // 56: trackers.TrackersService.ApplyRouteETAs:input_type -> trackers.ApplyRouteETAsRequest
+	35, // 57: trackers.TrackersService.GetDeadheadOrigin:input_type -> trackers.GetDeadheadOriginRequest
+	39, // 58: trackers.TrackersService.RecordOdometerReadings:input_type -> trackers.RecordOdometerReadingsRequest
+	15, // 59: trackers.VehiclePositionService.GetVehicleRoute:input_type -> trackers.GetVehicleRouteRequest
+	12, // 60: trackers.VehiclePositionService.GetVehicleRoutes:input_type -> trackers.GetVehicleRoutesRequest
+	19, // 61: trackers.VehiclePositionService.SaveEstimatedRoute:input_type -> trackers.SaveEstimatedRouteRequest
+	21, // 62: trackers.VehiclePositionService.GetEstimatedRoute:input_type -> trackers.GetEstimatedRouteRequest
+	23, // 63: trackers.VehiclePositionService.GetEstimatedRoutes:input_type -> trackers.GetEstimatedRoutesRequest
+	25, // 64: trackers.VehiclePositionService.LookupGeocodeCache:input_type -> trackers.LookupGeocodeCacheRequest
+	41, // 65: trackers.VehiclePositionService.GetCurrentDutyStatus:input_type -> trackers.GetCurrentDutyStatusRequest
+	9,  // 66: trackers.VehiclePositionService.GetLatestFuelLevels:input_type -> trackers.GetLatestFuelLevelsRequest
+	7,  // 67: trackers.VehiclePositionService.ReadTruckNow:input_type -> trackers.ReadTruckNowRequest
+	44, // 68: trackers.VehiclePositionService.ListEldDriversAndUnits:input_type -> trackers.ListEldDriversAndUnitsRequest
+	48, // 69: trackers.VehiclePositionService.SetEldDriverLink:input_type -> trackers.SetEldDriverLinkRequest
+	50, // 70: trackers.VehiclePositionService.PullEldDriverAgain:input_type -> trackers.PullEldDriverAgainRequest
+	52, // 71: trackers.VehiclePositionService.GetDutyLogs:input_type -> trackers.GetDutyLogsRequest
+	57, // 72: trackers.VehiclePositionService.GetDriversHOSClocks:input_type -> trackers.GetDriversHOSClocksRequest
+	59, // 73: trackers.VehiclePositionService.RefreshCompanyHOSClocks:input_type -> trackers.RefreshCompanyHOSClocksRequest
+	61, // 74: trackers.VehiclePositionService.GetTruckFaultCodes:input_type -> trackers.GetTruckFaultCodesRequest
+	4,  // 75: trackers.TrackersService.StreamVehicleVINs:output_type -> trackers.VehicleVIN
+	29, // 76: trackers.TrackersService.GetActiveTripStops:output_type -> trackers.GetActiveTripStopsResponse
+	31, // 77: trackers.TrackersService.GetTripStops:output_type -> trackers.GetTripStopsResponse
+	34, // 78: trackers.TrackersService.ApplyRouteETAs:output_type -> trackers.ApplyRouteETAsResponse
+	36, // 79: trackers.TrackersService.GetDeadheadOrigin:output_type -> trackers.GetDeadheadOriginResponse
+	40, // 80: trackers.TrackersService.RecordOdometerReadings:output_type -> trackers.RecordOdometerReadingsResponse
+	17, // 81: trackers.VehiclePositionService.GetVehicleRoute:output_type -> trackers.GetVehicleRouteResponse
+	13, // 82: trackers.VehiclePositionService.GetVehicleRoutes:output_type -> trackers.GetVehicleRoutesResponse
+	20, // 83: trackers.VehiclePositionService.SaveEstimatedRoute:output_type -> trackers.SaveEstimatedRouteResponse
+	22, // 84: trackers.VehiclePositionService.GetEstimatedRoute:output_type -> trackers.GetEstimatedRouteResponse
+	24, // 85: trackers.VehiclePositionService.GetEstimatedRoutes:output_type -> trackers.GetEstimatedRoutesResponse
+	26, // 86: trackers.VehiclePositionService.LookupGeocodeCache:output_type -> trackers.LookupGeocodeCacheResponse
+	43, // 87: trackers.VehiclePositionService.GetCurrentDutyStatus:output_type -> trackers.GetCurrentDutyStatusResponse
+	11, // 88: trackers.VehiclePositionService.GetLatestFuelLevels:output_type -> trackers.GetLatestFuelLevelsResponse
+	8,  // 89: trackers.VehiclePositionService.ReadTruckNow:output_type -> trackers.ReadTruckNowResponse
+	47, // 90: trackers.VehiclePositionService.ListEldDriversAndUnits:output_type -> trackers.ListEldDriversAndUnitsResponse
+	49, // 91: trackers.VehiclePositionService.SetEldDriverLink:output_type -> trackers.SetEldDriverLinkResponse
+	51, // 92: trackers.VehiclePositionService.PullEldDriverAgain:output_type -> trackers.PullEldDriverAgainResponse
+	55, // 93: trackers.VehiclePositionService.GetDutyLogs:output_type -> trackers.GetDutyLogsResponse
+	58, // 94: trackers.VehiclePositionService.GetDriversHOSClocks:output_type -> trackers.GetDriversHOSClocksResponse
+	60, // 95: trackers.VehiclePositionService.RefreshCompanyHOSClocks:output_type -> trackers.RefreshCompanyHOSClocksResponse
+	63, // 96: trackers.VehiclePositionService.GetTruckFaultCodes:output_type -> trackers.GetTruckFaultCodesResponse
+	75, // [75:97] is the sub-list for method output_type
+	53, // [53:75] is the sub-list for method input_type
+	53, // [53:53] is the sub-list for extension type_name
+	53, // [53:53] is the sub-list for extension extendee
+	0,  // [0:53] is the sub-list for field type_name
 }
 
 func init() { file_trackers_trackers_proto_init() }
@@ -4524,13 +4739,14 @@ func file_trackers_trackers_proto_init() {
 	file_trackers_trackers_proto_msgTypes[7].OneofWrappers = []any{}
 	file_trackers_trackers_proto_msgTypes[13].OneofWrappers = []any{}
 	file_trackers_trackers_proto_msgTypes[15].OneofWrappers = []any{}
+	file_trackers_trackers_proto_msgTypes[59].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_trackers_trackers_proto_rawDesc), len(file_trackers_trackers_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   58,
+			NumMessages:   61,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

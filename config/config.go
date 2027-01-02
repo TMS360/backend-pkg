@@ -85,6 +85,13 @@ type PostgresSQLConfig struct {
 	// milliseconds ("30000"). Empty defaults to 30s; "0" / "0s" / "off"
 	// disables the limit (used for migrations and backfills).
 	StatementTimeout string `mapstructure:"STATEMENT_TIMEOUT"`
+	// SuperAdminScopeMode (DB_SUPER_ADMIN_SCOPE_MODE) controls how
+	// TenantScopePlugin handles a super admin whose sign-in carries a
+	// company_id (DEV-6432): "audit" (default), "enforce", or "off".
+	SuperAdminScopeMode string `mapstructure:"SUPER_ADMIN_SCOPE_MODE"`
+	// ServiceName is an optional label for TenantScopePlugin audit logs; when
+	// empty, NewClient falls back to DBName (DEV-6432).
+	ServiceName string `mapstructure:"SERVICE_NAME"`
 }
 
 type KafkaConfig struct {
@@ -189,6 +196,9 @@ func MapConfig() {
 	// Ensure DB_STATEMENT_TIMEOUT reaches PostgresSQLConfig even in services
 	// whose bindEnvVars list has not been updated yet (DEV-6897).
 	_ = viper.BindEnv("db_statement_timeout", "DB_STATEMENT_TIMEOUT")
+	// Ensure DB_SUPER_ADMIN_SCOPE_MODE reaches PostgresSQLConfig even in
+	// services whose bindEnvVars list has not been updated yet (DEV-6432).
+	_ = viper.BindEnv("db_super_admin_scope_mode", "DB_SUPER_ADMIN_SCOPE_MODE")
 
 	for _, key := range viper.AllKeys() {
 		for _, prefix := range Prefixes {

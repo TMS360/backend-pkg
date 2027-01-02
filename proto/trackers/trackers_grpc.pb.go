@@ -367,6 +367,7 @@ const (
 	VehiclePositionService_GetDriversHOSClocks_FullMethodName        = "/trackers.VehiclePositionService/GetDriversHOSClocks"
 	VehiclePositionService_RefreshCompanyHOSClocks_FullMethodName    = "/trackers.VehiclePositionService/RefreshCompanyHOSClocks"
 	VehiclePositionService_GetDriverTelematicsSignals_FullMethodName = "/trackers.VehiclePositionService/GetDriverTelematicsSignals"
+	VehiclePositionService_GetTruckFaultCodes_FullMethodName         = "/trackers.VehiclePositionService/GetTruckFaultCodes"
 )
 
 // VehiclePositionServiceClient is the client API for VehiclePositionService service.
@@ -433,6 +434,11 @@ type VehiclePositionServiceClient interface {
 	// eco-driving efficiency, ClickHouse vehicle_events, and live HOS status
 	// for a company's drivers (DEV-6326).
 	GetDriverTelematicsSignals(ctx context.Context, in *GetDriverTelematicsSignalsRequest, opts ...grpc.CallOption) (*GetDriverTelematicsSignalsResponse, error)
+	// GetTruckFaultCodes returns recent Samsara fault codes stored in
+	// vehicle_events for one truck within a company, ordered newest-first
+	// (DEV-6909). Empty when the company has no Samsara data or the truck
+	// has no fault events.
+	GetTruckFaultCodes(ctx context.Context, in *GetTruckFaultCodesRequest, opts ...grpc.CallOption) (*GetTruckFaultCodesResponse, error)
 }
 
 type vehiclePositionServiceClient struct {
@@ -603,6 +609,16 @@ func (c *vehiclePositionServiceClient) GetDriverTelematicsSignals(ctx context.Co
 	return out, nil
 }
 
+func (c *vehiclePositionServiceClient) GetTruckFaultCodes(ctx context.Context, in *GetTruckFaultCodesRequest, opts ...grpc.CallOption) (*GetTruckFaultCodesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetTruckFaultCodesResponse)
+	err := c.cc.Invoke(ctx, VehiclePositionService_GetTruckFaultCodes_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // VehiclePositionServiceServer is the server API for VehiclePositionService service.
 // All implementations must embed UnimplementedVehiclePositionServiceServer
 // for forward compatibility.
@@ -667,6 +683,11 @@ type VehiclePositionServiceServer interface {
 	// eco-driving efficiency, ClickHouse vehicle_events, and live HOS status
 	// for a company's drivers (DEV-6326).
 	GetDriverTelematicsSignals(context.Context, *GetDriverTelematicsSignalsRequest) (*GetDriverTelematicsSignalsResponse, error)
+	// GetTruckFaultCodes returns recent Samsara fault codes stored in
+	// vehicle_events for one truck within a company, ordered newest-first
+	// (DEV-6909). Empty when the company has no Samsara data or the truck
+	// has no fault events.
+	GetTruckFaultCodes(context.Context, *GetTruckFaultCodesRequest) (*GetTruckFaultCodesResponse, error)
 	mustEmbedUnimplementedVehiclePositionServiceServer()
 }
 
@@ -724,6 +745,9 @@ func (UnimplementedVehiclePositionServiceServer) RefreshCompanyHOSClocks(context
 }
 func (UnimplementedVehiclePositionServiceServer) GetDriverTelematicsSignals(context.Context, *GetDriverTelematicsSignalsRequest) (*GetDriverTelematicsSignalsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetDriverTelematicsSignals not implemented")
+}
+func (UnimplementedVehiclePositionServiceServer) GetTruckFaultCodes(context.Context, *GetTruckFaultCodesRequest) (*GetTruckFaultCodesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetTruckFaultCodes not implemented")
 }
 func (UnimplementedVehiclePositionServiceServer) mustEmbedUnimplementedVehiclePositionServiceServer() {
 }
@@ -1035,6 +1059,24 @@ func _VehiclePositionService_GetDriverTelematicsSignals_Handler(srv interface{},
 	return interceptor(ctx, in, info, handler)
 }
 
+func _VehiclePositionService_GetTruckFaultCodes_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetTruckFaultCodesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VehiclePositionServiceServer).GetTruckFaultCodes(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VehiclePositionService_GetTruckFaultCodes_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VehiclePositionServiceServer).GetTruckFaultCodes(ctx, req.(*GetTruckFaultCodesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // VehiclePositionService_ServiceDesc is the grpc.ServiceDesc for VehiclePositionService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1105,6 +1147,10 @@ var VehiclePositionService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetDriverTelematicsSignals",
 			Handler:    _VehiclePositionService_GetDriverTelematicsSignals_Handler,
+		},
+		{
+			MethodName: "GetTruckFaultCodes",
+			Handler:    _VehiclePositionService_GetTruckFaultCodes_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
